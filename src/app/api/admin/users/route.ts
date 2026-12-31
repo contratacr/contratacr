@@ -235,17 +235,21 @@ export async function GET(req: Request) {
     let reports: unknown[] = [];
     let analytics: Record<string, unknown> | null = null;
     if (professional) {
-      const [log, ap, rep, interactionResult] = await Promise.all([
+      const [log, ap, rep, interactionResult, contactResult] = await Promise.all([
         readAllAdminRows((from, to) => db.from("provider_verification_log").select("*").eq("professional_id", professional.id).order("created_at", { ascending: false }).order("id").range(from, to)),
         readAllAdminRows((from, to) => db.from("provider_appeals").select("*").eq("professional_id", professional.id).order("created_at", { ascending: false }).order("id").range(from, to)),
         readAllAdminRows((from, to) => db.from("reports").select("id, reason, status, reporter_email, created_at").eq("professional_id", professional.id).order("created_at", { ascending: false }).order("id").range(from, to)),
         readAllAdminRows((from, to) => readArea("actividad", db).from("interaction_events").select("event_type, visitor_hash, source, created_at").eq("professional_id", professional.id).order("created_at", { ascending: false }).order("id").range(from, to)),
+        // Contacts as the server writes them: they do not depend on the cookie choice.
+        readAllAdminRows((from, to) => db.from("whatsapp_contact_followups").select("client_id").eq("professional_id", professional.id).order("created_at").order("id").range(from, to)),
       ]);
       verificationLog = log.data ?? [];
       appeals = ap.data ?? [];
       reports = rep.data ?? [];
 
       const interactions = interactionResult.data ?? [];
+      const staff = await readAllAdminRows((from, to) => db.from("profiles").select("id").eq("role", "admin").order("id").range(from, to));
+      const staffIds = new Set((staff.data ?? []).map((row) => (row as { id: string }).id));
       const countType = (types: string[]) => interactions.filter((event) => types.includes(String(event.event_type))).length;
       const sourceCounts = new Map<string, number>();
       for (const event of interactions) {
@@ -270,6 +274,7 @@ export async function GET(req: Request) {
         profileViews: countType(["profile_view"]),
         whatsappClicks: countType(["whatsapp_click"]),
         phoneClicks: countType(["phone_click"]),
+        contacts: (contactResult.data ?? []).filter((row) => { const client = (row as { client_id: string | null }).client_id; return client !== profileId && !(client && staffIds.has(client)); }).length,
         favorites: countType(["favorite_add"]),
         reviewsReceived: countType(["review_created"]),
         shares: countType(["profile_share"]),

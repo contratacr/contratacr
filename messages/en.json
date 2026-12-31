@@ -3323,7 +3323,9 @@
     "tileOfferSub": "Get clients",
     "tileCase": "Success story",
     "tileCaseSub": "Show your work",
-    "tileDealSub": "Promotions & discounts",
+    "tileDealSub": "Post a deal",
+    "tileReview": "Review",
+    "tileReviewSub": "Rate someone",
     "tileJobSub": "Find staff",
     "messages": "Messages",
     "tileQuote": "Create a quote",
@@ -4881,5 +4883,10 @@
       "member": "Member",
       "read_only": "Read-only"
     }
+  },
+  "resenaNombre": {
+    "titulo": "Write a review · ContrataCR",
+    "enlace": "Write a review",
+    "buscarNegocio": "Find or add a business"
   }
 }

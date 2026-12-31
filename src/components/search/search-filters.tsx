@@ -1,4 +1,5 @@
 "use client";
+import { loPidio } from "@/lib/maps/pedidos-al-mapa";
 import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { withPendingResults } from "@/lib/search/results-pending";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
@@ -805,6 +806,8 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
       if (estado.state !== "granted") return;
       navigator.geolocation.getCurrentPosition(
         (pos) => {
+          // The person already asked the map to search its area: that wins over this silent order.
+          if (loPidio("zona")) return;
           const { latitude, longitude } = pos.coords;
           setProvince("");
           setCanton("");

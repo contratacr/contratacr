@@ -38,7 +38,7 @@ for(const locale of ['es','en']) for(const width of [320,390,768,1440]) test(`co
  await expect(banner.getByRole('button',{name:locale==='en'?'Close':'Cerrar',exact:true})).toBeVisible();
  await expect(banner.getByRole('button')).toHaveCount(2);
  await expect(banner.getByRole('button',{name:/rechaz|reject|decline|configur|settings/i})).toHaveCount(0);
- await expect(banner).toContainText(locale==='en'?'By browsing our site, you agree':'Al navegar por nuestro sitio, usted acepta');
+ await expect(banner).toContainText(locale==='en'?'By browsing our site or closing this notice, you agree':'Al navegar por nuestro sitio o cerrar este aviso, usted acepta');
  expect((await continuar.boundingBox())!.width).toBeGreaterThan(Math.min(width,380)*0.6);
  await expect(banner.getByRole('link',{name:locale==='en'?'Cookie Policy and Privacy Notice':'Política de cookies y Aviso de privacidad',exact:true})).toHaveAttribute('href',/privacidad#cookies/);
  // The settings stay reachable (footer / privacy policy button), outside the notice.
@@ -104,29 +104,28 @@ async function openHarness(page:import('playwright/test').Page,locale:string,see
  await page.goto('http://localhost/cookie-harness');
  await page.addStyleTag({content:css}); await page.addScriptTag({content:script});
 }
-// QA prod 2026-12-21 (item 1): the X keeps only the essential cookies, saved exactly like refusing both
-// purposes in the settings, on the web and in the native app (where the X used to do nothing).
-for(const native of [false,true]) test(`closing the notice with the X keeps only essential cookies${native?' (native app)':''}`,async({page})=>{
+// Owner 2026-12-31: the X counts as "Continuar", on the web and in the native app.
+for(const native of [false,true]) test(`closing the notice with the X accepts like Continuar${native?' (native app)':''}`,async({page})=>{
  await openHarness(page,'es',native?()=>{ document.documentElement.classList.add('ccr-native-app'); }:undefined);
  const banner=page.locator('[data-cookie-banner]');await expect(banner).toBeVisible();
  await banner.getByRole('button',{name:'Cerrar',exact:true}).click();
  await expect(banner).toHaveCount(0);
  const saved=await choicesOf(page);
- expect(saved.map(c=>c.choice)).toEqual(['declined','declined']);
+ expect(saved.map(c=>c.choice)).toEqual(['accepted','accepted']);
  expect(saved.map(c=>c.source)).toEqual(['click','click']);
- expect(await page.evaluate(()=>document.cookie)).toContain('ccr_ads_consent_v2=declined');
- expect(await page.evaluate(()=>document.cookie)).toContain('ccr_statistics_consent_v1=declined');
+ expect(await page.evaluate(()=>document.cookie)).toContain('ccr_ads_consent_v2=accepted');
+ expect(await page.evaluate(()=>document.cookie)).toContain('ccr_statistics_consent_v1=accepted');
  // The choice is kept: the notice does not come back on the next page load.
  await page.reload();await page.addStyleTag({content:css});await page.addScriptTag({content:script});
  await expect(page.locator('main h1')).toBeVisible();
  await expect(banner).toHaveCount(0);
 });
-test('the X never turns an earlier refusal into an acceptance',async({page})=>{
- await openHarness(page,'es',()=>{ localStorage.setItem('contratacr:consent:analytics:v1',JSON.stringify({version:'1999-01-01',choice:'declined',at:'2020-01-01T00:00:00.000Z'})); });
+test('the X keeps a refusal that is still valid',async({page})=>{
+ await openHarness(page,'es',()=>{ localStorage.setItem('contratacr:consent:advertising:v1',JSON.stringify({version:'2026-10-29',choice:'declined',at:new Date().toISOString()})); });
  const banner=page.locator('[data-cookie-banner]');await expect(banner).toBeVisible();
  await banner.getByRole('button',{name:'Cerrar',exact:true}).click();
  await expect(banner).toHaveCount(0);
- expect((await choicesOf(page)).map(c=>c.choice)).toEqual(['declined','declined']);
+ expect((await choicesOf(page)).map(c=>c.choice)).toEqual(['accepted','declined']);
 });
 test('Continuar keeps a refusal that is still valid',async({page})=>{
  await openHarness(page,'es',()=>{ localStorage.setItem('contratacr:consent:advertising:v1',JSON.stringify({version:'2026-10-29',choice:'declined',at:new Date().toISOString()})); });
@@ -188,7 +187,7 @@ test('cookie notice title keeps one line on a 320 px phone', async ({ page }) =>
  const banner=page.locator('[data-cookie-banner]');await expect(banner).toBeVisible();
  await page.evaluate(()=>document.fonts.ready);
  expect((await page.locator('#cookie-title').boundingBox())!.height).toBeLessThan(24);
- await expect(banner).toContainText('Al navegar por nuestro sitio, usted acepta');
+ await expect(banner).toContainText('Al navegar por nuestro sitio o cerrar este aviso, usted acepta');
  await expect(banner.getByRole('link',{name:'Política de cookies y Aviso de privacidad',exact:true})).toBeVisible();
 });
 
@@ -223,7 +222,7 @@ test('the notice is painted before React and does not move when React answers',a
  expect(await banner.boundingBox()).toEqual(before);
  expect(await choicesOf(page)).toEqual([null,null]);
 });
-for(const [button,choice] of [['Cerrar','declined'],['Continuar','accepted']] as const) test(`a tap on ${button} before React hides the notice at once and is saved once React answers`,async({page})=>{
+for(const [button,choice] of [['Cerrar','accepted'],['Continuar','accepted']] as const) test(`a tap on ${button} before React hides the notice at once and is saved once React answers`,async({page})=>{
  await openServerPage(page);
  const banner=page.locator('[data-cookie-banner]');
  await banner.getByRole('button',{name:button,exact:true}).click();

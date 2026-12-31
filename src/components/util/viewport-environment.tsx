@@ -66,7 +66,10 @@ export function ViewportEnvironment() {
       // 260 ms— y en la primera el teclado todavía no encogió nada, así que la
       // segunda encontraba el campo «fuera» y lo movía.
       // El asistente tampoco (dueño 2026-12-23): su caja también queda pegada al teclado y se movía hasta cinco veces.
-      if (active.closest(".ccr-support-thread, .direct-chat-shell--thread, [data-ai-concierge-dialog], [data-assistant-screen]")) return;
+      // The search screens neither (owner 2026-12-31: «no se ve todo el campo y hay brinco»): their fields are pinned at the
+      // top of a screen that already measures what the keyboard leaves. Judged against the top bar they counted as hidden, and
+      // every change of field scrolled them to the middle: cut off and jumping.
+      if (active.closest(".ccr-support-thread, .direct-chat-shell--thread, [data-ai-concierge-dialog], [data-assistant-screen], .ccr-native-search-panel, .ccr-hoja-buscador")) return;
       const rect = active.getBoundingClientRect();
       if (rect.top >= visibleTop && rect.bottom <= visibleBottom) return;
       // El campo enfocado manda sobre «estrenar arriba»: si el teclado acaba de

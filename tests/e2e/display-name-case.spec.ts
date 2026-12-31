@@ -21,6 +21,7 @@ for (const [business, shown] of [["SG SOLUTIONS", "SG Solutions"], ["iPhone CR",
     expect(getProfessionalDisplayName("ISAAC ALBERTO SANCHEZ MONGE", business).primaryDesktop).toBe(shown);
     expect(getProfessionalDisplayName("ISAAC ALBERTO SANCHEZ MONGE", business).primaryMobile).toBe(shown);
     expect(getProfessionalDisplayName("ISAAC ALBERTO SANCHEZ MONGE", business).primaryFull).toBe(shown);
+    expect(getProfessionalDisplayName("ISAAC ALBERTO SANCHEZ MONGE").primaryFull).toBe("Isaac Sanchez Monge");
   });
 }
 

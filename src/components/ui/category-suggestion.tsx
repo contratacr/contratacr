@@ -218,6 +218,8 @@ export function CategorySuggestionBox({
               type="button"
               disabled={!name.trim() || sending}
               onClick={send}
+              // Tapping it must not blur the field first: on a phone the bars come back over the button and the tap is lost.
+              onMouseDown={(event) => event.preventDefault()}
               className="h-11 flex-1 rounded-xl bg-[#009FD9] text-sm font-semibold text-white transition-colors hover:bg-[#0089bb] disabled:cursor-not-allowed disabled:opacity-45"
             >
               {sending ? sendingLabel : sendLabel}

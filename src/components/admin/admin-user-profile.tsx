@@ -51,6 +51,7 @@ type Analytics = {
   uniqueVisitors: number;
   profileViews: number;
   whatsappClicks: number;
+  contacts: number;
   phoneClicks: number;
   favorites: number;
   reviewsReceived: number;
@@ -487,19 +488,19 @@ export function AdminUserProfile({
 
           <Section icon={MousePointerClick} title="Alcance del perfil" sub="Qué hace la gente cuando lo encuentra">
             <div className="p-4">
-              {!analytics || analytics.total === 0 ? (
+              {!analytics || (analytics.total === 0 && !analytics.contacts) ? (
                 <div className="rounded-xl border border-[#e5e7eb] bg-white px-4 py-6 text-center text-sm text-[#94a3b8]">Aún no hay interacciones registradas para este profesional.</div>
               ) : (
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                    <Tile label="Vistas de perfil" value={analytics.profileViews} />
-                    <Tile label="Visitantes únicos" value={analytics.uniqueVisitors} />
-                    <Tile label="Contactos (WhatsApp + llamadas)" value={analytics.whatsappClicks + analytics.phoneClicks} />
+                    <Tile label="Vistas de perfil (solo con cookies)" value={analytics.profileViews} />
+                    <Tile label="Visitantes únicos (solo con cookies)" value={analytics.uniqueVisitors} />
+                    <Tile label="Contactos (WhatsApp + llamadas)" value={analytics.contacts} />
                     <Tile label="Reseñas recibidas" value={analytics.reviewsReceived} />
                   </div>
                   <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                    <Tile label="Agregado a favoritos" value={analytics.favorites} />
-                    <Tile label="Veces compartido" value={analytics.shares} />
+                    <Tile label="Agregado a favoritos (solo con cookies)" value={analytics.favorites} />
+                    <Tile label="Veces compartido (solo con cookies)" value={analytics.shares} />
                     <Tile label="Última interacción" value={fmtDate(analytics.lastInteractionAt) || "—"} />
                   </div>
                   {analytics.bySource.length > 0 && (

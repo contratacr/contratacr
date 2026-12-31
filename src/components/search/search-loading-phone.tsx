@@ -3,7 +3,12 @@
 import { ArrowLeft, LayoutList, Map as MapIcon, SlidersHorizontal } from "lucide-react";
 import { placeViewLabel } from "@/lib/directory/group-tree";
 import { useLocale, useTranslations } from "next-intl";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect } from "react";
+import { BotonesDelMapa } from "@/components/search/botones-del-mapa";
+import { calentarMapa } from "@/lib/maps/calentar";
+import { OPEN_LIST } from "@/lib/directory/full-list-link";
+import { pedirAlMapa } from "@/lib/maps/pedidos-al-mapa";
 import { FiltersColumn, FiltersSidebar, OptionContent, SheetGroup, sheetOption } from "@/components/directory/result-chips";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { ProfessionalCardSkeleton } from "@/components/search/professional-card-loading";
@@ -96,8 +101,14 @@ export function FiltrosDelMarco({ destino }: { destino?: string }) {
 export function MarcoDelTelefono({ destino }: { destino?: string }) {
   const t = useTranslations("search");
   const { titulo, zona, seccion } = useTituloDelDestino(destino);
+  // A search that opens with the list over the whole screen has no map in view, so no buttons over it either.
+  const actuales = useSearchParams();
+  const listaEntera = (destino ? new URL(destino, "https://contratacr.com").searchParams : actuales)?.get("vista") === OPEN_LIST.vista;
+  // A search opened from another screen: its map starts while the results are on their way.
+  useEffect(() => { calentarMapa(); }, []);
   return (
     <>
+      {!listaEntera && <BotonesDelMapa onZona={() => pedirAlMapa("zona")} onUbicacion={() => pedirAlMapa("ubicacion")} />}
       <div data-quick-nav-floating="" data-marco-busqueda="" data-marco-seccion={seccion ? "" : undefined} aria-hidden
         className="fixed left-4 right-4 top-[calc(env(safe-area-inset-top)+12px)] z-[60] lg:hidden">
         <div data-ccr-menu-row className="ccr-floating-card flex items-center gap-2 rounded-[6px] bg-white py-[3px] pl-1.5 pr-1.5 shadow-md">

@@ -3,6 +3,7 @@ import { replayEarlyBackTap } from "@/lib/early-menu-tap";
 import { Contador } from "@/components/ui/contador";
 import { withBar } from "@/components/layout/tap-feedback";
 import {rememberedProAccess,useLocalProAccess} from "@/components/pro/use-local-pro-access";
+import { viajarSalvoOtroToque } from "@/lib/mobile/viaje-que-se-puede-cambiar";
 import {BusinessDashboardEntry} from "@/components/directory/business-dashboard-entry";
 import { PanelListSkeleton } from "@/components/ui/content-loading";
 import dynamic from "next/dynamic";
@@ -110,7 +111,7 @@ import {
   type DashboardBootstrap,
   type DashboardProfileData,
 } from "@/lib/dashboard-bootstrap-cache";
-import { formatPersonDisplayName, getProfessionalDisplayName } from "@/lib/display-name";
+import { formatPersonDisplayName, formatPersonSurnamesName, getProfessionalDisplayName } from "@/lib/display-name";
 import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
 import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO, COLUMNAS_CABECERA } from "@/components/layout/cabecera";
 import { BrandIconBadge } from "@/components/ui/brand-icon-badge";
@@ -1709,11 +1710,13 @@ export default function DashboardPage() {
     "";
   const professionalDisplayName = businessName || personalDisplayName;
   const displayName = mode === "offer" ? professionalDisplayName : personalDisplayName;
-  const compactHeaderName = mode === "offer" ? getProfessionalDisplayName(personalDisplayName, businessName).primaryDesktop : formatPersonDisplayName(personalDisplayName);
+  const compactHeaderName = mode === "offer" ? getProfessionalDisplayName(personalDisplayName, businessName).primaryFull : formatPersonSurnamesName(personalDisplayName);
   // The panel and public profile share naming, wrapping and avatar dimensions.
   const mobileHeaderName = mode === "offer"
-    ? getProfessionalDisplayName(personalDisplayName, businessName).primaryMobile
-    : formatPersonDisplayName(personalDisplayName, "mobile");
+    ? getProfessionalDisplayName(personalDisplayName, businessName).primaryFull
+    : formatPersonSurnamesName(personalDisplayName);
+  // When the long form does not fit one line.
+  const shortHeaderName = mode === "offer" ? getProfessionalDisplayName(personalDisplayName, businessName).primaryMobile : formatPersonDisplayName(personalDisplayName);
   const headerAvatar = profile?.avatar_url || proProfile?.avatar_url || (panelAlInstante ? accountAvatar : null) || null;
   const proForCompletion = pro && headerAvatar && !proProfile?.avatar_url
     ? { ...pro, profiles: { ...(proProfile ?? {}), avatar_url: headerAvatar } }
@@ -1831,7 +1834,7 @@ export default function DashboardPage() {
   /** «Mi negocio»: its own panel, another page (docs/infra/pro-worker-split.md). */
   function abrirNegocio() {
     window.dispatchEvent(new Event("ccr:navigating"));
-    window.location.assign(`${prefijoDeIdioma(locale)}/dashboard/pro?tab=pro_tools`);
+    viajarSalvoOtroToque(`${prefijoDeIdioma(locale)}/dashboard/pro?tab=pro_tools`);
   }
 
   // «Herramientas» sigue marcada mientras se está dentro de una de sus tres pantallas.
@@ -2148,10 +2151,10 @@ export default function DashboardPage() {
               </div>
               <div className="flex w-full min-w-0 flex-1 flex-col items-start gap-1.5 text-left min-[360px]:w-auto sm:block sm:w-auto sm:flex-none sm:self-center sm:py-0">
                 <div className="flex min-w-0 max-w-full items-center gap-0 sm:hidden">
-                  <ProfileIdentityName name={mobileHeaderName || displayName} title={displayName} testId="dashboard-identity-name" badge={identityBadge()} />
+                  <ProfileIdentityName name={mobileHeaderName || displayName} short={shortHeaderName} title={displayName} testId="dashboard-identity-name" badge={identityBadge()} />
                 </div>
                 <div className="hidden min-w-0 max-w-full flex-nowrap items-center gap-0 sm:flex">
-                  <ProfileIdentityName name={compactHeaderName} title={displayName} className="flex-1" badge={identityBadge()} />
+                  <ProfileIdentityName name={compactHeaderName} short={shortHeaderName} title={displayName} className="flex-1" badge={identityBadge()} />
                   <div className="ml-auto flex shrink-0 items-center gap-2 pl-4">
                     {publicProfileHref && (
                       <Link

@@ -11,8 +11,12 @@ import { PantallaFija } from "@/components/util/pantalla-fija";
 import { EnlaceDeFiltro } from "@/components/search/enlace-de-filtro";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Loader2, LocateFixed } from "lucide-react";
 import { LOCATE_ME_EVENT } from "@/lib/maps/user-location";
+import { preconnect, preload } from "react-dom";
+import { calentarMapa } from "@/lib/maps/calentar";
+import { DEFAULT_MAP_STYLE_URL, mapStyleUrl } from "@/lib/maps/maplibre";
+import { BUSCANDO_EN_LA_ZONA, MAPA_NO_DISPONIBLE, hayPedido, pedirAlMapa } from "@/lib/maps/pedidos-al-mapa";
+import { BotonesDelMapa } from "@/components/search/botones-del-mapa";
 import type { PinIconKey } from "@/lib/maps/pin-glyphs";
 import { SearchMapPanel, type MapFocusTarget, type MapProfessional } from "@/components/maps/search-map-panel";
 import { FiltersColumn } from "@/components/directory/result-chips";
@@ -24,6 +28,9 @@ import { CAPA_HOJA } from "@/lib/capas";
 import { NOTICE_SHEET_VAR } from "@/lib/privacy/cookie-notice-early";
 import { OPTIONAL_CONSENT_EVENT } from "@/lib/privacy/optional-consent";
 import { regresoPorHistorial, seEstaReponiendo } from "@/lib/volver-por-historial";
+
+// Read before React hydrates this screen: its map is already on view, so its files start now (calentar.ts).
+if (typeof document !== "undefined" && document.querySelector("[data-mapa-de-resultados]")?.getClientRects().length) calentarMapa();
 
 interface SearchResultsLayoutProps {
   children: React.ReactNode; // server-rendered list column (cards + pagination)
@@ -269,6 +276,12 @@ export function SearchResultsLayout(props: SearchResultsLayoutProps) {
 function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, drawerFilters, countLabel, conteoPendiente, limpiar, resultsTotal, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, mapPinIcon, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow, movimiento }: SearchResultsLayoutProps) {
   const t = useTranslations("searchLayout");
   const contando = !!conteoPendiente && !countLabel;
+  // In the server's HTML: the map's style and tile index are asked for with the page, after what paints the list.
+  const estilo = mapStyleUrl();
+  if (estilo === DEFAULT_MAP_STYLE_URL && map !== null) {
+    preconnect("https://tiles.openfreemap.org", { crossOrigin: "anonymous" });
+    for (const url of [estilo, "https://tiles.openfreemap.org/planet"]) preload(url, { as: "fetch", crossOrigin: "anonymous", fetchPriority: "low" });
+  }
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const primerosResultados = useRef(true);
@@ -348,8 +361,8 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
   }, [heightFr, medirColaDeLista]);
   const [dragging, setDragging] = useState(false);
   const [areaSearching, setAreaSearching] = useState(false);
-  const [searchAreaVisible, setSearchAreaVisible] = useState(false);
-  // The person moved the map: the square «locate me» button shows beside «Buscar en esta zona» (Yelp).
+  // No WebGL, or the library never arrived: the buttons of a map that is not there go.
+  const [sinMapa, setSinMapa] = useState(false);
   // The server and the first client render must use the exact same geometry.
   // Viewport-derived snap points are applied only after hydration, then kept in
   // sync when rotation or DevTools changes the available height.
@@ -427,7 +440,7 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
       listRef.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
     }
-    const frame = window.requestAnimationFrame(() => { setAreaSearching(false); setSearchAreaVisible(false); });
+    const frame = window.requestAnimationFrame(() => setAreaSearching(false));
     return () => window.cancelAnimationFrame(frame);
   }, [resetKey]);
 
@@ -452,13 +465,20 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
 
   // «Filtros» (`ccr:open-filters` / `ccr:close-filters`) is handled by HojaDeFiltros below, with its own state.
   useEffect(() => {
-    const setAreaVisible = (event: Event) => {
-      setSearchAreaVisible(Boolean((event as CustomEvent<boolean>).detail));
-      if (!(event as CustomEvent<boolean>).detail) setAreaSearching(false);
-    };
-    window.addEventListener("ccr:search-area-visible", setAreaVisible as EventListener);
+    // The map redrew (new results, a filter's place): the search of the area is over.
+    const alRedibujar = (event: Event) => { if (!(event as CustomEvent<boolean>).detail) setAreaSearching(false); };
+    const alBuscar = () => setAreaSearching(true);
+    const alFallar = () => { setSinMapa(true); setAreaSearching(false); };
+    window.addEventListener("ccr:search-area-visible", alRedibujar);
+    window.addEventListener(BUSCANDO_EN_LA_ZONA, alBuscar);
+    window.addEventListener(MAPA_NO_DISPONIBLE, alFallar);
+    // Tapped before the page answered: the button says it is on it.
+    const alEmpezar = window.requestAnimationFrame(() => { if (hayPedido("zona")) setAreaSearching(true); });
     return () => {
-      window.removeEventListener("ccr:search-area-visible", setAreaVisible as EventListener);
+      window.cancelAnimationFrame(alEmpezar);
+      window.removeEventListener("ccr:search-area-visible", alRedibujar);
+      window.removeEventListener(BUSCANDO_EN_LA_ZONA, alBuscar);
+      window.removeEventListener(MAPA_NO_DISPONIBLE, alFallar);
     };
   }, []);
 
@@ -778,7 +798,7 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
             nombre a un lado y los botones al otro con un desierto en medio. */}
         {/* With the filters sidebar, between 1024 and 1279 px there is no room for three columns (the cards broke their names
             letter by letter): the map shows from 1280 px; below that the list and the filters share the width. */}
-        <aside className={`max-lg:fixed max-lg:inset-0 max-lg:z-0 min-h-0 min-w-0 flex-1 lg:order-3 lg:flex-[2] ${sidebar ? "lg:hidden xl:block" : ""}`}>
+        <aside data-mapa-de-resultados className={`max-lg:fixed max-lg:inset-0 max-lg:z-0 min-h-0 min-w-0 flex-1 lg:order-3 lg:flex-[2] ${sidebar ? "lg:hidden xl:block" : ""}`}>
           <div className="relative isolate h-full w-full overflow-hidden bg-[#eef2f6] lg:sticky lg:top-20 lg:h-[calc(100vh-104px)] lg:rounded-2xl lg:border lg:border-[#e5e7eb]">
             {map ?? <SearchMapPanel apiKey={apiKey} professionals={mapData} locale={locale} numbering={numbering} focusTarget={mapFocusTarget} pinIcon={mapPinIcon} />}
           </div>
@@ -907,38 +927,25 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
             <div className="pointer-events-auto flex gap-2">{floatingFilters}</div>
           </div>
         )}
-        {/* Yelp (2.png): after the person pans or zooms, a white rectangular «Buscar en esta zona» under the search card
-            and, right beside it, a square crosshair button of the same height that recentres on the blue dot (it asks for
-            the location only when tapped). Both appear and hide together (owner 2026-12-09: never the locate button alone). Hidden while dragging and when the sheet is full (the map is covered). */}
-        {searchAreaVisible && !dragging && snapIndex(heightFr, currentSnapPoints) < currentSnapPoints.length - 1 && (
-        <div className={`ccr-search-area-pill pointer-events-none fixed inset-x-0 ${soloMapa ? "top-[calc(env(safe-area-inset-top)+138px)]" : "top-[calc(var(--ccr-native-header-height,124px)+0.75rem)]"} z-40 flex justify-center gap-2 px-4 lg:hidden`}>
-          <button
-            type="button"
-            data-search-this-area
-            onClick={() => {
+        {/* Yelp (2.png): a white rectangular «Buscar en esta zona» under the search card and, right beside it, a square
+            crosshair button that recentres on the blue dot (it asks for the location only when tapped). Both are there
+            with the map's box, from the first frame (owner 2026-12-31; before, only after the person moved the map), and
+            always together. Hidden while dragging and when the sheet is full (the map is covered). `map === null`: a
+            section without places has no results map of its own to search from. */}
+        {map !== null && !sinMapa && !dragging && snapIndex(heightFr, currentSnapPoints) < currentSnapPoints.length - 1 && (
+          <BotonesDelMapa
+            buscando={areaSearching}
+            soloMapa={soloMapa}
+            onZona={() => {
               setAreaSearching(true);
+              pedirAlMapa("zona");
               window.dispatchEvent(new CustomEvent("ccr:search-this-area"));
             }}
-            disabled={areaSearching}
-            className="pointer-events-auto inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[5px] bg-white px-3.5 py-1.5 text-[14px] font-semibold leading-tight text-[#162543] shadow-[0_1px_6px_rgba(15,23,42,0.22)] disabled:opacity-70"
-          >
-            {areaSearching && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#009FD9]" aria-hidden />}
-            <span className="break-words">
-              {areaSearching
-                ? t("searching")
-                : t("searchArea")}
-            </span>
-          </button>
-          <button
-            type="button"
-            data-locate-me
-            onClick={() => window.dispatchEvent(new Event(LOCATE_ME_EVENT))}
-            aria-label={t("centerOnMe")}
-            className="pointer-events-auto grid min-h-9 w-9 shrink-0 place-items-center self-stretch rounded-[5px] bg-white text-[#0a7cff] shadow-[0_1px_6px_rgba(15,23,42,0.22)]"
-          >
-            <LocateFixed className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden />
-          </button>
-        </div>
+            onUbicacion={() => {
+              pedirAlMapa("ubicacion");
+              window.dispatchEvent(new Event(LOCATE_ME_EVENT));
+            }}
+          />
         )}
       </div>
     </div>

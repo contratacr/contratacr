@@ -14,6 +14,8 @@ export const RUTAS_DEL_SITIO = new Set([
   "login", "mantenimiento", "mejorar-mi-perfil", "mensajes", "notificaciones", "ofertas", "promociones", "proyectos", "solicitudes",
   "olvide-contrasena", "onboarding", "privacidad", "profesionales",
   "proveedores-autorizados", "publicar-solicitud", "publicar-proyecto", "cotizar", "registro",
+  // «¿A quién quiere reseñar?» (2026-12-31).
+  "resenar",
   // La invitación a reseñar en Google, a la que lleva el aviso de la campanita.
   "resena-google", "reset-password", "verificacion-de-identidad", "baja-correos",
   "servicio-no-disponible", "servicios", "soporte", "terminos",

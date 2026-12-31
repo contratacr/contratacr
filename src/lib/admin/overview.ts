@@ -8,6 +8,7 @@ import { formatFullPersonName } from "@/lib/display-name";
 import { BUSINESS_CONTACT_METRICS } from "@/lib/admin/business-analytics";
 import { placeActivitySummary } from "@/lib/counters/server";
 import { readArea } from "@/lib/data-d1";
+import { SERVER_CONTACT_COLUMNS, serverContact, type ServerContactRow } from "@/lib/admin/server-contacts";
 
 // ── Server-side aggregation for the admin "Resumen" (overview) dashboard. ──
 // Real counts + daily series derived from professionals / profiles / contacts.
@@ -81,7 +82,7 @@ export async function getAdminOverview(locale = "es"): Promise<AdminOverview> {
     const last7 = now - 7 * DAY, prev7 = now - 14 * DAY;
     const last30 = now - 30 * DAY, prev30 = now - 60 * DAY;
 
-    const [prosRes, clientsRes, contactosRes, negocios] = await Promise.all([
+    const [prosRes, clientsRes, contactosRes, negocios, servidorRes] = await Promise.all([
       readAllAdminRows((from, to) => admin.from("professionals").select("id, profile_id, slug, created_at, verification_status, category_id, provincia_id, professions, profiles(full_name)").order("created_at", { ascending: false }).order("id").range(from, to)),
       readAllAdminRows((from, to) => admin.from("profiles").select("id, created_at, full_name, role, client_identity_status").order("created_at", { ascending: false }).order("id").range(from, to)),
       // CONTACTOS, NO CITAS. Este KPI contaba `bookings`, y con las citas
@@ -91,9 +92,10 @@ export async function getAdminOverview(locale = "es"): Promise<AdminOverview> {
       // pasa por WhatsApp o por teléfono.
       readAllAdminRows((from, to) => readArea("actividad", admin).from("interaction_events").select("created_at, event_type, source, metadata, professional_id, viewer_user_id").in("event_type", ["whatsapp_click", "phone_click", "email_click"]).gte("created_at", new Date(prev30).toISOString()).order("created_at", { ascending: false }).order("id").range(from, to)),
       businessContactsKpi(admin, now),
+      readAllAdminRows((from, to) => admin.from("whatsapp_contact_followups").select(SERVER_CONTACT_COLUMNS).gte("created_at", new Date(now - 60 * DAY).toISOString()).order("created_at").order("id").range(from, to)),
     ]);
 
-    if (prosRes.error || clientsRes.error || contactosRes.error) throw new Error("Incomplete overview data");
+    if (prosRes.error || clientsRes.error || contactosRes.error || servidorRes.error) throw new Error("Incomplete overview data");
     const profileRows = (clientsRes.data ?? []) as unknown as ClientRow[];
     const adminIds = new Set(profileRows.filter(p => p.role === "admin").map(p => p.id));
     const pros = ((prosRes.data ?? []) as unknown as ProRow[]).filter(p => !adminIds.has(p.profile_id));
@@ -104,7 +106,9 @@ export async function getAdminOverview(locale = "es"): Promise<AdminOverview> {
 
     const proTimes = pros.map((p) => new Date(p.created_at).getTime()).filter((n) => !isNaN(n));
     const clientTimes = clients.map((c) => new Date(c.created_at).getTime()).filter((n) => !isNaN(n));
-    const contactoTimes = contactos.filter(e => contactSegment(e) === "services").map((c) => new Date(c.created_at).getTime()).filter((n) => !isNaN(n));
+    // Contacts for services come from what the server writes, so they do not depend on the cookie choice.
+    const contactoTimes = ((servidorRes.data ?? []) as unknown as ServerContactRow[]).map(serverContact)
+      .filter((e) => !adminIds.has(e.viewer_user_id ?? "") && (!e.viewer_user_id || ownerByPro.get(e.professional_id ?? "") !== e.viewer_user_id)).map((e) => new Date(e.created_at).getTime());
 
     const inWindow = (times: number[], a: number, b: number) => times.filter((t) => t >= a && t < b).length;
 

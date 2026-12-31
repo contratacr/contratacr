@@ -5,6 +5,7 @@
 
 import type { Map as MapLibreMap, Marker } from "maplibre-gl";
 import type { MapLibreModule } from "./maplibre";
+import { tomarPedido } from "./pedidos-al-mapa";
 
 export const LOCATE_ME_EVENT = "ccr:locate-me";
 /** Fired when the PERSON pans or zooms a results map (camera moves made by the page do not count). */
@@ -75,6 +76,7 @@ export function attachUserLocation(lib: MapLibreModule, map: MapLibreMap): () =>
   }
 
   const onLocate = () => {
+    tomarPedido("ubicacion");
     if (conocido) recentrar(conocido);
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(

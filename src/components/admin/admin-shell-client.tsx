@@ -1,12 +1,16 @@
 "use client";
 
 import { AdminMfaSession } from "./admin-mfa-session";
-import { useEffect, useRef, useState } from "react";
-import { IdCard, MessageCircle, ShieldCheck, Flag, Shield, Tag, Headset, Users, LayoutGrid, BarChart3, ClipboardList, ArrowLeft, Star, Briefcase, BadgePercent, MapPinned, Wallet, Megaphone, Store } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { IdCard, MessageCircle, ShieldCheck, Flag, Shield, Tag, Headset, Users, LayoutGrid, BarChart3, ClipboardList, ArrowLeft, Star, Briefcase, BadgePercent, MapPinned, Wallet, Megaphone, Store, Menu } from "lucide-react";
 import { useLinkStatus } from "next/link";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useLocale } from "next-intl";
-import { PANEL_LATERAL, centrarEnElRiel } from "@/components/layout/panel-lateral";
+import { PANEL_LATERAL } from "@/components/layout/panel-lateral";
+import { CajonDelTelefono } from "@/components/layout/cajon-del-telefono";
+import { CABECERA_BOTON, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { ContrataCRMark } from "@/components/brand/brand-logo";
+import { cerrarYAbrir } from "@/hooks/use-cerrar-con-atras";
 import { cn } from "@/lib/utils";
 import { formatFullPersonName } from "@/lib/display-name";
 import { ContrataCRLogo } from "@/components/landing/landing-navbar";
@@ -31,22 +35,14 @@ const COUNTS_FRESH_MS = 30_000;
 // src/i18n/navigation.ts) la página tarda un viaje al servidor en llegar, y
 // en el teléfono parecía que el toque no había hecho nada. Mientras la
 // navegación está pendiente, la pestaña tocada se marca y muestra una barra.
-function PendingMark({ variant }: { variant: "side" | "top" }) {
+function PendingMark() {
   const { pending } = useLinkStatus();
   if (!pending) return null;
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "pointer-events-none absolute inset-x-2 h-0.5 animate-pulse rounded-full bg-[#38bdf8]",
-        variant === "side" ? "bottom-0.5" : "bottom-0"
-      )}
-    />
-  );
+  return <span aria-hidden className="pointer-events-none absolute inset-x-2 bottom-0.5 h-0.5 animate-pulse rounded-full bg-[#38bdf8]" />;
 }
 
-// Admin chrome — a navy (#0f172a) LEFT SIDEBAR with a #38bdf8 accent (horizontal
-// scroll strip on small screens). "Resumen" is the home/overview; the other
+// Admin chrome — a navy (#0f172a) LEFT SIDEBAR with a #38bdf8 accent (a side menu
+// on small screens). "Resumen" is the home/overview; the other
 // sections (Verificación, Usuarios, …) are unchanged.
 // LAS SECCIONES DEL ADMIN, AGRUPADAS POR LO QUE SE HACE EN ELLAS (5-oct-2026).
 // Antes Proyectos estaba en «Operación» y Empleos y Promociones en
@@ -127,12 +123,9 @@ function AdminShellContent({
     };
   }, []);
 
-  // The phone rail scrolls sideways; bring the active section into view so
-  // the admin always sees where they are after navigating.
-  const railRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    centrarEnElRiel(railRef.current, railRef.current?.querySelector<HTMLElement>("[data-admin-active='true']"));
-  }, [active]);
+  const [menu, setMenu] = useState(false);
+  const cerrarMenu = useCallback(() => setMenu(false), []);
+  const router = useRouter();
 
   const items: { id: AdminTab; label: string; icon: typeof ShieldCheck; href: string; badge: number }[] = [
     { id: "resumen", label: "Resumen", icon: LayoutGrid, href: "/admin", badge: 0 },
@@ -167,31 +160,45 @@ function AdminShellContent({
     return w.length <= 2 ? nombre : `${w[0]} ${w[w.length - 2]}`;
   })();
 
-  const navLink = (it: (typeof items)[number], variant: "side" | "top") => (
+  // In the side menu of a phone the menu closes first: its history entry goes with it.
+  const navLink = (it: (typeof items)[number], enElTelefono: boolean) => (
     <Link
       key={it.id}
       href={it.href}
+      onClick={enElTelefono ? (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); cerrarYAbrir(cerrarMenu, () => router.push(it.href))(); } : undefined}
       data-admin-active={active === it.id ? "true" : undefined}
-      className={cn(
-        variant === "side" ? PANEL_LATERAL.fila : PANEL_LATERAL.pestana,
-        active === it.id
-          ? variant === "side" ? PANEL_LATERAL.filaActiva : PANEL_LATERAL.pestanaActiva
-          : variant === "side" ? PANEL_LATERAL.filaInactiva : PANEL_LATERAL.pestanaInactiva
-      )}
+      className={cn(PANEL_LATERAL.fila, enElTelefono && "min-h-11", active === it.id ? PANEL_LATERAL.filaActiva : PANEL_LATERAL.filaInactiva)}
     >
-      {active === it.id && variant === "side" && <span className={PANEL_LATERAL.marca} aria-hidden />}
+      {active === it.id && <span className={PANEL_LATERAL.marca} aria-hidden />}
       <span className="relative shrink-0">
         <it.icon className={cn("h-4 w-4", active === it.id && PANEL_LATERAL.iconoActivo)} />
       </span>
       <span className="break-words">{it.label}</span>
       {/* After the name: over the icon it covered it, and the first letter too. */}
       {it.badge > 0 && (
-        <span className={cn("grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full bg-[#38bdf8] px-1.5 text-[10px] font-bold leading-none text-[#0f172a]", variant === "side" && "ml-auto")}>
+        <span className={"ml-auto grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full bg-[#38bdf8] px-1.5 text-[10px] font-bold leading-none text-[#0f172a]"}>
           {it.badge.toLocaleString("es-CR")}
         </span>
       )}
-      {active !== it.id && <PendingMark variant={variant} />}
+      {active !== it.id && <PendingMark />}
     </Link>
+  );
+
+  const marca = <Link href="/admin" className="ml-1.5 flex min-h-11 shrink-0 items-center"><ContrataCRMark tone="dark" /></Link>;
+  const lista = (enElTelefono: boolean) => (
+        <nav aria-label="Panel admin" data-admin-lista className={PANEL_LATERAL.lista}>
+          {GRUPOS_ADMIN.map((group, index) => (
+            <div key={group.label} className={index === 0 ? "" : PANEL_LATERAL.separador}>
+              <p className={PANEL_LATERAL.grupo}>{group.label}</p>
+              <div className="space-y-0.5">
+                {/* En el orden del GRUPO, no en el de la lista de secciones. */}
+                {group.ids.map((id) => items.find((item) => item.id === id)).filter((item): item is (typeof items)[number] => !!item).map((item) => (
+                  <div key={item.id} className="relative">{navLink(item, enElTelefono)}</div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </nav>
   );
 
   return (
@@ -210,40 +217,32 @@ function AdminShellContent({
             Volver a ContrataCR
           </Link>
         </div>
-        <nav className={PANEL_LATERAL.lista}>
-          {GRUPOS_ADMIN.map((group, index) => (
-            <div key={group.label} className={index === 0 ? "" : PANEL_LATERAL.separador}>
-              <p className={PANEL_LATERAL.grupo}>{group.label}</p>
-              <div className="space-y-0.5">
-                {/* En el orden del GRUPO, no en el de la lista de secciones. */}
-                {group.ids.map((id) => items.find((item) => item.id === id)).filter((item): item is (typeof items)[number] => !!item).map((item) => (
-                  <div key={item.id} className="relative">{navLink(item, "side")}</div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </nav>
+        {lista(false)}
         <div className={PANEL_LATERAL.pie}>
           <p className="break-words text-sm font-semibold leading-tight">{shortAdminName}</p>
           <p className="text-[11px] text-white/50">Administrador</p>
         </div>
       </aside>
 
-      {/* ── Mobile top bar (horizontal scroll) ── */}
-      <header className={PANEL_LATERAL.cabecera}>
-        <div className="px-4 py-3 flex items-center justify-between">
-          <Link href="/admin" className="flex items-center gap-2">
-            <ContrataCRLogo tone="dark" />
-          </Link>
-          <Link href="/" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-semibold text-white/85 transition-colors hover:bg-white/20 hover:text-white">
-            <ArrowLeft className="h-4 w-4" /> Volver a ContrataCR
-          </Link>
-        </div>
-        <div ref={railRef} className={PANEL_LATERAL.riel}>
-          {/* El teléfono recorre las secciones en el MISMO orden de los grupos. */}
-          {GRUPOS_ADMIN.flatMap((g) => g.ids).map((id) => items.find((it) => it.id === id)).filter((it): it is (typeof items)[number] => !!it).map((it) => navLink(it, "top"))}
+      {/* ── Phone: the same header and side menu as «Mi negocio» (owner 2026-12-31) ── */}
+      <header data-admin-cabecera className={cn(PANEL_LATERAL.cabecera, "sticky top-0 z-40")}>
+        <div className="flex min-h-16 items-center px-1.5">
+          <button type="button" data-admin-menu aria-label={en ? "Open menu" : "Abrir menú"} aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}>
+            <Menu aria-hidden className="h-6 w-6" />
+          </button>
+          {marca}
+          <p className={cn(CABECERA_TITULO, "min-w-0 flex-1 text-white")}>Panel admin</p>
         </div>
       </header>
+      {menu && (
+        <CajonDelTelefono titulo="Panel admin" cerrar={cerrarMenu} textoCerrar={en ? "Close menu" : "Cerrar menú"} marca={marca}
+          pie={<div className={cn(PANEL_LATERAL.pie, "shrink-0")}>
+            <p className="break-words px-3 pb-1 text-sm font-semibold leading-tight">{shortAdminName}</p>
+            <Link href="/" className={cn(PANEL_LATERAL.fila, "min-h-11", PANEL_LATERAL.filaInactiva)}><ArrowLeft aria-hidden className="h-4 w-4 shrink-0" />Volver a ContrataCR</Link>
+          </div>}>
+          {lista(true)}
+        </CajonDelTelefono>
+      )}
 
       {/* ── Content ── ONE shared, centered max-width container so EVERY admin page lines
           up at the same width (the width is defined here, once — never per page). Wide

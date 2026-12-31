@@ -3,6 +3,7 @@ import {cookies} from 'next/headers';
 import type {createAdminClient} from '@/lib/supabase/admin';
 import {enforceRateLimitKey} from '@/lib/rate-limit';
 import {writeArea} from '@/lib/data-d1';
+import {getApiAdmin} from '@/lib/auth/admin';
 import {PRO_WS_COOKIE} from '@/lib/pro/workspace-gate';
 import {mayInBusiness,memberOfDatabase} from '@/lib/pro/core/role-today';
 import {dirFail,dirOk} from '@/lib/directory/public-route';
@@ -70,5 +71,23 @@ export async function addPlacePhoto(i:PlacePhotoAddInput):Promise<{response:Resp
   if(!row.error&&!row.data)await kept.undo();
   return out(photoDbError(r.error));
  }
- return out(dirOk(r.data),true);
+ const data=r.data as {photo?:{status?:string}};
+ // Owner 2026-12-31: what an administrator of the site uploads is published at once. Anybody else's stays pending.
+ if(data.photo?.status==='pending'&&await publishStaffPhoto(db,i.userId,place.id,mediaId))data.photo.status='approved';
+ return out(dirOk(data),true);
+}
+
+/** Only the server decides who is staff: getApiAdmin reads the role and the verified second step of this very session, so no
+ *  field of the request and nothing an account can write about itself gets a photo past review. Same writes as an approval
+ *  (dir_admin_photo_moderate, which refuses one's own photo). On any failure the photo simply stays pending. */
+async function publishStaffPhoto(db:Db,userId:string,placeId:string,mediaId:string):Promise<boolean>{
+ const admin=await getApiAdmin();if(!admin||admin.id!==userId)return false;
+ const actionId=crypto.randomUUID(),now=new Date().toISOString();
+ const r=await writeArea(['ficha','negocio','colas'],()=>db.from('dir_place_media').update({status:'active',moderated_by:userId,moderated_at:now,updated_at:now})
+  .eq('id',mediaId).eq('uploader_id',userId).eq('status','pending').select('created_at'));
+ if(r.error||!r.data?.length){if(r.error)console.error('[place-photos] staff publish',r.error.code);return false;}
+ const trace=await db.from('dir_field_provenance').insert({place_id:placeId,field:'media',source_id:'community',source_ref:'photo:'+mediaId,observed_at:r.data[0]!.created_at,action_id:actionId});
+ const log=await db.rpc('dir_mod_log',{p_actor:userId,p_action:actionId,p_kind:'photo',p_target:mediaId,p_place:placeId,p_decision:'approve',p_reason:null,p_before:{status:'pending'},p_after:{status:'approved',staffUpload:true}});
+ if(trace.error||log.error)console.error('[place-photos] staff publish trace',trace.error?.code??log.error?.code);
+ return true;
 }

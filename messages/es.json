@@ -3323,7 +3323,9 @@
     "tileOfferSub": "Reciba clientes",
     "tileCase": "Caso de éxito",
     "tileCaseSub": "Muestre su trabajo",
-    "tileDealSub": "Promociones y descuentos",
+    "tileDealSub": "Publique ofertas",
+    "tileReview": "Reseña",
+    "tileReviewSub": "Califique a alguien",
     "tileJobSub": "Busque personal",
     "messages": "Mensajes",
     "tileQuote": "Crear cotización",
@@ -4881,5 +4883,10 @@
       "member": "Miembro",
       "read_only": "Solo lectura"
     }
+  },
+  "resenaNombre": {
+    "titulo": "Escribir una reseña · ContrataCR",
+    "enlace": "Escribir una reseña",
+    "buscarNegocio": "Buscar o agregar un negocio"
   }
 }

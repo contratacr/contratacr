@@ -1,5 +1,6 @@
 "use client";
 import { AdminMeasurement } from "./admin-measurement";
+import { PERIODS, periodWindow } from "@/lib/admin/periods";
 import { LoadFailed } from "./load-failed";
 import type { MeasurementReport } from "@/lib/analytics/measurement-report";
 import { createContext, useContext, useState } from "react";
@@ -53,7 +54,7 @@ function Delta({ data }: { data: WeekCompare }) {
   const Icon = diff > 0 ? ArrowUpRight : diff < 0 ? ArrowDownRight : Minus;
   const tone = diff > 0 ? "bg-emerald-50 text-emerald-700" : diff < 0 ? "bg-red-50 text-red-600" : "bg-[#f1f5f9] text-[#64748b]";
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${tone}`} title={`Semana anterior: ${fmt(data.prev)}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${tone}`} data-delta title={`Periodo anterior: ${fmt(data.prev)}`}>
       <Icon className="h-3 w-3" />
       {diff === 0 ? "igual" : `${diff > 0 ? "+" : ""}${fmt(diff)}`}
     </span>
@@ -61,7 +62,8 @@ function Delta({ data }: { data: WeekCompare }) {
 }
 
 /** `failed`: the number could not be read. It says so; it is never painted as a zero. */
-function Kpi({ label, data, help, compare = true, failed = false }: { label: string; data: WeekCompare; help?: string; compare?: boolean; failed?: boolean }) {
+const CONSENT = "Solo quienes aceptaron cookies.";
+function Kpi({ label, data, help, note, compare = true, failed = false }: { label: string; data: WeekCompare; help?: string; note?: string; compare?: boolean; failed?: boolean }) {
   return (
     <div className="rounded-xl border border-[#e5e7eb] bg-white p-3" title={help}>
       <p className="min-h-8 text-xs font-medium leading-4 text-[#64748b]">{label}</p>
@@ -71,11 +73,12 @@ function Kpi({ label, data, help, compare = true, failed = false }: { label: str
           {compare && <Delta data={data} />}
         </>}
       </div>
+      {note && <p className="mt-1 text-xs text-[#64748b]">{note}</p>}
     </div>
   );
 }
 
-function Funnel({ steps }: { steps: { label: string; value: number | null; help: string }[] }) {
+function Funnel({ steps }: { steps: { label: string; value: number | null; prev?: number; help: string }[] }) {
   const max = Math.max(1, ...steps.map((s) => s.value ?? 0));
   return (
     <ol className="space-y-3">
@@ -86,6 +89,7 @@ function Funnel({ steps }: { steps: { label: string; value: number | null; help:
               <span className="font-semibold text-[#0f172a]">{step.label}</span>
               <span className="flex shrink-0 items-center gap-2 tabular-nums">
                 <span className={step.value === null ? "font-semibold text-amber-900" : "font-bold text-[#0f172a]"}>{step.value === null ? "No pudimos cargar" : fmt(step.value)}</span>
+                {step.value !== null && step.prev !== undefined && <Delta data={{ now: step.value, prev: step.prev }} />}
               </span>
             </div>
             <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-[#f1f5f9]">
@@ -142,7 +146,7 @@ function Ranked({ items, color }: { items: Count[]; color: string }) {
 
 // One row per origin: professionals and clients it brought, last 30 days and
 // all time. Campaign names come straight from utm_campaign.
-function Acquisition({ data }: { data: AdminAcquisition }) {
+function Acquisition({ data, label }: { data: AdminAcquisition; label: string }) {
   if (data.tracked === 0) {
     return <p className="text-sm text-[#64748b]">Sin datos de origen registrados. Las cuentas anteriores al seguimiento pueden no tener este dato.</p>;
   }
@@ -154,15 +158,15 @@ function Acquisition({ data }: { data: AdminAcquisition }) {
           <thead>
             <tr>
               <th className="pb-2 text-left text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Origen</th>
-              <th className={th} colSpan={2}>30 días</th>
+              <th className={th} colSpan={2}>{label}</th>
               <th className={th} colSpan={2}>Total</th>
             </tr>
             <tr className="text-right text-[11px] text-[#64748b]">
               <th />
-              <th className="pb-1 font-medium">Prof.</th>
-              <th className="pb-1 font-medium">Clientes</th>
-              <th className="pb-1 font-medium">Prof.</th>
-              <th className="pb-1 font-medium">Clientes</th>
+              <th className="pb-1 pl-2 font-medium">Prof.</th>
+              <th className="pb-1 pl-2 font-medium">Clientes</th>
+              <th className="pb-1 pl-2 font-medium">Prof.</th>
+              <th className="pb-1 pl-2 font-medium">Clientes</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#eef2f6]">
@@ -225,7 +229,9 @@ function runtimeActionLabel(action: string) {
 export function AdminAnalytics({ data, measurement, business, answers }: { data: AdminReports; measurement?: MeasurementReport; business?: BusinessAnalytics; answers?: PublicationAnswers }) {
   const [active, setActive] = useState<AnalyticsView>("overview");
   const allTime = data.reportingPeriod === "all";
-  const periodLabel = allTime ? "Todo el tiempo" : "Últimos 7 días";
+  const period = data.reportingPeriod === "week" || !data.reportingPeriod ? "7" : data.reportingPeriod;
+  const periodLabel = periodWindow(period).label;
+  const runtimeNote = period === "today" ? "Últimas 24 horas, no el día calendario; sin comparación." : "Sin comparación.";
   const { users, pros, support, insights } = data;
   const failed = (...blocks: ReportBlock[]) => blocks.some((block) => data.unavailable.includes(block));
   const measurementParts = measurement ? [measurement.operations, measurement.campaigns, measurement.consent] : [];
@@ -247,14 +253,15 @@ export function AdminAnalytics({ data, measurement, business, answers }: { data:
 
       <div className="rounded-2xl border border-[#d5eaf3] bg-[#f0f9fc] p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><p className="text-sm font-bold text-[#162543]">Período de análisis</p><p className="mt-1 text-xs text-[#475569]">El histórico incluye únicamente los datos registrados y conservados. No reconstruye actividad anterior al seguimiento.</p></div>
-          <div className="flex gap-2">{([['week', '7 días'], ['all', 'Todo el tiempo']] as const).map(([id,label]) => <Link key={id} href={`/admin/analitica?period=${id}`} aria-current={(allTime ? 'all' : 'week') === id ? 'page' : undefined} className={`rounded-full px-4 py-2 text-sm font-semibold ${(allTime ? 'all' : 'week') === id ? 'bg-[#009FD9] text-white' : 'border border-[#c5d9e5] bg-white text-[#162543]'}`}>{label}</Link>)}</div>
+          <div><p className="text-sm font-bold text-[#162543]">Período de análisis</p><p className="mt-1 text-xs text-[#475569]">Días de Costa Rica; «Hoy» se compara con ayer a la misma hora. El histórico incluye únicamente los datos registrados y conservados. No reconstruye actividad anterior al seguimiento.</p></div>
+          <div className="flex flex-wrap items-center gap-2" data-testid="analytics-periods">{PERIODS.map(([id,label]) => <Link key={id} href={`/admin/analitica?period=${id}`} aria-current={period === id ? 'page' : undefined} className={`inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-semibold ${period === id ? 'bg-[#009FD9] text-white' : 'border border-[#c5d9e5] bg-white text-[#162543]'}`}>{label}</Link>)}<Link href="/admin/analitica?period=all" aria-current={allTime ? 'page' : undefined} className={`inline-flex min-h-11 items-center px-2 text-sm font-semibold underline ${allTime ? 'text-[#162543]' : 'text-[#0089bb]'}`}>Todo el tiempo</Link></div>
         </div>
       </div>
       <nav aria-label="Secciones de analítica" className="flex flex-wrap gap-2">{([['overview','Resumen'],['contacts','Contactos'],['businesses','Negocios'],['acquisition','Adquisición'],['platforms','Web y apps'],['activity','Actividad detallada']] as const).map(([id,label]) => <button key={id} type="button" aria-pressed={active===id} onClick={()=>setActive(id)} className={`min-h-11 rounded-xl px-4 py-2 text-sm font-semibold ${active===id ? 'bg-[#162543] text-white' : 'border border-[#e5e7eb] bg-white text-[#475569]'}`}>{label}</button>)}</nav>
       {(active === "overview" || active === "platforms") && <p className="rounded-xl bg-sky-50 p-4 text-sm text-[#162543]">Desde el 29 de octubre de 2026, la navegación y los eventos de uso requieren aceptar estadísticas. Una caída de estas métricas no demuestra una caída de usuarios. Los registros del servicio se muestran por separado en Contactos.</p>}
       {active === 'businesses' && (business?.available ? <AdminBusinessAnalytics data={business} /> : <LoadFailed what="la actividad de los negocios" />)}
-      {active === 'activity' && <AdminActivityJourney initialDays={allTime ? "0" : "7"} key={allTime ? 'all' : 'week'} />}
+      {active === 'activity' && (period === 'today' || period === 'yesterday') && <p className="text-sm text-[#475569]">La actividad detallada no se separa por día calendario: muestra las últimas 24 horas. Solo quienes aceptaron cookies.</p>}
+      {active === 'activity' && <AdminActivityJourney initialDays={allTime ? "0" : period === "30" ? "30" : period === "7" ? "7" : "1"} key={period} />}
       {measurement && <Section icon={Megaphone} group="contacts" title="Resultados y medición" sub="Actividad real, permisos y señales publicitarias">
         {measurementParts.every((part) => part === null) ? <LoadFailed what="los resultados y la medición" /> : <>
           <AdminMeasurement data={measurement} />
@@ -263,7 +270,7 @@ export function AdminAnalytics({ data, measurement, business, answers }: { data:
       </Section>}
       <Section icon={Users} group="contacts" title="Contactos por tipo de publicación" sub="Clics de contacto · WhatsApp, llamadas y correo">
         {failed("activity") || !data.contactBreakdown ? <LoadFailed what="el desglose de contactos" /> : <>
-          <AdminContactBreakdown data={data.contactBreakdown} />
+          <AdminContactBreakdown data={data.contactBreakdown} label={periodLabel} />
           {data.contactBreakdown.declaredHires30 === null && <div className="mt-4"><LoadFailed what="las contrataciones declaradas" /></div>}
         </>}
       </Section>
@@ -272,18 +279,18 @@ export function AdminAnalytics({ data, measurement, business, answers }: { data:
         <AdminPublicationAnswers data={answers} />
       </Section>}
 
-      <Section icon={Users} title={periodLabel} sub={allTime ? "Histórico disponible · sin comparación semanal" : "Comparado con los 7 días anteriores"}>
+      <Section icon={Users} title={periodLabel} sub={allTime ? "Histórico disponible · sin comparación" : "Comparado con el periodo anterior equivalente"}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
           <Kpi compare={!allTime} label={allTime ? "Profesionales registrados" : "Profesionales nuevos"} data={week.pros} failed={failed("accounts")} />
           <Kpi compare={!allTime} label={allTime ? "Clientes registrados" : "Clientes nuevos"} data={week.clients} failed={failed("accounts")} />
-          <Kpi compare={!allTime} label="Búsquedas de profesionales" data={week.searches} failed={failed("activity")} help="Búsquedas en /buscar. Las búsquedas dentro de las secciones de negocios todavía no se registran" />
-          <Kpi compare={!allTime} label="Contactos a profesionales" data={week.contacts} failed={failed("activity")} help="Clics a WhatsApp, llamadas y correos desde servicios de profesionales; excluye empleos, negocios y contextos sin identificar. Los contactos a negocios están en la vista Negocios" />
+          <Kpi compare={!allTime} note={CONSENT} label="Búsquedas de profesionales" data={week.searches} failed={failed("activity")} help="Búsquedas en /buscar. Las búsquedas dentro de las secciones de negocios todavía no se registran" />
+          <Kpi compare={!allTime} label="Contactos a profesionales" data={week.contacts} failed={failed("followups", "accounts")} note="Registro del servidor al abrir WhatsApp o ver el teléfono; no depende de las cookies." help="Contactos a servicios de profesionales; excluye empleos, negocios y cuentas administradoras. Los contactos a negocios están en la vista Negocios" />
           <Kpi compare={!allTime} label="Proyectos publicados" data={week.requests} failed={failed("projects")} help="Proyectos que publicaron los clientes en el tablero" />
-          <Kpi compare={!allTime} label="Respuestas al tablero" data={week.projectLeads} failed={failed("activity")} help="Profesionales que le escribieron a un proyecto publicado" />
-          <Kpi compare={!allTime} label="Cotizaciones" data={week.quotes} failed={failed("activity")} help="Cotizaciones que enviaron los profesionales" />
-          <div className="rounded-2xl border border-[#d8e6ee] bg-white p-4"><p className="text-xs font-semibold text-[#64748b]">Visitantes totales</p><p className={totalClass(visits("visitors") !== null)}>{visits("visitors") ?? "No pudimos cargar"}</p><p className="mt-1 text-xs text-[#64748b]">{periodLabel}. Cuenta dispositivos o navegadores, no personas.</p></div>
-          <div className="rounded-2xl border border-[#d8e6ee] bg-white p-4"><p className="text-xs font-semibold text-[#64748b]">Sesiones totales</p><p className={totalClass(visits("sessions") !== null)}>{visits("sessions") ?? "No pudimos cargar"}</p><p className="mt-1 text-xs text-[#64748b]">{periodLabel}. Una sesión termina tras 30 minutos sin actividad.</p></div>
-          <div className="rounded-2xl border border-[#d8e6ee] bg-white p-4"><p className="text-xs font-semibold text-[#64748b]">Contrataron tras contactar</p><p className={totalClass(!failed("followups"))}>{failed("followups") ? "No pudimos cargar" : fmt(data.insights.followups.hired)}</p><p className="mt-1 text-xs text-[#64748b]">{failed("followups") ? "Contactos con seguimiento." : <>De {fmt(data.insights.followups.asked)} seguimientos · {fmt(data.insights.followups.notHired)} no contrataron o cerraron el aviso · {fmt(data.insights.followups.noReply)} dicen que no les respondieron · {fmt(data.insights.followups.pending)} clientes todavía no contestan la pregunta.</>}</p></div>
+          <Kpi compare={!allTime} note={CONSENT} label="Respuestas al tablero" data={week.projectLeads} failed={failed("activity")} help="Profesionales que le escribieron a un proyecto publicado" />
+          <Kpi compare={!allTime} note={CONSENT} label="Cotizaciones" data={week.quotes} failed={failed("activity")} help="Cotizaciones que enviaron los profesionales" />
+          <div className="rounded-2xl border border-[#d8e6ee] bg-white p-4"><p className="text-xs font-semibold text-[#64748b]">Visitantes totales</p><p className={totalClass(visits("visitors") !== null)}>{visits("visitors") ?? (period === "yesterday" ? "No disponible" : "No pudimos cargar")}</p><p className="mt-1 text-xs text-[#64748b]">{period === "yesterday" ? "Las visitas no se pueden separar por «Ayer»." : `${periodLabel}. ${runtimeNote} Cuenta dispositivos o navegadores, no personas. ${CONSENT}`}</p></div>
+          <div className="rounded-2xl border border-[#d8e6ee] bg-white p-4"><p className="text-xs font-semibold text-[#64748b]">Sesiones totales</p><p className={totalClass(visits("sessions") !== null)}>{visits("sessions") ?? (period === "yesterday" ? "No disponible" : "No pudimos cargar")}</p><p className="mt-1 text-xs text-[#64748b]">{period === "yesterday" ? "Las sesiones no se pueden separar por «Ayer»." : `${periodLabel}. ${runtimeNote} Una sesión termina tras 30 minutos sin actividad. ${CONSENT}`}</p></div>
+          <div className="rounded-2xl border border-[#d8e6ee] bg-white p-4"><p className="text-xs font-semibold text-[#64748b]">Contrataron tras contactar</p><p className={totalClass(!failed("followups"))}>{failed("followups") ? "No pudimos cargar" : fmt(data.insights.followups.hired)}</p>{!allTime && !failed("followups") && <Delta data={{ now: data.insights.followups.hired, prev: insights.previous?.hired ?? 0 }} />}<p className="mt-1 text-xs text-[#64748b]">{failed("followups") ? "Contactos con seguimiento." : <>De {fmt(data.insights.followups.asked)} seguimientos · {fmt(data.insights.followups.notHired)} no contrataron o cerraron el aviso · {fmt(data.insights.followups.noReply)} dicen que no les respondieron · {fmt(data.insights.followups.pending)} clientes todavía no contestan la pregunta.</>}</p></div>
         </div>
         {failed("accounts", "activity", "projects", "followups", "runtime") && <div className="mt-4"><LoadFailed what="algunas cifras de este resumen" /></div>}
       </Section>
@@ -304,8 +311,22 @@ export function AdminAnalytics({ data, measurement, business, answers }: { data:
         )}
       </Section>
 
-      <Section icon={Megaphone} group="acquisition" title="Origen de las cuentas" sub="Histórico y últimos 30 días · independiente del filtro del resumen">
-        {failed("accounts") ? <LoadFailed what="el origen de las cuentas" /> : <Acquisition data={data.acquisition} />}
+      <Section icon={Megaphone} group="acquisition" title="Origen de las cuentas" sub={`${periodLabel} y todo el histórico`}>
+        {failed("accounts") ? <LoadFailed what="el origen de las cuentas" /> : <Acquisition data={data.acquisition} label={periodLabel} />}
+      </Section>
+
+      <Section icon={Megaphone} group="acquisition" title="Cuentas y contactos por campaña" sub={periodLabel}>
+        {!data.acquisition.outcomes ? <LoadFailed what="los resultados por campaña" /> : data.acquisition.outcomes.length === 0 ? <p className="text-sm text-[#64748b]">Sin cuentas ni contactos en este periodo.</p> : (
+          <ul className="space-y-2" data-testid="campaign-outcomes">
+            {data.acquisition.outcomes.map((c) => (
+              <li key={c.key} className="rounded-xl border border-[#e5e7eb] p-3">
+                <p className="break-words text-sm font-semibold text-[#162543]">{c.label}{c.source && <span className="font-normal text-[#64748b]"> · {c.source}</span>}</p>
+                <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">{([["Cuentas nuevas", c.accounts], ["WhatsApp", c.whatsapp], ["Llamadas", c.calls], ["Solicitudes", c.requests]] as const).map(([label, value]) => <div key={label}><dt className="text-xs text-[#64748b]">{label}</dt><dd className="text-lg font-bold tabular-nums text-[#162543]">{fmt(value)}</dd></div>)}</dl>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 text-xs leading-relaxed text-[#64748b]">Los contactos y las solicitudes salen de lo que registra el servidor. La campaña es la que quedó guardada en la cuenta al registrarse; sin cuenta no hay origen. No demuestra que el anuncio causara el contacto.</p>
       </Section>
 
       {/* El canal dice «google» o «meta», pero no dice POR DÓNDE entraron. Eso
@@ -313,12 +334,12 @@ export function AdminAnalytics({ data, measurement, business, answers }: { data:
           y provincia— están trayendo gente o si todo llega por la portada. El
           dato ya se guardaba; no se estaba mirando. */}
       {active === 'acquisition' && !failed("accounts") && <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Section icon={Search} group="acquisition" title="Primera página de entrada" sub="Primera página de cada cuenta registrada">
+        <Section icon={Search} group="acquisition" title="Primera página de entrada" sub="Primera página de cada cuenta registrada · todo el histórico">
           {data.acquisition.landings.length
             ? <Ranked items={data.acquisition.landings} color="#009FD9" />
             : <p className="text-sm text-[#64748b]">Todavía sin datos.</p>}
         </Section>
-        <Section icon={Megaphone} group="acquisition" title="Sitios de referencia" sub="El sitio que los mandó">
+        <Section icon={Megaphone} group="acquisition" title="Sitios de referencia" sub="El sitio que los mandó · todo el histórico">
           {data.acquisition.referrers.length
             ? <Ranked items={data.acquisition.referrers} color="#16a34a" />
             : <p className="text-sm text-[#64748b]">Llegaron directo, sin sitio que los refiriera.</p>}
@@ -329,12 +350,12 @@ export function AdminAnalytics({ data, measurement, business, answers }: { data:
         <Section icon={Search} title="Actividad de servicios de profesionales" sub={`${periodLabel} · conteos independientes`}>
           {failed("activity") ? <LoadFailed what="la actividad de servicios" /> : <>
           <Funnel steps={[
-            { label: "Búsquedas", value: insights.funnel.searches, help: "Buscaron un servicio o profesional en /buscar" },
-            { label: "Vistas de perfil", value: insights.funnel.profileViews, help: "Abrieron el perfil de un profesional" },
-            { label: "Intentaron contactar", value: insights.funnel.contactAttempts, help: "Tocaron WhatsApp, llamar o correo — con cuenta o sin ella" },
-            { label: "Abrieron un contacto", value: insights.funnel.contacts, help: "Se abrió WhatsApp, llamada o correo. No demuestra envío de mensaje, respuesta ni contratación" },
-            { label: "Proyectos publicados", value: failed("projects") ? null : insights.funnel.requests, help: "Publicaron un proyecto en el tablero" },
-            { label: "Respuestas al tablero", value: insights.funnel.projectLeads, help: "Profesionales que le escribieron a alguno de esos proyectos" },
+            { label: "Búsquedas (solo con cookies)", prev: allTime ? undefined : insights.previous?.searches, value: insights.funnel.searches, help: "Buscaron un servicio o profesional en /buscar" },
+            { label: "Vistas de perfil (solo con cookies)", prev: allTime ? undefined : insights.previous?.profileViews, value: insights.funnel.profileViews, help: "Abrieron el perfil de un profesional" },
+            { label: "Intentaron contactar (solo con cookies)", prev: allTime ? undefined : insights.previous?.contactAttempts, value: insights.funnel.contactAttempts, help: "Tocaron WhatsApp, llamar o correo — con cuenta o sin ella" },
+            { label: "Abrieron un contacto", prev: allTime ? undefined : insights.previous?.contacts, value: insights.funnel.contacts, help: "Se abrió WhatsApp, llamada o correo. No demuestra envío de mensaje, respuesta ni contratación" },
+            { label: "Proyectos publicados", prev: allTime ? undefined : insights.previous?.requests, value: failed("projects") ? null : insights.funnel.requests, help: "Publicaron un proyecto en el tablero" },
+            { label: "Respuestas al tablero (solo con cookies)", prev: allTime ? undefined : insights.previous?.projectLeads, value: insights.funnel.projectLeads, help: "Profesionales que le escribieron a alguno de esos proyectos" },
           ]} />
           {insights.searchQuality.total > 0 && (
             <p className="mt-3 text-xs text-[#64748b]">
@@ -363,7 +384,7 @@ export function AdminAnalytics({ data, measurement, business, answers }: { data:
           </>}
         </Section>
 
-        <Section icon={MapPinned} title="Qué buscan vs. qué ofrecemos" sub={allTime ? "Demanda histórica · oferta actual" : "Últimos 30 días · oferta actual"} action={<Link href="/admin/cobertura" className="text-xs font-semibold text-[#008ce0] hover:underline">Cobertura</Link>}>
+        <Section icon={MapPinned} title="Qué buscan vs. qué ofrecemos" sub={`Demanda: ${periodLabel.toLowerCase()} (búsquedas solo con cookies) · oferta actual`} action={<Link href="/admin/cobertura" className="text-xs font-semibold text-[#008ce0] hover:underline">Cobertura</Link>}>
           {failed("activity", "projects") ? <LoadFailed what="la demanda y la oferta" /> : insights.demand.length === 0 ? (
             <p className="text-sm text-[#64748b]">Sin datos</p>
           ) : (
@@ -386,8 +407,8 @@ export function AdminAnalytics({ data, measurement, business, answers }: { data:
       </div>}
 
       {(active === 'overview' || active === 'platforms') && <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <Section icon={Smartphone} group="platforms" title="Uso de web y apps" sub={periodLabel} className="lg:col-span-3">
-          {!data.runtimeUsage ? <LoadFailed what="el uso de web y apps" /> : <>
+        <Section icon={Smartphone} group="platforms" title="Uso de web y apps" sub={`${periodLabel} · ${runtimeNote} ${CONSENT}`} className="lg:col-span-3">
+          {!data.runtimeUsage ? (period === "yesterday" ? <p className="text-sm text-[#64748b]">El uso de web y apps no se puede separar por «Ayer».</p> : <LoadFailed what="el uso de web y apps" />) : <>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {data.runtimeUsage.rows.filter(row => ["web_desktop", "web_mobile", "android", "ios"].includes(row.runtime) || row.sessions > 0 || row.visitors > 0 || row.registrations > 0 || Object.keys(row.actions).length > 0).map(row => (
                 <div key={row.runtime} className="rounded-xl border border-[#e5e7eb] p-4" data-testid={`analytics-runtime-${row.runtime}`}>

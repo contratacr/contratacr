@@ -37,7 +37,8 @@ import { SolicitarCotizacion } from "@/components/professionals/solicitar-cotiza
 import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { useSiteFeatures } from "@/components/site-features";
 import { getCategoryLabel } from "@/lib/data/categories";
-import { attachUserLocation } from "@/lib/maps/user-location";
+import { LOCATE_ME_EVENT, attachUserLocation } from "@/lib/maps/user-location";
+import { BUSCANDO_EN_LA_ZONA, MAPA_NO_DISPONIBLE, hayPedido, tomarPedido } from "@/lib/maps/pedidos-al-mapa";
 // Type only: the icon renderer (and section-visuals) loads on demand with the map, never in the first paint.
 import type { PinIconKey } from "@/lib/maps/pin-glyphs";
 import { formatBusinessName, nombreVisible } from "@/lib/display-name";
@@ -374,7 +375,9 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
   function searchThisArea() {
     const map = mapInstanceRef.current;
     const bounds = map?.getBounds();
+    // Not ready yet: the tap stays kept (pedidos-al-mapa.ts) and runs after the first framing.
     if (!bounds) return;
+    tomarPedido("zona");
     const fixed = (n: number) => n.toFixed(6);
 
     const sp = new URLSearchParams(window.location.search);
@@ -388,8 +391,11 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
     sp.set("s", fixed(bounds.getSouth()));
     sp.set("e", fixed(bounds.getEast()));
     sp.set("w", fixed(bounds.getWest()));
+    const destino = `${prefijoDeIdioma(locale)}${rutaDeBusqueda(sp)}`;
+    // The same area again: nothing will redraw, so the button must not stay searching.
+    if (destino === window.location.pathname + window.location.search) { setSearchAreaVisible(false); return; }
     setAreaSearching(true);
-    router.replace(`${prefijoDeIdioma(locale)}${rutaDeBusqueda(sp)}`);
+    router.replace(destino);
   }
 
   useEffect(() => {
@@ -602,6 +608,9 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
       camaraRepuestaRef.current = firma;
     } else if (!camaraRepuestaRef.current && !focusMapTarget(map, focusTarget)) fitToMarkers(map, boundsRef.current, enMarco);
     labelsRef.current.schedule();
+    // Buttons tapped while the map was on its way.
+    if (tomarPedido("ubicacion")) window.dispatchEvent(new Event(LOCATE_ME_EVENT));
+    if (hayPedido("zona")) { window.dispatchEvent(new Event(BUSCANDO_EN_LA_ZONA)); searchThisArea(); }
   }
 
   const directoryOn = useSiteFeatures().directorySections.length > 0;
@@ -669,22 +678,26 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
 
   useEffect(() => {
     let cancelled = false;
+    const fallar = () => { setUnavailable(true); window.dispatchEvent(new Event(MAPA_NO_DISPONIBLE)); };
+    // Asked for beside the library, not after it (the icon renderer brings react-dom/server, another download).
+    const iconos = (typeof window === "undefined" ? soloNavegador() : import("@/lib/maps/pin-glyphs")).then(({ loadPinIcons, loadProPinIcon }) => Promise.all([loadPinIcons(), loadProPinIcon()]));
+    iconos.catch(() => {});
     loadMapLibre()
       .then((lib) => {
         if (cancelled) return;
-        if (!supportsWebGL()) { setUnavailable(true); return; }
+        if (!supportsWebGL()) { fallar(); return; }
         libRef.current = lib;
-        const draw = (glyphFor: (pro: MapProfessional) => string | undefined) => { if (!cancelled) { try { renderMarkers(lib, glyphFor); } catch { setUnavailable(true); } } };
+        const draw = (glyphFor: (pro: MapProfessional) => string | undefined) => { if (!cancelled) { try { renderMarkers(lib, glyphFor); } catch { fallar(); } } };
         // The icon renderer loads first, so every pin is drawn complete (never a plain pin that changes). The searched
         // category's icon wins; otherwise a professional shows its own service's icon, else a briefcase (never a bare dot).
-        (typeof window === "undefined" ? soloNavegador() : import("@/lib/maps/pin-glyphs")).then(({ loadPinIcons, loadProPinIcon }) => Promise.all([loadPinIcons(), loadProPinIcon()]))
+        iconos
           .then(([icons, proIcon]) => {
             const searched = pinIcon ? icons(pinIcon) : undefined;
             draw((pro) => searched ?? (pro.kind === "business" ? undefined : proIcon(pro.categoryId)));
           })
           .catch(() => draw(() => undefined));
       })
-      .catch(() => { if (!cancelled) setUnavailable(true); });
+      .catch(() => { if (!cancelled) fallar(); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [professionals, numbering, focusTarget?.key, pinIcon?.kind, pinIcon?.id]);

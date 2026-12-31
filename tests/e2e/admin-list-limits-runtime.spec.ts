@@ -13,6 +13,7 @@ function load(path: string, mocks: Record<string, any> = {}) {
 }
 const paging = load("src/lib/admin/read-all-rows.ts");
 const geography = load("src/lib/data/cr-geography.ts");
+const contactRow = (id: string, created_at: string, more: Record<string, unknown> = {}) => ({ id, created_at, contact_method: "whatsapp", status: "contacted", professional_id: "recipient", client_id: null, anonymous_token_hash: `visitor-${id}`, ...more });
 function setup(size = 1203, options: { authorized?: boolean; failTable?: string; failAfter?: number; heldTable?: string } = {}) {
   const now = new Date(Date.now() - 3600_000).toISOString();
   const base = Array.from({ length: size }, (_, i) => ({ id: `id-${String(i).padStart(6,"0")}`, created_at: now, name: i === size-1 ? "needle-last" : `Item ${i}` }));
@@ -31,7 +32,8 @@ function setup(size = 1203, options: { authorized?: boolean; failTable?: string;
     account_deletion_requests: base.map(row => ({ ...row, status: "pending", user_id: row.id })),
     interaction_events: base.map(row => ({ ...row, event_type: "whatsapp_click", source: "search", category_id: "service", metadata: {} })),
     projects: base.map(row => ({ ...row, title: row.name, status: "open", client_id: row.id })),
-    provider_verification_log: [], provider_appeals: [], user_action_audit: [],
+    // What the server writes when WhatsApp is opened: contacts to professionals are counted from here (2026-12-31).
+    whatsapp_contact_followups: [], provider_verification_log: [], provider_appeals: [], user_action_audit: [],
   };
   const db = { from(table: string) {
     const filters: ((r: any) => boolean)[] = []; let start=0, end=999, single=false, counted=false, head=false; let patch: any=null;
@@ -90,6 +92,8 @@ function setup(size = 1203, options: { authorized?: boolean; failTable?: string;
     "@/lib/display-name":load("src/lib/display-name.ts"),
     "@/lib/contact/no-response":load("src/lib/contact/no-response.ts"),
     "@/lib/contact/no-response-server":{},
+    "@/lib/admin/periods":load("src/lib/admin/periods.ts"),
+    "@/lib/admin/server-contacts":load("src/lib/admin/server-contacts.ts"),
   };
   return {tables,db,mocks,route:(file:string)=>load(`src/app/api/admin/${file}/route.ts`,mocks)};
 }
@@ -139,7 +143,8 @@ test("administrative publication lists distinguish active moderation holds from 
  expect((await unavailable.route('projects').GET(new Request('https://example.test/api/admin/projects'))).status).toBe(503);
 });
 test("overview contacts and analytics search quality include events after 1000",async()=>{
-  const s=setup();const overview=await load('src/lib/admin/overview.ts',s.mocks).getAdminOverview();expect(overview.servicios.value).toBe(1203);
+  const s=setup();s.tables.whatsapp_contact_followups=s.tables.profiles.map(row=>contactRow(row.id,row.created_at));
+  const overview=await load('src/lib/admin/overview.ts',s.mocks).getAdminOverview();expect(overview.servicios.value).toBe(1203);
   s.tables.interaction_events.forEach(row=>{row.event_type='search_performed';row.metadata={results_count:0,term:row.name};});
   const report=await load('src/lib/admin/reports.ts',s.mocks).getAdminReports();expect(report.users.total).toBe(1203);expect(report.pros.total).toBe(1203);expect(report.insights.searchQuality.total).toBe(1203);
 });
@@ -181,6 +186,7 @@ test("admin edit history is complete beyond the former 50-row cutoff",async()=>{
 test("overview and reports separate employment from services beyond the default page cap",async()=>{
   const s=setup();
   s.tables.interaction_events.forEach((e,i)=>{e.source=i<1001?'jobs':'search';e.professional_id='recipient';e.visitor_hash=`visitor-${i}`;});
+  s.tables.whatsapp_contact_followups=s.tables.profiles.slice(0,202).map(row=>contactRow(row.id,row.created_at));
   const overview=await load('src/lib/admin/overview.ts',s.mocks).getAdminOverview();
   expect(overview.servicios.value).toBe(202);expect(overview.empleos.value).toBe(1001);
   const report=await load('src/lib/admin/reports.ts',s.mocks).getAdminReports();
@@ -200,6 +206,9 @@ test("admin and self interactions are excluded while uncertain history remains v
   Object.assign(job,{metadata:{jobId:'job'},professional_id:'recipient'});
   Object.assign(unknown,{source:'unknown',professional_id:'recipient'});
   Object.assign(service,{professional_id:'recipient'});
+  // The server's record: one of staff, one of the professional on their own profile and one of a client.
+  const at=service.created_at;
+  s.tables.whatsapp_contact_followups=[contactRow('a',at,{client_id:s.tables.profiles[0].id}),contactRow('b',at,{client_id:s.tables.profiles[1].id,professional_id:s.tables.professionals[1].id}),contactRow('c',at,{client_id:s.tables.profiles[2].id})];
   const report=await load('src/lib/admin/reports.ts',s.mocks).getAdminReports();
   expect(report.contactBreakdown.last30.services.clicks).toBe(1);
   expect(report.contactBreakdown.last30.jobs.clicks).toBe(1);
@@ -374,7 +383,7 @@ test("analytics: complete blocks are kept five minutes, a failed one is read aga
 test("analytics page: a failed block says so with a retry; the others keep their numbers and no zero is invented",async({page})=>{
   const {createElement}=nativeRequire("react");const {renderToStaticMarkup}=nativeRequire("react-dom/server");
   const navigation={Link:({href,children,...rest}:any)=>createElement("a",{href,...rest},children),useRouter:()=>({refresh(){}})};
-  const base:any={"@/i18n/navigation":navigation,"@/lib/display-name":load("src/lib/display-name.ts")};
+  const base:any={"@/lib/admin/periods":load("src/lib/admin/periods.ts"),"@/i18n/navigation":navigation,"@/lib/display-name":load("src/lib/display-name.ts")};
   const failed=load("src/components/admin/load-failed.tsx",base);
   const view=load("src/components/admin/admin-analytics.tsx",{...base,"./load-failed":failed,"./admin-measurement":{AdminMeasurement:()=>null},"./admin-contact-breakdown":{AdminContactBreakdown:()=>null},"./admin-publication-answers":{AdminPublicationAnswers:()=>null},"./admin-activity-journey":{AdminActivityJourney:()=>null},"./admin-business-analytics":{AdminBusinessAnalytics:()=>null}});
   const show=async(options:any)=>page.setContent(renderToStaticMarkup(createElement(view.AdminAnalytics,{data:await reportsOf(analytics(options))})));
@@ -384,12 +393,16 @@ test("analytics page: a failed block says so with a retry; the others keep their
   await expect(kpi("Contactos a profesionales")).toContainText("3");
   await expect(kpi("Visitantes totales")).toContainText("7");
   await show({failTable:"interaction_events"});
-  await expect(kpi("Contactos a profesionales")).toContainText("No pudimos cargar");
-  await expect(kpi("Contactos a profesionales")).not.toContainText("0");
+  // Contacts no longer depend on the events (nor on the cookie choice): they stay.
+  await expect(kpi("Contactos a profesionales")).toContainText("3");
+  await expect(kpi("Búsquedas de profesionales")).toContainText("No pudimos cargar");
+  await expect(kpi("Búsquedas de profesionales")).not.toContainText("0");
   await expect(kpi("Profesionales nuevos")).toContainText("3");
   await expect(kpi("Visitantes totales")).toContainText("7");
   await expect(page.getByText("3 cuentas",{exact:false}).first()).toBeVisible();
   await expect(page.getByRole("button",{name:"Reintentar"}).first()).toBeVisible();
+  await show({failTable:"whatsapp_contact_followups"});
+  await expect(kpi("Contactos a profesionales")).toContainText("No pudimos cargar");
   await show({failTable:"profiles"});
   await expect(page.getByRole("heading",{name:"Analítica"})).toBeVisible();
   await expect(kpi("Clientes nuevos")).toContainText("No pudimos cargar");
@@ -398,6 +411,18 @@ test("analytics page: a failed block says so with a retry; the others keep their
   await expect(page.getByText("Pendiente",{exact:true})).toBeVisible();
   await show({failTable:"runtime"});
   await expect(kpi("Visitantes totales")).toContainText("No pudimos cargar");
+});
+test("campaigns: server contacts and requests are tied to the campaign kept on the account, and nothing else", async () => {
+  const s = analytics();
+  const at = s.tables.profiles[0].created_at;
+  Object.assign(s.tables.profiles[0], { acquisition_campaign: "lanzamiento", acquisition_source: "fb" });
+  s.tables.whatsapp_contact_followups = [
+    contactRow("a", at, { client_id: "id-000000" }), contactRow("b", at, { client_id: "id-000000", contact_method: "phone" }),
+    contactRow("c", at, { client_id: "id-000001" }), contactRow("d", at),
+  ];
+  s.tables.projects = [{ id: "p", created_at: at, client_id: "id-000000", category_id: "service" }];
+  const rows = (await reportsOf(s)).acquisition.outcomes;
+  expect(rows.map((r: any) => [r.key, r.accounts, r.whatsapp, r.calls, r.requests])).toEqual([["facebook|lanzamiento", 1, 1, 1, 1], ["none", 2, 1, 0, 0], ["anonymous", 0, 1, 0, 0]]);
 });
 test("analytics activity: a failed read offers its own retry, and unknown Meta deliveries are not hidden",async({page})=>{
   const {build}=nativeRequire("esbuild") as typeof import("esbuild");

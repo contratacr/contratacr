@@ -15,8 +15,11 @@ import {PLACE_SECTIONS} from '@/lib/directory/place-verticals';
  * changed it first the server answers 409 and the list reloads. ES/EN by page locale.
  */
 type Row=Record<string,unknown>;
-type Tab=Exclude<StaffQueue,'log'>|'log'|'questions'|'events'|'brands'|'brand_claims'|'photos'|'place_requests';
-const TABS:[Tab,string,string][]=[['claims','Reclamos','Claims'],['place_requests','Lugares nuevos','New places'],['reviews','Reseñas','Reviews'],['photos','Fotos','Photos'],['questions','Preguntas','Questions'],['events','Eventos','Events'],['brands','Marcas','Brands'],['brand_claims','Reclamos de marca','Brand claims'],['prices','Precios','Prices'],['reports','Reportes de lugares','Place reports'],['pharmacies','Farmacias','Pharmacies'],['log','Historial','History']];
+type Tab='inbox'|Exclude<StaffQueue,'log'>|'log'|'questions'|'events'|'brands'|'brand_claims'|'photos'|'place_requests';
+/** What waits for a decision, in the order of the counter of the menu (claims, reports, flagged reviews, pending photos). */
+const INBOX=[['claims','Reclamos','Claims',''],['reports','Reportes','Reports',''],['reviews','Reseñas marcadas','Flagged reviews','&filter=flagged'],['photos','Fotos','Photos','&filter=pending']] as const;
+type Inbox=Record<typeof INBOX[number][0],Row[]>;
+const TABS:[Tab,string,string][]=[['inbox','Por revisar','To review'],['claims','Reclamos','Claims'],['place_requests','Lugares nuevos','New places'],['reviews','Reseñas','Reviews'],['photos','Fotos','Photos'],['questions','Preguntas','Questions'],['events','Eventos','Events'],['brands','Marcas','Brands'],['brand_claims','Reclamos de marca','Brand claims'],['prices','Precios','Prices'],['reports','Reportes de lugares','Place reports'],['pharmacies','Farmacias','Pharmacies'],['log','Historial','History']];
 const METHOD:Record<string,[string,string]>={hacienda_juridica:['Cédula jurídica (Hacienda)','Corporate ID (Hacienda)'],document_review:['Documentos','Documents']};
 const REPORT_KIND:Record<string,[string,string]>={wrong_info:['Información incorrecta','Wrong information'],closed:['Cerró','Closed'],duplicate:['Duplicado','Duplicate'],removal_request:['Pide el retiro','Removal request'],abuse:['Abuso','Abuse'],other:['Otro','Other']};
 const VERTICALS:[string,string,string][]=[['restaurant','Restaurante','Restaurant'],['fuel','Gasolinera','Fuel station'],['pharmacy','Farmacia','Pharmacy'],['grocery','Supermercado','Supermarket'],['vehicle_dealer','Agencia de vehículos','Vehicle dealer'],['real_estate','Inmobiliaria','Real estate agency'],
@@ -34,13 +37,20 @@ const s=(v:unknown)=>v==null?'':String(v);
 export function AdminDirectoryQueue({locale}:{locale:string}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,pick=(pair:[string,string]|undefined,fallback='')=>pair?pair[en?1:0]:fallback;
  const [photoFilter,setPhotoFilter]=useState('pending'),[qaFilter,setQaFilter]=useState('flagged'),[eventFilter,setEventFilter]=useState('new');
- const [tab,setTab]=useState<Tab>('claims'),[filter,setFilter]=useState('flagged'),[priceStatus,setPriceStatus]=useState('pending'),[query,setQuery]=useState(''),[offset,setOffset]=useState(0);
+ const [inbox,setInbox]=useState<Inbox|null>(null);
+ const [tab,setTab]=useState<Tab>('inbox'),[filter,setFilter]=useState('flagged'),[priceStatus,setPriceStatus]=useState('pending'),[query,setQuery]=useState(''),[offset,setOffset]=useState(0);
  const [data,setData]=useState<{items:Row[];total?:number}|null>(null),[loading,setLoading]=useState(true),[notice,setNotice]=useState<{ok:boolean;text:string}|null>(null),[busy,setBusy]=useState<string|null>(null);
  const [nonce,setNonce]=useState(0);const actions=useRef(new Map<string,string>());
  const date=(iso:unknown)=>iso?new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(String(iso))):'';
  const money=(n:unknown,c:unknown)=>new Intl.NumberFormat(en?'en-US':'es-CR',{style:'currency',currency:s(c)||'CRC',maximumFractionDigits:2}).format(Number(n));
  useEffect(()=>{
   let alive=true;
+  if(tab==='inbox'){
+   Promise.all(INBOX.map(([id,,,extra])=>fetch(`/api/admin/directorio?queue=${id}${extra}`,{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error();return [id,((await r.json()) as {items?:Row[]}).items??[]] as const;})))
+    .then(all=>{if(!alive)return;setInbox(Object.fromEntries(all) as Inbox);setLoading(false);})
+    .catch(()=>{if(alive){setLoading(false);setNotice({ok:false,text:t('No se pudo cargar la cola.','Could not load the queue.')});}});
+   return ()=>{alive=false;};
+  }
   const qs=new URLSearchParams({queue:tab});
   if(tab==='reviews')qs.set('filter',filter);if(tab==='prices')qs.set('status',priceStatus);if(tab==='pharmacies'){if(query)qs.set('q',query);qs.set('offset',String(offset));}
   if(tab==='questions')qs.set('filter',qaFilter);if(tab==='events')qs.set('filter',eventFilter);if(tab==='brands'&&query)qs.set('q',query);if(tab==='photos')qs.set('filter',photoFilter);
@@ -59,6 +69,7 @@ export function AdminDirectoryQueue({locale}:{locale:string}){
    actions.current.delete(key);
    if(r.ok){setNotice({ok:true,text:j.waits?(en?'Decision saved. It will be applied, and added to the history, in a few minutes.':'Decisión guardada. Se aplicará y quedará en el historial en unos minutos.'):en?'Decision saved in the history.':'Decisión guardada en el historial.'});setLoading(true);setNonce(n=>n+1);return true;}
    if(r.status===409){setNotice({ok:false,text:en?'Someone changed this item first. The queue was reloaded.':'Alguien cambió este elemento antes. Se recargó la cola.'});setLoading(true);setNonce(n=>n+1);return false;}
+   if(r.status===403&&j.error){setNotice({ok:false,text:j.error});return false;}
    setNotice({ok:false,text:j.reason==='reason_required'||j.reason==='invalid'?(en?'Check the data: a reason of at least 3 characters is required.':'Revise los datos: se requiere un motivo de al menos 3 caracteres.'):(en?'Could not save the decision.':'No se pudo guardar la decisión.')});
    return false;
   }catch{setNotice({ok:false,text:en?'Connection problem. Try again: the same decision will not be applied twice.':'Problema de conexión. Intente de nuevo: la misma decisión no se aplicará dos veces.'});return false;}
@@ -88,7 +99,9 @@ export function AdminDirectoryQueue({locale}:{locale:string}){
    <button type="submit" className={`${btn} bg-[#162543] text-white`}>{t('Buscar','Search')}</button>
   </form>}
   {notice&&<p role={notice.ok?'status':'alert'} data-admin-dir-notice={notice.ok?'ok':'error'} className={`rounded-xl p-3 text-sm font-semibold ${notice.ok?'bg-emerald-50 text-emerald-900':'bg-red-50 text-red-800'}`}>{notice.text}</p>}
-  {loading?<p className="text-sm text-slate-600" aria-live="polite">{t('Cargando…','Loading…')}</p>
+  {tab==='inbox'&&inbox&&<InboxView inbox={inbox} en={en} t={t} pick={pick} date={date} busy={busy} decide={decide}/>}
+  {tab==='inbox'&&!inbox&&loading&&<p className="text-sm text-slate-600" aria-live="polite">{t('Cargando…','Loading…')}</p>}
+  {tab==='inbox'?null:loading?<p className="text-sm text-slate-600" aria-live="polite">{t('Cargando…','Loading…')}</p>
    :items.length===0?<p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-slate-700" data-admin-dir-empty>{t('No hay elementos pendientes en esta sección.','Nothing pending in this section.')}</p>
    :<ul className="space-y-3">{items.map(row=>{
     const key=s(row.claimId??row.reviewId??row.observationId??row.reportId??row.placeId??row.targetId??row.id)+s(row.at);
@@ -115,6 +128,30 @@ export function AdminDirectoryQueue({locale}:{locale:string}){
  </div>;
 }
 
+function InboxView({inbox,en,t,pick,date,busy,decide}:{inbox:Inbox;en:boolean;t:T;pick:(p:[string,string]|undefined,f?:string)=>string;date:(v:unknown)=>string;busy:string|null;decide:Decide}){
+ const [all,setAll]=useState(false);
+ const places=[...new Set(inbox.photos.map(p=>s(p.slug)))];
+ const approveAll=async(rows:Row[])=>{setAll(true);for(const p of rows){const id=s(p.id);if(!await decide('photo:'+id+'approve',{kind:'photo',mediaId:id,decision:'approve',expectedStatus:s(p.status)}))break;}setAll(false);};
+ const total=INBOX.reduce((n,[id])=>n+inbox[id].length,0);
+ const card='min-w-0 rounded-2xl border border-[#d7e1ea] bg-white p-4';
+ return <div data-admin-inbox className="space-y-6">
+  <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">{INBOX.map(([id,es,english])=><button key={id} type="button" data-admin-inbox-count={inbox[id].length} data-admin-inbox-tile={id} onClick={()=>document.getElementById('inbox-'+id)?.scrollIntoView({block:'start'})} className={`rounded-2xl border border-[#d7e1ea] bg-white p-3 text-left ${ring}`}>
+   <span className={`block text-2xl font-extrabold ${inbox[id].length?'text-[#162543]':'text-slate-400'}`}>{inbox[id].length}</span><span className="block text-sm font-semibold leading-tight text-slate-700">{en?english:es}</span></button>)}</div>
+  {total===0&&<p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-slate-700">{t('No hay nada por revisar.','Nothing to review.')}</p>}
+  {INBOX.map(([id,es,english])=>inbox[id].length>0&&<section key={id} id={'inbox-'+id} className="scroll-mt-20 space-y-3">
+   <h2 className="text-lg font-extrabold">{en?english:es} ({inbox[id].length})</h2>
+   {id==='photos'?places.map(slug=>{const rows=inbox.photos.filter(p=>s(p.slug)===slug);return <div key={slug} data-admin-inbox-place={slug} className="space-y-3">
+     <div className="flex flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-words text-base"><PlaceLink slug={slug} name={rows[0]!.placeName} en={en}/></p>
+      {rows.length>1&&<button type="button" data-admin-approve-all disabled={all||busy!==null} onClick={()=>void approveAll(rows)} className={`${btn} bg-emerald-700 text-white`}>{t(`Aprobar todas (${rows.length})`,`Approve all (${rows.length})`)}</button>}</div>
+     <ul className="grid gap-3 xl:grid-cols-2">{rows.map(row=><li key={s(row.id)} className={card} data-admin-dir-item={s(row.id)}><PhotoCard large row={row} en={en} t={t} date={date} busy={busy} decide={decide}/></li>)}</ul></div>;})
+   :<ul className="space-y-3">{inbox[id].map(row=><li key={s(row.claimId??row.reportId??row.reviewId)} className={card} data-admin-dir-item={s(row.claimId??row.reportId??row.reviewId)}>
+     {id==='claims'&&<ClaimCard row={row} en={en} t={t} pick={pick} date={date} busy={busy} decide={decide}/>}
+     {id==='reports'&&<ReportCard row={row} en={en} t={t} pick={pick} date={date} busy={busy} decide={decide}/>}
+     {id==='reviews'&&<ReviewCard row={row} en={en} t={t} date={date} busy={busy} decide={decide}/>}
+    </li>)}</ul>}
+  </section>)}
+ </div>;
+}
 function Segmented({value,onChange,options,label}:{value:string;onChange:(v:string)=>void;options:[string,string][];label:string}){
  return <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">{options.map(([v,text])=><button key={v} type="button" role="radio" aria-checked={value===v} onClick={()=>onChange(v)}
   className={`${btn} border ${value===v?'border-[#009FD9] bg-[#E6F6FC]':'border-slate-300 bg-white'}`}>{text}</button>)}</div>;
@@ -338,14 +375,14 @@ const PHOTO_STATUS:Record<string,[string,string]>={pending:['Pendiente','Pending
 // 2026-11-27: automatic suggestions (openverse-photos.mjs) and free Commons photos are not «from a user».
 const PHOTO_ORIGIN:Record<string,[string,string]>={owner:['Del negocio','From the business'],user:['De una persona usuaria','From a user'],openverse:['Sugerida automáticamente (Openverse)','Suggested automatically (Openverse)'],commons:['Wikimedia Commons','Wikimedia Commons'],collected:['Recolectada (Google Maps, redes o sitio web, con crédito)','Collected (Google Maps, social or website, credited)']};
 const PHOTO_FLAG:Record<string,[string,string]>={not_this_place:['No es de este lugar','Not this place'],offensive:['Ofensiva','Offensive'],private_info:['Datos privados o personas','Private data or people'],copyright:['Derechos de autor','Copyright'],spam:['Spam','Spam'],other:['Otro','Other']};
-function PhotoCard({row,en,t,date,busy,decide}:{row:Row;en:boolean;t:T;date:(v:unknown)=>string;busy:string|null;decide:Decide}){
+function PhotoCard({row,en,t,date,busy,decide,large=false}:{large?:boolean;row:Row;en:boolean;t:T;date:(v:unknown)=>string;busy:string|null;decide:Decide}){
  const ref=useRef<HTMLFormElement>(null),id=s(row.id),status=s(row.status),flags=(row.flags as {reason:string;message:string|null;at:string}[]|undefined)??[];
  const act=(decision:string)=>decide('photo:'+id+decision,{kind:'photo',mediaId:id,decision,expectedStatus:status,...(reasonOf(ref.current)?{reason:reasonOf(ref.current)}:{})});
  const pick=(m:Record<string,[string,string]>,k:string)=>m[k]?.[en?1:0]??k;
- return <div className="flex flex-col gap-3 sm:flex-row" data-admin-photo={id}>
-  <FotosEnGrande fotos={[{url:`/api/fotos-lugar/${id}?s=1600`,mini:`/api/fotos-lugar/${id}?s=320`,alt:s(row.caption)||t('Foto subida','Uploaded photo')}]} tileClassName="h-32 w-32 shrink-0 rounded-xl bg-slate-100"/>
+ return <div className={large?"flex flex-col gap-3":"flex flex-col gap-3 sm:flex-row"} data-admin-photo={id}>
+  <FotosEnGrande fotos={[{url:`/api/fotos-lugar/${id}?s=1600`,mini:`/api/fotos-lugar/${id}?s=320`,alt:s(row.caption)||t('Foto subida','Uploaded photo')}]} tileClassName={large?"h-64 w-full rounded-xl bg-slate-100":"h-32 w-32 shrink-0 rounded-xl bg-slate-100"}/>
   <div className="min-w-0 flex-1 space-y-2">
-   <p className="text-sm"><PlaceLink slug={row.slug} name={row.placeName} en={en}/> · {pick(PHOTO_STATUS,status)} · {pick(PHOTO_ORIGIN,PHOTO_ORIGIN[s(row.origin)]?s(row.origin):'user')}{row.reviewId?` · ${t('en una reseña','on a review')}`:''} · {date(row.createdAt)}</p>
+   <p className="text-sm"><PlaceLink slug={row.slug} name={row.placeName} en={en}/> · {pick(PHOTO_STATUS,status)} · {pick(PHOTO_ORIGIN,PHOTO_ORIGIN[s(row.origin)]?s(row.origin):'user')}{row.reviewId?` · ${t('en una reseña','on a review')}`:''} · {date(row.createdAt)}{row.uploaderName?` · ${t('Subida por ','Uploaded by ')}${s(row.uploaderName)}`:''}</p>
    {row.caption?<p className="text-sm">&quot;{s(row.caption)}&quot;</p>:null}
    {row.reviewComment?<p className="text-sm text-slate-700">{t('Reseña: ','Review: ')}{s(row.reviewComment)}</p>:null}
    {flags.length>0&&<ul className="list-disc pl-5 text-sm text-red-900">{flags.map(f=><li key={f.at}>{pick(PHOTO_FLAG,f.reason)}{f.message?`: ${f.message}`:''} · {date(f.at)}</li>)}</ul>}

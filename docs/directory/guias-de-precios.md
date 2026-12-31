@@ -150,6 +150,26 @@ Se buscó la página de condiciones de cada fuente publicada (enlaces de la port
 | camarasseguridad.net | Su `robots.txt` excluye a los lectores de IA. |
 | iaconcr.com, serviciotecnicomyf.com, multiservicioscascante.com, serviciotecnicoesquivel.com | Cortan la conexión con un lector identificado; sus condiciones no se pueden leer. |
 
+### Ronda 144: 31 de diciembre de 2026, de 14:55 a 15:21
+
+Copia previa: `observaciones-servicios.antes-2026-12-31-ronda-144.json`. No se leyó nada de HuliHealth ni de AgendaPro. 36 precios anotados (`o762` a `o797`), 27 publicados.
+
+**Depilación o perfilado de cejas** (₡5.000 / ₡6.000 / ₡7.300) y **uñas Gel X** (₡16.000 / ₡17.000 / ₡21.500) ya no dependen de esas dos fuentes: tienen 5 o más propias. De los 52 trabajos con precio típico, dependen de ellas 34 (antes 36).
+
+Les faltan fuentes propias (5 para el típico): resina dental y drenaje linfático, 4; uñas acrílicas, manicure sin gel y axilas, 3; laminado de cejas y pestañas clásicas, 2; limpieza dental, 1.
+
+Precios nuevos de: Novo Dental, Best Style, Mirna Salón, The Brow Bar, My Spa, Petite Salón, Génesis Roca, The Cool Hair Band, The Tarot Nails, Happy Nail, Daniels Soto y Jolly Spa.
+
+Anotados y sin publicar (`retired`):
+
+- El convenio de Dental Care en la página del Colegio de Orientación (6 precios): la página es de febrero de 2018, más de tres años.
+- Cejas de Carli Eyelash (está entre los extras de la cita de pestañas) y de Own Style (línea «Cejas» de barbería, sin decir depilación).
+- La limpieza dental de Novo Dental (₡35.000): con ella el estimado baja del mínimo del colegio (₡37.000), la guía muestra solo el mínimo y el asistente pierde el hilo en "¿y dónde la hacen?" (`ronda_42`). **Falta decidir** y arreglar ese hilo, que ya debe fallar en los otros trabajos que muestran el mínimo (no se comprobó).
+
+Trabajos con una sola fuente (pintar una casa, cámara, consulta veterinaria, fumigación, pantalla de iPhone): se buscaron y no salió otra que sirva. Costa Rica iPhone repite el precio de iStore, la página de fumigación con precios es de 2015 y la de pintura de 2021, y las demás son estimaciones o están excluidas. Canoas, tomacorriente, topografía y tutoría no se buscaron.
+
+Excluidos: Hospital Las Américas (su `robots.txt` cierra a lectores de IA) y Ópticas del Valle (sus términos no permiten uso comercial).
+
 ### Ronda 141: 31 de diciembre de 2026, sin leer páginas de precios
 
 Hecha antes de las 8:00. No entra ningún precio. Copia previa: `observaciones-servicios.antes-2026-12-31-ronda-141.json`.

@@ -5,7 +5,7 @@ export function AdminMeasurement({ data }: { data: MeasurementReport }) {
   return <div className="space-y-5" data-testid="admin-measurement">
     <p className="text-sm text-[#475569]">Los registros del servicio, las señales con consentimiento y la atribución de Meta son medidas distintas. No se suman ni representan contrataciones.</p>
     <div>
-      <h3 className="mb-2 text-sm font-bold">Mensajes reales en ContrataCR · {data.period === "week" ? "últimos 7 días" : "histórico conservado"}</h3>
+      <h3 className="mb-2 text-sm font-bold">Mensajes reales en ContrataCR · {{ today: "hoy", yesterday: "ayer", "7": "últimos 7 días", week: "últimos 7 días", "30": "últimos 30 días", all: "histórico conservado" }[data.period]} (sin comparación)</h3>
       {data.operations ? <dl className="grid gap-3 sm:grid-cols-3">
         {[["Conversaciones con mensajes del cliente", data.operations.conversations], ["Mensajes enviados por clientes", data.operations.clientMessages], ["De esas conversaciones, vinculadas a proyectos", data.operations.projectConversations]].map(([label, value]) => <div className={card} key={label}><dt className="text-xs text-[#64748b]">{label}</dt><dd className="mt-1 text-2xl font-bold">{fmt(Number(value))}</dd></div>)}
       </dl> : <p role="status">Registros de mensajes no disponibles.</p>}

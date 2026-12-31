@@ -4,7 +4,7 @@ export type MessageReceipt = { id: string; conversation_id: string; sender_id: s
 export type ChoiceReceipt = { id: string | number; user_id: string; purpose: string; accepted: boolean; version: string; recorded_at: string };
 export type ConversionReceipt = { event_id: string; action: string; actor_hash: string; created_at: string; attribution: Record<string, unknown> | null; status: string; delivery_mode: string | null };
 export type MeasurementReport = {
-  period: "week" | "all";
+  period: "today" | "yesterday" | "7" | "30" | "week" | "all";
   operations: { conversations: number; clientMessages: number; projectConversations: number } | null;
   consent: { analytics: { accepted: number; declined: number }; advertising: { accepted: number; declined: number } } | null;
   campaigns: { campaign: string; signals: number; received: number; pending: number; other: number; tests: number }[] | null;

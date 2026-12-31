@@ -10,6 +10,7 @@ import {STEPS_COOKIE,readStepsCookie,stepsLeft,stepsScope,type StepsLeft} from '
 import {loadFieldFlowPrefs} from '@/lib/pro/field-flow-server';
 import {proPlaceHubState} from '@/lib/directory/pro-place-hub';
 import type {ProPlaceHub} from '@/lib/pro/hub-sections';
+import {formatBusinessName,formatFullPersonName} from '@/lib/display-name';
 import type {ProSpaceProfile} from '@/components/pro/pro-space';
 type Account={id:string;email?:string|null;user_metadata?:Record<string,unknown>};
 /** The business of the account requirePro let in: name, public address and whether it takes calls. */
@@ -18,7 +19,7 @@ async function businessOf(user:Account){
  const result=await createAdminClient().from('professionals').select('id,business_name,slug,allow_phone_call,call_phone,whatsapp').eq('profile_id',user.id).maybeSingle();
  if(result.error)throw new Error('Could not load Pro profile');
  const pro=result.data;
- return {name:String(pro?.business_name||user.user_metadata?.full_name||'ContrataCR'),slug:(pro?.slug??null) as string|null,professional:!!pro?.id,callsEnabled:!!pro?.allow_phone_call&&!!(pro?.call_phone||pro?.whatsapp)};
+ return {name:formatBusinessName(pro?.business_name)||formatFullPersonName(String(user.user_metadata?.full_name??''))||'ContrataCR',slug:(pro?.slug??null) as string|null,professional:!!pro?.id,callsEnabled:!!pro?.allow_phone_call&&!!(pro?.call_phone||pro?.whatsapp)};
 }
 /** Pro space profile for the Pro document and the job route (Round 9: shared by both pages). */
 export async function proSpaceProfile(returnTo:string,locale:string):Promise<ProSpaceProfile>{

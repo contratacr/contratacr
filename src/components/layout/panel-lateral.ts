@@ -1,6 +1,6 @@
 /**
  * The look of a panel of its own (owner 2026-12-29): the administration panel and «Mi negocio» share it. On a computer, a navy
- * column with grouped sections; on a phone, a navy header with a rail of sections. Only classes: each panel keeps its own
+ * column with grouped sections; on a phone, a navy header with a side menu. Only classes: each panel keeps its own
  * data, permissions and navigation.
  */
 export const PANEL_LATERAL = {
@@ -17,17 +17,7 @@ export const PANEL_LATERAL = {
   marca: "absolute left-0 h-5 w-1 rounded-r bg-[#38bdf8]",
   iconoActivo: "text-[#38bdf8]",
   pie: "border-t border-white/10 p-3",
-  /** The header of a phone and its rail of sections. */
+  /** The header of a phone; its ☰ opens the side menu (cajon-del-telefono.tsx). */
   cabecera: "ccr-tope-seguro lg:hidden bg-[#0f172a] text-white",
-  riel: "scrollbar-none flex gap-1 overflow-x-auto px-2",
-  pestana: "relative flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap shrink-0 transition-colors",
-  pestanaActiva: "border-[#38bdf8] text-white",
-  pestanaInactiva: "border-transparent text-white/60 hover:text-white",
   contenido: "mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8 py-6",
 } as const;
-
-/** The rail of a phone brings the section that is open into view, without an animation. */
-export function centrarEnElRiel(riel: HTMLElement | null, actual: HTMLElement | null | undefined) {
-  if (!riel || !actual) return;
-  riel.scrollTo({ left: Math.max(0, actual.offsetLeft - (riel.clientWidth - actual.offsetWidth) / 2), behavior: "instant" });
-}

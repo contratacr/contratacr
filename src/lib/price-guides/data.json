@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-30",
+ "updated": "2026-12-31",
  "guides": [
   {
    "service": "plomeria",
@@ -1357,8 +1357,18 @@
      "en": "Lymphatic drainage massage, 1 hour",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 6,
+     "count": 9,
      "sources": [
+      {
+       "name": "Best Style Salón & Spa",
+       "url": "https://www.salonbeststyle.com/citas",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "Desamparados",
+       "published": null,
+       "readOn": "2026-12-31"
+      },
       {
        "name": "Kenia's Spa",
        "url": "https://keniaspa.com/precios/",
@@ -1390,6 +1400,16 @@
        "readOn": "2026-12-26"
       },
       {
+       "name": "Jolly Spa",
+       "url": "https://jollyspa.wixsite.com/jolly-spa/book-online",
+       "type": "negocio",
+       "low": 18000,
+       "tax": "no_indica",
+       "zone": "Alajuelita",
+       "published": null,
+       "readOn": "2026-12-31"
+      },
+      {
        "name": "KALA Estética Salón y Spa",
        "url": "https://agendapro.com/mp/cr/drenaje-linfatico-san-jose",
        "type": "negocio",
@@ -1418,11 +1438,21 @@
        "zone": "San José, cantón central",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "My Spa",
+       "url": "https://myspa-cr.com/masajes/",
+       "type": "negocio",
+       "low": 36000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": "2025-03-23",
+       "readOn": "2026-12-31"
       }
      ],
      "level": "range",
      "low": 18000,
-     "typical": 21500,
+     "typical": 18000,
      "high": 25000
     }
    ],
@@ -3186,7 +3216,7 @@
      "en": "Women's haircut",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 6,
+     "count": 7,
      "sources": [
       {
        "name": "Vellísimas by Glenda",
@@ -3207,6 +3237,17 @@
        "zone": "Escazú",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Mirna Salón",
+       "url": "https://mirnassalon.com/",
+       "type": "negocio",
+       "low": 10000,
+       "high": 18000,
+       "tax": "no_indica",
+       "zone": "San Ramón",
+       "published": null,
+       "readOn": "2026-12-31"
       },
       {
        "name": "KALA Estética Salón y Spa",
@@ -3251,8 +3292,8 @@
       }
      ],
      "level": "range",
-     "low": 11500,
-     "typical": 17500,
+     "low": 12000,
+     "typical": 15000,
      "high": 20000
     }
    ],
@@ -3974,7 +4015,7 @@
      "en": "Dental filling (composite resin)",
      "unit": "unidad",
      "currency": "CRC",
-     "count": 8,
+     "count": 9,
      "sources": [
       {
        "name": "Clínica Dental Belsion",
@@ -4049,6 +4090,17 @@
        "readOn": "2026-12-26"
       },
       {
+       "name": "Novo Dental",
+       "url": "https://www.novodental.info/book-online",
+       "type": "negocio",
+       "low": 35000,
+       "high": 50000,
+       "tax": "no_indica",
+       "zone": "Heredia, cantón central",
+       "published": null,
+       "readOn": "2026-12-31"
+      },
+      {
        "name": "Dra. Geovanna Sedó, Duo Medical (HuliHealth)",
        "url": "https://www.hulihealth.com/en/doctor/geovanna-sedo-mejia",
        "type": "negocio",
@@ -4061,8 +4113,8 @@
      ],
      "level": "range",
      "low": 29000,
-     "typical": 37500,
-     "high": 40500
+     "typical": 39500,
+     "high": 42500
     },
     {
      "id": "consulta-dental",
@@ -4070,7 +4122,7 @@
      "en": "Dentist visit",
      "unit": "visita",
      "currency": "CRC",
-     "count": 12,
+     "count": 13,
      "sources": [
       {
        "name": "Dra. Catalina Freer (HuliHealth)",
@@ -4101,6 +4153,16 @@
        "zone": "Heredia, cantón central y Barva",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Novo Dental",
+       "url": "https://www.novodental.info/book-online",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "Heredia, cantón central",
+       "published": null,
+       "readOn": "2026-12-31"
       },
       {
        "name": "Dra. Adriana Madrigal (HuliHealth)",
@@ -4194,7 +4256,7 @@
       }
      ],
      "level": "range",
-     "low": 29000,
+     "low": 25000,
      "typical": 35000,
      "high": 40000
     },
@@ -5116,8 +5178,18 @@
      "en": "Underarm waxing",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 6,
+     "count": 7,
      "sources": [
+      {
+       "name": "Mirna Salón",
+       "url": "https://mirnassalon.com/",
+       "type": "negocio",
+       "low": 4000,
+       "tax": "no_indica",
+       "zone": "San Ramón",
+       "published": null,
+       "readOn": "2026-12-31"
+      },
       {
        "name": "Vellísimas by Glenda",
        "url": "https://agendapro.com/mp/cr/depilacion-cejas-san-jose",
@@ -5180,9 +5252,9 @@
       }
      ],
      "level": "range",
-     "low": 5300,
-     "typical": 6500,
-     "high": 11000
+     "low": 5000,
+     "typical": 6000,
+     "high": 9500
     },
     {
      "id": "cejas",
@@ -5190,8 +5262,18 @@
      "en": "Eyebrow waxing or shaping",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 11,
+     "count": 16,
      "sources": [
+      {
+       "name": "Mirna Salón",
+       "url": "https://mirnassalon.com/",
+       "type": "negocio",
+       "low": 3000,
+       "tax": "no_indica",
+       "zone": "San Ramón",
+       "published": null,
+       "readOn": "2026-12-31"
+      },
       {
        "name": "Centro Integral Mozaico",
        "url": "https://agendapro.com/mp/cr/pedicure-san-jose",
@@ -5221,6 +5303,16 @@
        "zone": "San José",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Best Style Salón & Spa",
+       "url": "https://www.salonbeststyle.com/citas",
+       "type": "negocio",
+       "low": 5000,
+       "tax": "no_indica",
+       "zone": "Desamparados",
+       "published": null,
+       "readOn": "2026-12-31"
       },
       {
        "name": "Deneb Estética, con hilo",
@@ -5263,6 +5355,17 @@
        "readOn": "2026-12-26"
       },
       {
+       "name": "Petite Salón",
+       "url": "https://petitesaloncr.com/servicios/spa-facial-cejas-y-maquillaje",
+       "type": "negocio",
+       "low": 5000,
+       "high": 8000,
+       "tax": "no_indica",
+       "zone": "Heredia, cantón central",
+       "published": null,
+       "readOn": "2026-12-31"
+      },
+      {
        "name": "Sanyu Nail Center",
        "url": "https://agendapro.com/mp/cr/pedicure-heredia",
        "type": "negocio",
@@ -5301,12 +5404,32 @@
        "zone": "Curridabat",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "My Spa",
+       "url": "https://myspa-cr.com/depilacion/",
+       "type": "negocio",
+       "low": 10000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": "2025-03-24",
+       "readOn": "2026-12-31"
+      },
+      {
+       "name": "The Brow Bar",
+       "url": "https://www.thebrowbarcr.com/menu",
+       "type": "negocio",
+       "low": 14000,
+       "tax": "incluido",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-31"
       }
      ],
      "level": "range",
-     "low": 5500,
+     "low": 5000,
      "typical": 6000,
-     "high": 7000
+     "high": 7300
     }
    ],
    "official": []
@@ -5448,7 +5571,7 @@
      "en": "Brow lamination",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 7,
+     "count": 9,
      "sources": [
       {
        "name": "Vellísimas by Glenda",
@@ -5511,6 +5634,16 @@
        "readOn": "2026-12-26"
       },
       {
+       "name": "Génesis Roca Lash & Brow Studio",
+       "url": "https://lashandbrowsstudio.com/",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-31"
+      },
+      {
        "name": "Ana'salon beauty center",
        "url": "https://agendapro.com/mp/cr/cejas-san-jose",
        "type": "negocio",
@@ -5519,10 +5652,20 @@
        "zone": "San José",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "The Brow Bar",
+       "url": "https://www.thebrowbarcr.com/menu",
+       "type": "negocio",
+       "low": 22000,
+       "tax": "incluido",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-31"
       }
      ],
      "level": "range",
-     "low": 12500,
+     "low": 13000,
      "typical": 15000,
      "high": 15000
     },
@@ -5532,7 +5675,7 @@
      "en": "Lash extensions, classic (one by one)",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 8,
+     "count": 9,
      "sources": [
       {
        "name": "Ptips_Cr & Dermis Glow",
@@ -5613,10 +5756,21 @@
        "zone": "San José",
        "published": null,
        "readOn": "2026-12-30"
+      },
+      {
+       "name": "Petite Salón",
+       "url": "https://petitesaloncr.com/servicios/extensiones-y-lifting-de-pestanas",
+       "type": "negocio",
+       "low": 29000,
+       "high": 32000,
+       "tax": "no_indica",
+       "zone": "Heredia, cantón central",
+       "published": null,
+       "readOn": "2026-12-31"
       }
      ],
      "level": "range",
-     "low": 17500,
+     "low": 18000,
      "typical": 20500,
      "high": 25000
     }
@@ -7522,7 +7676,7 @@
      "en": "Manicure without gel polish",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 6,
+     "count": 9,
      "sources": [
       {
        "name": "Prittian Nails Salon, sin esmaltado",
@@ -7533,6 +7687,36 @@
        "zone": "Montes de Oca",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Best Style Salón & Spa",
+       "url": "https://www.salonbeststyle.com/citas",
+       "type": "negocio",
+       "low": 6000,
+       "tax": "no_indica",
+       "zone": "Desamparados",
+       "published": null,
+       "readOn": "2026-12-31"
+      },
+      {
+       "name": "Mirna Salón",
+       "url": "https://mirnassalon.com/",
+       "type": "negocio",
+       "low": 6000,
+       "tax": "no_indica",
+       "zone": "San Ramón",
+       "published": null,
+       "readOn": "2026-12-31"
+      },
+      {
+       "name": "The Cool Hair Band",
+       "url": "https://thecoolhairband.com/servicios",
+       "type": "negocio",
+       "low": 8000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-31"
       },
       {
        "name": "Hairapist Vegan Beauty",
@@ -7588,9 +7772,9 @@
       }
      ],
      "level": "range",
-     "low": 10500,
-     "typical": 12000,
-     "high": 13500
+     "low": 6000,
+     "typical": 10000,
+     "high": 12000
     },
     {
      "id": "manicure-gel",
@@ -7842,8 +8026,19 @@
      "en": "Gel X nail extensions, new set",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 7,
+     "count": 13,
      "sources": [
+      {
+       "name": "Daniels Soto",
+       "url": "https://daniels-soto-beauty-artist.vercel.app/",
+       "type": "negocio",
+       "low": 12000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-31"
+      },
       {
        "name": "Salón de Belleza Alas de Fe",
        "url": "https://agendapro.com/mp/cr/manicure-heredia",
@@ -7853,6 +8048,16 @@
        "zone": "Santa Bárbara",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Best Style Salón & Spa",
+       "url": "https://www.salonbeststyle.com/citas",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "Desamparados",
+       "published": null,
+       "readOn": "2026-12-31"
       },
       {
        "name": "Prittian Nails Salon",
@@ -7886,6 +8091,17 @@
        "readOn": "2026-12-26"
       },
       {
+       "name": "The Tarot Nails",
+       "url": "https://josesalash.github.io/The-Tarot-Nail-s/",
+       "type": "negocio",
+       "low": 17000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Alajuela",
+       "published": null,
+       "readOn": "2026-12-31"
+      },
+      {
        "name": "Ptips_Cr & Dermis Glow",
        "url": "https://agendapro.com/mp/cr/extensiones-de-pestanas-san-jose",
        "type": "negocio",
@@ -7906,6 +8122,27 @@
        "readOn": "2026-12-26"
       },
       {
+       "name": "Happy Nail",
+       "url": "https://happynailcr.com/",
+       "type": "negocio",
+       "low": 21500,
+       "tax": "no_indica",
+       "zone": "Tres Ríos",
+       "published": null,
+       "readOn": "2026-12-31"
+      },
+      {
+       "name": "Petite Salón",
+       "url": "https://petitesaloncr.com/servicios/manicure-pedicure-y-gel-x",
+       "type": "negocio",
+       "low": 19000,
+       "high": 25000,
+       "tax": "no_indica",
+       "zone": "Heredia, cantón central",
+       "published": null,
+       "readOn": "2026-12-31"
+      },
+      {
        "name": "Katinails, con manicure",
        "url": "https://agendapro.com/mp/cr/manicure-cartago",
        "type": "negocio",
@@ -7914,12 +8151,22 @@
        "zone": "Tres Ríos",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "The Cool Hair Band",
+       "url": "https://thecoolhairband.com/servicios",
+       "type": "negocio",
+       "low": 29000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-31"
       }
      ],
      "level": "range",
-     "low": 16500,
-     "typical": 16500,
-     "high": 19000
+     "low": 16000,
+     "typical": 17000,
+     "high": 21500
     },
     {
      "id": "acrilicas",
@@ -7927,7 +8174,7 @@
      "en": "Acrylic nails, new set",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 6,
+     "count": 9,
      "sources": [
       {
        "name": "Sofenails.studio",
@@ -7960,6 +8207,16 @@
        "readOn": "2026-12-27"
       },
       {
+       "name": "Best Style Salón & Spa",
+       "url": "https://www.salonbeststyle.com/citas",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "Desamparados",
+       "published": null,
+       "readOn": "2026-12-31"
+      },
+      {
        "name": "Perfect Dreams",
        "url": "https://agendapro.com/mp/cr/unas-acrilicas-san-jose",
        "type": "negocio",
@@ -7980,6 +8237,16 @@
        "readOn": "2026-12-26"
       },
       {
+       "name": "Mirna Salón",
+       "url": "https://mirnassalon.com/",
+       "type": "negocio",
+       "low": 17000,
+       "tax": "no_indica",
+       "zone": "San Ramón",
+       "published": null,
+       "readOn": "2026-12-31"
+      },
+      {
        "name": "Ptips_Cr & Dermis Glow",
        "url": "https://agendapro.com/mp/cr/extensiones-de-pestanas-san-jose",
        "type": "negocio",
@@ -7988,11 +8255,21 @@
        "zone": "San José",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Happy Nail",
+       "url": "https://happynailcr.com/",
+       "type": "negocio",
+       "low": 23000,
+       "tax": "no_indica",
+       "zone": "Tres Ríos",
+       "published": null,
+       "readOn": "2026-12-31"
       }
      ],
      "level": "range",
      "low": 15000,
-     "typical": 15500,
+     "typical": 16000,
      "high": 17000
     },
     {

@@ -2,53 +2,47 @@ import { expect, test, type Page } from "playwright/test";
 import { expectHealthyPage, gotoOK, isMobileProject, waitForInteractivePage } from "./helpers";
 
 function servicesSearch(page: Page, mobile: boolean) {
-  return page
-    .getByTestId(mobile ? "services-page-mobile-search" : "services-page-search")
-    .locator("input");
+  return page.getByTestId(mobile ? "services-page-mobile-search" : "services-page-search").filter({ visible: true }).first();
 }
 
 test.describe("@smoke services catalog", () => {
-  test("service search finds a known service without leaving the page", async ({ page }, testInfo) => {
+  // Owner 2026-12-31: the field of this page opens the general search (service and place); the page has no search of its own.
+  test("the search field opens the general search and its arrow comes back to the same place", async ({ page }, testInfo) => {
     await gotoOK(page, "/servicios");
     await waitForInteractivePage(page);
-
-    const search = servicesSearch(page, isMobileProject(testInfo));
-    await search.fill("Plomer");
-    const result = page.locator("main").getByRole("link", { name: /Fontaner[ií]a/i }).filter({ visible: true }).first();
-    await expect(result).toBeVisible();
-    await expect(result).toHaveAttribute("href", /\/profesionales\/plomeria/);
-
-    await search.fill("");
-    await expect(search).toHaveValue("");
+    const mobile = isMobileProject(testInfo);
+    await expect(page.locator("main input")).toHaveCount(0);
+    if (!mobile) {
+      await servicesSearch(page, false).click();
+      await expect(page.locator("header input[type=text]").filter({ visible: true }).first()).toBeFocused();
+      await expect(page.locator(".ccr-native-search-panel")).toHaveCount(0);
+      return;
+    }
+    await page.evaluate(() => window.scrollTo({ top: 120, behavior: "instant" }));
+    const before = await page.evaluate(() => window.scrollY);
+    await servicesSearch(page, true).locator("button").tap();
+    const panel = page.locator(".ccr-native-search-panel");
+    await expect(panel).toBeVisible();
+    await expect(panel.locator("input").first()).toBeFocused();
+    await expect(panel.locator("input")).toHaveCount(2);
+    await panel.locator("[data-native-back]").tap();
+    await expect(panel).toHaveCount(0);
     await expect(page).toHaveURL(/\/servicios\/?\??$/);
-    await expect(page.locator("body")).not.toContainText(/servicesPage\./i);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(before);
     await expectHealthyPage(page);
   });
 
-  test("unknown service shows one consistent suggestion CTA", async ({ page }, testInfo) => {
-    await gotoOK(page, "/servicios");
-    await waitForInteractivePage(page);
-
-    const search = servicesSearch(page, isMobileProject(testInfo));
-    await search.fill(`Servicio inexistente ${Date.now()}`);
-
-    await expect(page.locator("main").getByText("¿No ve su servicio?", { exact: true }).filter({ visible: true }).first()).toBeVisible();
-    await expect(page.locator("main").getByText("Cuéntenos cuál falta. La revisamos antes de agregarla.", { exact: true }).filter({ visible: true }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: /^(Sugerir servicio|Suggest a service)$/ }).first()).toBeVisible();
-  });
-
   // Many suggestions were of something that already existed (owner 2026-12-26).
-  test("a suggestion shows the categories that look like it before it is sent", async ({ page }, testInfo) => {
+  test("a suggestion shows the categories that look like it before it is sent", async ({ page }) => {
     let sent = 0;
     await page.route("**/api/categories/suggest", (route) => { sent++; return route.fulfill({ json: { ok: true } }); });
     await gotoOK(page, "/servicios");
     await waitForInteractivePage(page);
-    await servicesSearch(page, isMobileProject(testInfo)).fill("zzqqx");
+    await expect(page.locator("main").getByText("¿No ve su servicio?", { exact: true }).filter({ visible: true }).first()).toBeVisible();
     const open = page.getByRole("button", { name: "Sugerir servicio", exact: true }).filter({ visible: true });
     await expect(open).toHaveCount(1);
     await open.click();
     const name = page.getByRole("textbox", { name: "Nombre del servicio", exact: true }).filter({ visible: true });
-    await expect(name).toHaveValue("zzqqx");
     const similar = page.locator("[data-suggestion-similar]").filter({ visible: true });
     await expect(similar).toHaveCount(0);
     await name.fill("electrisista");

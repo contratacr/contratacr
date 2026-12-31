@@ -40,7 +40,12 @@ export async function GET(req:Request){
  // Launch round (2026-11-18): place photos (pending approval / reported / recent) → dir_admin_photo_queue.
  if(sp.get('queue')==='photos'){
   const filter=z.enum(['pending','flagged','recent']).catch('pending').parse(sp.get('filter')??'pending');
-  const r=await readQueues(admin,createAdminClient()).rpc('dir_admin_photo_queue',{p_filter:filter,p_limit:100});return r.error?photoDbError(r.error):dirOk({items:r.data});
+  const db=createAdminClient(),r=await readQueues(admin,db).rpc('dir_admin_photo_queue',{p_filter:filter,p_limit:100});if(r.error)return photoDbError(r.error);
+  // Who uploaded each one (2026-12-31); without the name the queue still answers.
+  const rows=(r.data??[]) as {uploaderId?:string|null}[],ids=[...new Set(rows.flatMap(x=>x.uploaderId?[x.uploaderId]:[]))];
+  const people=ids.length?await db.from('profiles').select('id,full_name,email').in('id',ids):{data:[]};
+  const byId=new Map((people.data??[]).map(x=>[x.id as string,(x.full_name||x.email) as string]));
+  return dirOk({items:rows.map(x=>({...x,uploaderName:byId.get(x.uploaderId??'')??null}))});
  }
  const queue=z.enum([...STAFF_QUEUES,...FEATURE_STAFF_QUEUES]).safeParse(sp.get('queue'));
  if(!queue.success)return dirFail(400,'invalid');

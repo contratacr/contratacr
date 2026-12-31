@@ -24,7 +24,7 @@ import { useContext, useState, useEffect, useLayoutEffect, useRef, useMemo, useC
 import { soltarFoco } from "@/lib/soltar-foco";
 import { Download, Home, Sparkles,
   X, Menu, ChevronDown, ChevronRight, Search, MapPin, List, Map as MapIcon, ArrowLeft, Share2,
-  Briefcase, Wrench, LayoutGrid,
+  Briefcase, Wrench, Star, LayoutGrid,
   UserRound, UserRoundPlus, LogOut, FileText, Settings, MoreHorizontal,
   HelpCircle, ListChecks, Lightbulb, Headset, Globe2, Shield, Mail, MessageSquareText, ClipboardList, Clock, Bookmark, FileSignature, FileUser, Tag } from "lucide-react";
 import { Link, useRouter, usePathname } from "@/i18n/navigation";
@@ -65,6 +65,7 @@ import { CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { EVENTO_PASOS_EN_BARRA, RayitasDePasos, pasosPublicados, type Pasos } from "@/components/ui/pasos-en-cabecera";
 import { esRutaDeBusqueda, rutaDeBusqueda } from "@/lib/buscar-url";
 import { exactPlaceHref } from "@/lib/search/exact-place-search";
+import { InlineIdentityName } from "@/components/ui/inline-identity-name";
 import { namedPlaceTyping, type NamedPlace } from "@/lib/search/named-place";
 import { idiomaDe } from "@/lib/prefijo-de-idioma";
 import { serviceForTypedText } from "@/lib/search/service-from-text";
@@ -333,6 +334,7 @@ interface AccountMenuProps {
   isPro: boolean;
   isAdmin: boolean;
   displayName: string;
+  shortName?: string;
   avatarUrl?: string | null;
   professionalPanelHref: string;
   clientPanelHref: string;
@@ -342,7 +344,7 @@ interface AccountMenuProps {
 }
 
 function AccountMenu({
-  isPro, isAdmin, displayName, avatarUrl, professionalPanelHref, clientPanelHref, profileHref, savedHref, onSignOut,
+  isPro, isAdmin, displayName, shortName, avatarUrl, professionalPanelHref, clientPanelHref, profileHref, savedHref, onSignOut,
 }: AccountMenuProps) {
   const t = useTranslations("header");
   const locale = useLocale();
@@ -409,7 +411,7 @@ function AccountMenu({
                 ? <img src={avatarUrl} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
                 : <DrawerIcon><UserRound aria-hidden /></DrawerIcon>}
               <span className="min-w-0 flex-1">
-                <span className="block break-words">{displayName || t("myPanel")}</span>
+                <span className="block break-words">{displayName ? <InlineIdentityName name={displayName} short={shortName} /> : t("myPanel")}</span>
                 {displayName && <span className="mt-0.5 block text-[13px] font-medium text-[#52627a]">{t(isAdmin && isPro ? "professionalPanel" : "myPanel")}</span>}
               </span>
             </Link>
@@ -1068,13 +1070,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // el servidor lo entrega con la página (`accountName`) y la barra se pinta una
   // sola vez; lo que llega después solo corrige si de verdad cambió.
   const accountBusinessName = hasResolvedAccountCapability ? capacidadVigente?.businessName ?? "" : (accountName ?? "");
-  const accountDisplayName = getProfessionalDisplayName(
+  const accountNames = getProfessionalDisplayName(
     String(user?.user_metadata?.full_name || user?.user_metadata?.name || "").trim(), accountBusinessName,
-  ).primaryDesktop;
-  // The account block of the phone menu shows the whole name, never shortened.
-  const accountFullName = getProfessionalDisplayName(
-    String(user?.user_metadata?.full_name || user?.user_metadata?.name || "").trim(), accountBusinessName,
-  ).primaryFull;
+  );
+  const accountDisplayName = accountNames.primaryFull;
   useEffect(() => {
     let cancelled = false;
     if (!user) {
@@ -1779,6 +1778,15 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       // Marketplace pages also mount a desktop navbar inside a hidden wrapper.
       // It must not create an invisible search sheet or retain its scroll lock.
       if (!puenteTecladoRef.current?.getClientRects().length || pedido?.atendido) return;
+      // On a computer the search is the one of this bar: the cursor goes to it, there is no sheet.
+      if (window.matchMedia("(min-width: 1024px)").matches) {
+        const campo = compactSvcRef.current?.querySelector("input");
+        if (!campo?.getClientRects().length) return;
+        if (pedido) pedido.atendido = true;
+        event.stopImmediatePropagation();
+        campo.focus();
+        return;
+      }
       if (pedido) pedido.atendido = true;
       event.stopImmediatePropagation();
       openNativeSearch();
@@ -2176,6 +2184,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                           <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><ClipboardList /></span>
                           {locale === "en" ? "Requests" : "Solicitudes"}
                         </Link>
+                        <Link href="/resenar" data-explore-review onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
+                          <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Star /></span>
+                          {locale === "en" ? "Write a review" : "Escribir una reseña"}
+                        </Link>
                         {/* Herramientas: with Pro on, ONE row to /herramientas, like the phone menu (parity audit 2026-12-11); the page
                             lists the free tools and «Mi negocio». Production keeps the three free tools listed here. */}
                         {PRO_UI_ENABLED ? (
@@ -2511,6 +2523,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         isPro={isPro}
                         isAdmin={isAdminUser}
                         displayName={accountDisplayName}
+                        shortName={accountNames.primaryDesktop}
                         avatarUrl={avatarUrlCuenta}
                         professionalPanelHref={professionalPanelHref}
                         clientPanelHref={clientPanelHref}

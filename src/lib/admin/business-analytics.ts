@@ -5,6 +5,7 @@ import { readArea } from "@/lib/data-d1";
 import { claimsSinceFromCopy } from "@/lib/directory/d1/claims";
 import { placeSectionById } from "@/lib/directory/place-verticals";
 import { placeActivitySummary } from "@/lib/counters/server";
+import { periodWindow, type AnalyticsPeriod } from "@/lib/admin/periods";
 
 // ── Analítica › Negocios (2026-12-21). ──
 // Reads only EXISTING data of the business directory: the per-day aggregate counters of dir_place_activity_daily
@@ -20,6 +21,7 @@ export type BusinessTopPlace = { slug: string; name: string; section: string; co
 export type BusinessAnalytics = {
   available: boolean;
   days: number;
+  label?: string;
   totals: { metric: PlaceActivityMetric; label: string; now: number; prev: number }[];
   contacts: { now: number; prev: number };
   topPlaces: BusinessTopPlace[];
@@ -43,15 +45,18 @@ function empty(days: number): BusinessAnalytics {
   };
 }
 
-/** `week` = last 7 days vs the 7 before; `all` = last 30 days vs the 30 before (the counters are read per day, so the
- * view is capped to keep the read small; the label says so). */
-export async function getAdminBusinessAnalytics(period: "week" | "all", client?: ReturnType<typeof createAdminClient>): Promise<BusinessAnalytics> {
-  const days = period === "week" ? 7 : 30;
+/** Whole days of Costa Rica (the counters are kept per day), against the same number of days before. `all` shows the last
+ * 30 days to keep the read small; the label says so. */
+export async function getAdminBusinessAnalytics(period: AnalyticsPeriod, client?: ReturnType<typeof createAdminClient>): Promise<BusinessAnalytics> {
+  const shown = period === "all" ? "30" : period, { days, label } = periodWindow(shown);
   try {
     const db = client ?? createAdminClient({ reports: true });
     const now = Date.now();
-    const from = crDay(now - (days - 1) * DAY), prevFrom = crDay(now - (2 * days - 1) * DAY);
-    const sinceIso = new Date(now - days * DAY).toISOString();
+    const range = periodWindow(shown, now);
+    const from = crDay(range.from), to = crDay(range.to), prevFrom = crDay(range.prevFrom), prevTo = crDay(range.from - DAY);
+    const sinceIso = new Date(range.from).toISOString(), untilIso = new Date(range.to).toISOString();
+    // Only «Ayer» ends before now: the others have no upper bound.
+    const endIso = shown === "yesterday" ? untilIso : "9999-12-31T00:00:00Z";
     const places = () => readArea("resenas", db).from("dir_places").select("id", { count: "exact", head: true });
 
     const [activity, published, claimed, pendingClaim, hidden, closed, draft, reviews, claims] = await Promise.all([
@@ -64,10 +69,14 @@ export async function getAdminBusinessAnalytics(period: "week" | "all", client?:
       places().eq("status", "hidden"),
       places().eq("status", "closed_permanently"),
       places().eq("status", "draft"),
-      readArea("resenas", db).from("dir_reviews").select("id", { count: "exact", head: true }).eq("moderation_status", "published").gte("created_at", sinceIso),
+      readArea("resenas", db).from("dir_reviews").select("id", { count: "exact", head: true }).eq("moderation_status", "published").gte("created_at", sinceIso).lte("created_at", endIso),
       (async () => {
         const copied = await claimsSinceFromCopy(sinceIso);
-        return copied !== null ? { count: copied, error: null } : await db.from("dir_place_claims").select("id", { count: "exact", head: true }).gte("created_at", sinceIso);
+        // The copy only counts «since»: what came after the end of the period is taken out.
+        const after = copied !== null && shown === "yesterday" ? await claimsSinceFromCopy(untilIso) : 0;
+        if (copied !== null && after !== null) return { count: copied - after, error: null };
+        const query = db.from("dir_place_claims").select("id", { count: "exact", head: true }).gte("created_at", sinceIso);
+        return await (shown === "yesterday" ? query.lte("created_at", untilIso) : query);
       })(),
     ]);
     if (activity.error) throw activity.error;
@@ -77,7 +86,8 @@ export async function getAdminBusinessAnalytics(period: "week" | "all", client?:
     const nowTotals = new Map<string, number>(), prevTotals = new Map<string, number>();
     const perPlace = new Map<string, { contacts: number; views: number }>();
     for (const row of activity.data ?? []) {
-      const current = row.day >= from;
+      const current = row.day >= from && row.day <= to;
+      if (!current && row.day > prevTo) continue;
       const bucket = current ? nowTotals : prevTotals;
       bucket.set(row.metric, (bucket.get(row.metric) ?? 0) + row.count);
       if (!current) continue;
@@ -112,7 +122,7 @@ export async function getAdminBusinessAnalytics(period: "week" | "all", client?:
       .map(([id, v]) => { const p = byId.get(id)!; return { slug: p.slug, name: p.name, section: sectionName(p.vertical_id), contacts: v.contacts, views: v.views }; });
 
     return {
-      available: true, days,
+      available: true, days, label,
       totals: PLACE_ACTIVITY_METRICS.map(metric => ({ metric, label: PLACE_ACTIVITY_LABELS[metric].es, now: nowTotals.get(metric) ?? 0, prev: prevTotals.get(metric) ?? 0 })),
       contacts: { now: sum(nowTotals), prev: sum(prevTotals) },
       topPlaces,

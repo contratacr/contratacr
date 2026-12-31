@@ -7941,3 +7941,71 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 - Guías de precios: listas planas, recuadro solo en el precio principal; «Precios estimados… Actualizado el…» va al final de la página.
 
 - Menú del teléfono: «Buscar» pasó a llamarse «Servicios» (abre /servicios), con su icono.
+
+## Buscador del teléfono: cambiar de campo sin brinco (31-dic)
+
+- [ ] iPhone (Safari y app): en el buscador (cabecera, portada, /servicios, resultados, Solicitudes, Empleos, Promociones) tocar Servicio, luego Ubicación y de vuelta: cada campo se ve completo con su borde, nada se desplaza y la lista queda sobre el teclado.
+- Causa: `ViewportEnvironment` medía esos campos contra la barra de arriba, los daba por tapados y los centraba (scrollIntoView) en cada cambio. Las dos pantallas de búsqueda quedan fuera, como el chat.
+- Prueba: `tests/e2e/mobile-search-focus.spec.ts` («changing field ... never moves»). El brinco en sí no se ve en el navegador de pruebas; falta verlo en un iPhone real.
+
+## Mi panel: tocar otra cosa mientras carga «Mi negocio» (31-dic)
+
+- [ ] Teléfono con datos lentos: tocar «Mi negocio» y, antes de que cargue, tocar otra fila: queda en esa fila y no salta después a Mi negocio. «Mi negocio» se puede volver a tocar.
+- Causa reproducida: «Mi negocio» es una carga de página; Mi panel seguía respondiendo y la carga pendiente ganaba igual. Ahora gana el último toque (`src/lib/mobile/viaje-que-se-puede-cambiar.ts`).
+- Prueba: `tests/e2e/pro-mi-panel-viaje.spec.ts` (suite local de Pro). Falta verlo en iPhone real: no se pudo comprobar que sea exactamente lo que le pasó.
+
+## /servicios abre el buscador general (31-dic)
+
+- [ ] Teléfono y app: tocar «¿Qué necesita hoy?» en Servicios abre el buscador de Servicio y Ubicación con el cursor en Servicio; la flecha vuelve a Servicios a la misma altura.
+- [ ] Computadora: el campo lleva el cursor al buscador de la cabecera.
+- La página ya no filtra la lista escribiendo. «¿No ve su servicio?» (sugerir) queda al final de la lista.
+- Falta: iPhone real (que el teclado suba al primer toque).
+
+## Menú «+», «Reseña» y nombres (31-dic)
+
+- [ ] App: el «+» siempre muestra 4 tarjetas (2x2). Profesional: Solicitud, Empleo, Promoción, Reseña. Cliente o sin sesión: Solicitud, Empleo, Reseña, Ofrecer servicios. Ningún texto parte en dos a 320 px.
+- [ ] Reseña: buscar por nombre un profesional y un negocio, elegir, ver el formulario de reseña de ese perfil; la flecha regresa a la búsqueda con lo escrito.
+- [ ] Web: «Escribir una reseña» en la portada y en Explorar (computadora).
+- [ ] Caso de éxito se sigue agregando desde Mi perfil; cotización desde Herramientas.
+- [ ] Menú, Mi panel y perfil: primer nombre y dos apellidos; si no cabe, primer apellido. Negocios sin recortar. Las tarjetas de búsqueda y los mensajes siguen con un apellido.
+
+## Panel admin con el encabezado de Mi negocio (31-dic)
+
+- [ ] Teléfono y app: ☰ a la izquierda, logo y «Panel admin»; el menú lateral se cierra deslizando, con la ✕, atrás o tocando fuera. Sin fila de secciones arriba ni barra abajo. Sin mensajes ni campana (Mi negocio los conserva).
+- [ ] Las mismas secciones de siempre, con sus contadores; «Volver a ContrataCR» al pie del menú. Computadora igual que antes.
+
+## Admin: Negocios «Por revisar» y fotos del equipo (31-dic)
+
+- [ ] /admin/directorio abre en «Por revisar»: reclamos, reportes, reseñas marcadas y fotos, cada uno con su número; las fotos grandes, agrupadas por negocio, con quién y cuándo, «Aprobar», «Rechazar» y «Aprobar todas».
+- [ ] Lo demás (lugares nuevos, preguntas, marcas, precios, farmacias, historial, buscar y agregar) sigue en pestañas y abajo.
+- [ ] Foto subida por un administrador con su segundo paso activo: se publica de una vez. Sin el segundo paso o cuenta común: queda pendiente.
+- Las fotos que ya estaban pendientes y subió un administrador no las puede aprobar esa misma cuenta (regla de la base); las aprueba otro administrador.
+
+## Admin: Conversaciones por responder (31-dic)
+
+- [ ] Cada tarjeta dice quién espera a quién y hace cuánto; pestañas Todas / Falta el profesional / Falta el cliente y el tiempo.
+- [ ] No salen las conversaciones donde participa un administrador ni las de cuentas marcadas. «Cuenta de prueba: ocultar» y «Mostrar de nuevo». No se borra ni se cambia ninguna conversación.
+- Migración 893 (`supabase/migrations/893_admin_chat_test_accounts.sql`, reversa al final del archivo). Sin aplicarla la pantalla funciona como antes, sin el botón.
+
+## Admin: Analítica por periodo, contactos del servidor y campaña (31-dic)
+
+- [ ] Analítica abre en 7 días; chips Hoy, Ayer, 7 días, 30 días (día de Costa Rica) y «Todo el tiempo» aparte. Cada cifra principal con su comparación; lo que no se puede filtrar lo dice.
+- [ ] Contactos a profesionales (Resumen, Analítica, Contactos, ficha de cuenta) salen de `whatsapp_contact_followups`, sin depender de las cookies y sin cuentas administradoras. Lo demás que depende del consentimiento dice «solo con cookies».
+- [ ] Adquisición: «Cuentas y contactos por campaña» (cuentas nuevas, WhatsApp, llamadas, solicitudes). Sin cuenta no hay origen. No se guarda nada nuevo ni hay migración.
+
+## 2026-12-31 · La X del aviso de cookies vale como «Continuar»
+- [ ] Web y app sin elección guardada: la X quita el aviso y en la configuración Estadísticas y Marketing salen marcadas. Una negativa guardada antes se mantiene. La política de privacidad (31 de diciembre) lo dice.
+## Mapa de resultados en el teléfono: botones desde el inicio (31-dic)
+
+- [ ] /profesionales/desarrollo-web y una sección (/restaurantes) en iPhone: "Buscar en esta zona" y el botón de mi ubicación salen de una vez con el cuadro del mapa, también con datos lentos, y no se mueven. Antes salían solo después de mover el mapa.
+- [ ] Tocarlos apenas aparecen (mapa todavía gris): al quedar listo el mapa, busca en la zona o centra en su ubicación.
+- [ ] Con el panel arriba del todo o mientras se arrastra no se ven; al bajarlo vuelven.
+- [ ] Con ubicación ya permitida, tocar "Buscar en esta zona" apenas entra: queda la búsqueda de la zona (no la pisa "Más cercanos").
+- Revisar en iPhone: que los botones no tapen pines ni nombres del mapa.
+- En computadora no cambia: "Buscar en esta zona" sigue saliendo al mover el mapa.
+
+## Guías de precios, ronda 144 (31 de diciembre de 2026)
+
+- [ ] /guias-de-precios/unhas y /guias-de-precios/depilacion: Gel X y cejas con su rango y las fuentes nuevas, con enlaces que abren.
+- [ ] /guias-de-precios/masajes, /unhas y /peluqueria: drenaje, manicure sin gel y corte de mujer muestran un típico más bajo que antes.
+

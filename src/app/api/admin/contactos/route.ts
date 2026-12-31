@@ -6,15 +6,15 @@ import { getApiAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatFullPersonName } from "@/lib/display-name";
 import { readArea } from "@/lib/data-d1";
+import { SERVER_CONTACT_COLUMNS, serverContact, type ServerContactRow } from "@/lib/admin/server-contacts";
 
 /**
  * GET /api/admin/contactos — quién está recibiendo contactos y quién no.
  *
- * Sale de `interaction_events`, que lleva registrando esto desde julio: cada
- * vez que alguien toca WhatsApp, llamar o correo en una ficha queda la huella
- * con el profesional, el servicio y la fecha. No hay datos personales de quien
- * contacta —solo una huella anónima de la visita—, así que esto responde «a
- * quién buscan» y «cuánto», no «quién buscó».
+ * Los de servicios salen de `whatsapp_contact_followups`, que el servidor escribe
+ * al abrir WhatsApp o ver el teléfono, sin depender de las cookies. Empleos, sin
+ * clasificar y las visitas salen de `interaction_events`: solo quienes aceptaron
+ * cookies. Responde «a quién buscan» y «cuánto», no «quién buscó».
  *
  * Es la medida de si la plataforma le está entregando trabajo a la oferta, que
  * es lo único que hace que un profesional se quede.
@@ -44,6 +44,16 @@ async function cargarContactos(db: Db, desde: string | null) {
     filas.push(...(data ?? []));
     if (!data || data.length < TAMANO_PAGINA) return filas;
   }
+}
+
+async function cargarContactosDelServidor(db: Db, desde: string | null) {
+  const { data, error } = await readAllAdminRows((from, to) => {
+    let consulta = db.from("whatsapp_contact_followups").select(SERVER_CONTACT_COLUMNS).order("created_at", { ascending: true }).order("id", { ascending: true }).range(from, to);
+    if (desde) consulta = consulta.gte("created_at", desde);
+    return consulta;
+  });
+  if (error) throw error;
+  return ((data ?? []) as unknown as ServerContactRow[]).map(serverContact) as Awaited<ReturnType<typeof cargarContactos>>;
 }
 
 async function cargarVistas(db: Db, desde: string | null, segmento: ContactSegment) {
@@ -76,7 +86,7 @@ export async function GET(request: Request) {
   const db = createAdminClient();
 
   const [rawContacts, rawViews, profiles, owners] = await Promise.all([
-    cargarContactos(db, desde), cargarVistas(db, desde, segmento),
+    segmento === "services" ? cargarContactosDelServidor(db, desde) : cargarContactos(db, desde), cargarVistas(db, desde, segmento),
     readAllAdminRows((from,to) => db.from("profiles").select("id").eq("role","admin").order("id").range(from,to)),
     readAllAdminRows((from,to) => db.from("professionals").select("id, profile_id").order("id").range(from,to)),
   ]);

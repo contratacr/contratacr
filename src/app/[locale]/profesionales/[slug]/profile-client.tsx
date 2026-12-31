@@ -1122,6 +1122,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 src={portada && r2Large(portada, 1280)}
                 alt={displayName.primaryMobile}
                 name={displayName.primaryFull}
+                short={displayName.primaryMobile}
                 badge={professional.verificationStatus === "verified" ? <VerificationInfo soloToque /> : null}
                 meta={[lineaDeOficios, zonaDeCabecera].filter(Boolean).join(" · ")}
                 photos={fotosDeTrabajo.map((u) => r2Large(u, 1280))}
@@ -1134,6 +1135,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 src={portada && r2Large(portada, 1600)}
                 alt={displayName.primaryMobile}
                 name={displayName.primaryFull}
+                short={displayName.primaryMobile}
                 badge={professional.verificationStatus === "verified" ? <VerificationInfo soloToque /> : null}
                 meta={[lineaDeOficios, zonaDeCabecera].filter(Boolean).join(" · ")}
                 photos={fotosDeTrabajo.map((u) => r2Large(u, 1600))}
@@ -1162,6 +1164,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 initials={getInitials(displayName.primaryMobile)}
                 altName={displayName.primaryMobile}
                 name={<ProfileIdentityName testId="professional-profile-name" name={displayName.primaryFull}
+                short={displayName.primaryMobile}
                   badge={professional.verificationStatus === "verified" ? <VerificationInfo /> : null} />}
                 subtitle={(() => {
                   // Owner 2026-11-26: with many services or zones the line says how many instead of growing.
@@ -1251,7 +1254,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                         (a la altura del nombre y el sello), al final de la fila. */}
                     <div className="min-w-0 lg:flex lg:items-center lg:justify-between lg:gap-4">
                       <div data-verification-owner className={cn("min-w-0", yelpOn && CARD_HIDDEN_WITH_COVER)}>
-                        <ProfileIdentityName testId="professional-profile-name" name={displayName.primaryFull} className={yelpOn ? PROFILE_NAME_PHONE : ""}
+                        <ProfileIdentityName testId="professional-profile-name" name={displayName.primaryFull} short={displayName.primaryMobile} className={yelpOn ? PROFILE_NAME_PHONE : ""}
                           badge={professional.verificationStatus === "verified" ? <VerificationInfo /> : null} />
                       </div>
                       <MenuFicha className={cn("hidden shrink-0 lg:block", yelpOn && "lg:!hidden")} opciones={opcionesDeLaFicha} />
