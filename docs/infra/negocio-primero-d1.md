@@ -68,7 +68,7 @@ Necesita la base cifrada ya puesta (`datos-de-contacto.md`: base, llave y `CONTA
 
 1. Publicar el código. No cambia nada.
 2. Supabase: **955**. No enciende nada.
-3. La base cifrada: **0004** (con las columnas `answered`, `since`, `parked` y `warned`) y 0005 (`npx wrangler d1 migrations apply contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc`).
+3. La base cifrada: **0004**, 0005 y la **0012** (las columnas `answered`, `since`, `parked` y `warned`) (`npx wrangler d1 migrations apply contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc`).
 4. `BUSINESS_D1_WRITE=1` en `D1_SWITCHES`, y publicar. Con el interruptor en `0`, todo sigue igual.
    Para los reclamos, `CLAIMS_D1_WRITE=1`. Las dos partes son independientes; se recomienda encender primero la de negocios.
 5. Comparar (con `first:claims` y `--areas=reclamos` para los reclamos):

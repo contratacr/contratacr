@@ -89,7 +89,8 @@ export const person = (who) => { globalThis.__who = who && (typeof who === "stri
 
 export function d1(files, of = "datos") {
   const sql = new DatabaseSync(":memory:");
-  for (const f of files) sql.exec(read(`cloudflare/d1/${of}/migrations/${f}.sql`));
+  // 0012 goes on the table of 0004: whoever asks for that one gets both.
+  for (const f of files) for (const g of of === "contacto" && f === "0004_sealed_writes" ? [f, "0012_sealed_turns"] : [f]) sql.exec(read(`cloudflare/d1/${of}/migrations/${g}.sql`));
   const db = { sql, down: false, queries: 0 }, go = () => { db.queries++; if (db.down) throw new Error("D1_ERROR: internal error"); };
   const prepare = (text, values = []) => {
     const now = () => {

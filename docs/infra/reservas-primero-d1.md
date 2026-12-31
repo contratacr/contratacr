@@ -38,7 +38,7 @@ Necesita la base cifrada (`datos-de-contacto.md`) y las copias `resenas`, `ficha
 
 1. Publicar el código. No cambia nada.
 2. Supabase: **960**.
-3. La base cifrada: **0005**, después de la 0004 (0004 trae las columnas de lo apartado; `npx wrangler d1 migrations apply contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc` aplica las dos).
+3. La base cifrada: **0005**, después de la 0004 (las columnas de lo apartado llegan con la 0012; `npx wrangler d1 migrations apply contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc` aplica las que falten).
 4. `RESERVATIONS_D1_WRITE=1` en `D1_SWITCHES`, y publicar.
 5. `update contact_state set v='compare' where k='first:reservations'`, y `node scripts/cambio/uso-real-en-test.mjs --env=<archivo> --areas=reservas`. Crea su propio restaurante, lo publica mientras corre y lo retira. Reserva por teléfono: no sale ningún correo.
 6. Con 10 iguales o más y ningún `reservations_db_no`: `v='1'`, y correrlo otra vez. Después, que no haya apartadas (`negocio-primero-d1.md`, sección 4).
