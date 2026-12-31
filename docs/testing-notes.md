@@ -7381,4 +7381,4 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 ## Mi panel por secciones (30-dic)
 
-- Cuatro títulos: «Actividad», «Perfil», «Trabajo», «Cuenta», en teléfono y computadora, para profesional y para cliente.
+- Tres títulos: «Mi trabajo» («Mi actividad» para quien no ofrece servicios), «Mi perfil público» y «Mi cuenta», en teléfono y computadora, para profesional y para cliente.

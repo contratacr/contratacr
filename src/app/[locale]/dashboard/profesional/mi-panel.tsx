@@ -254,16 +254,15 @@ const PUBLICACION_TABS = [{ id: "proyectos" }, { id: "empleos" }, { id: "promoci
 
 // Named blocks (owner 2026-12-30: without names Mi panel read as a pile): what moves every day, what builds the public
 // profile, the working tools and the account.
-type GrupoDelPanel = "business" | "work" | "tools" | "account";
+type GrupoDelPanel = "business" | "work" | "account";
 const PANEL_GROUPS: { grupo: GrupoDelPanel; tabs: Tab[] }[] = [
   // Tres entradas, no un interruptor: «Mis publicaciones» juntaba proyectos,
   // empleos y promociones en una sola puerta, y una puerta con un interruptor
   // adentro hay que descubrirla. En el menú se leen de una.
-  { grupo: "business", tabs: ["received_requests", "sent_projects", "applications", "appointments", "jobs", "offers", "pro_agenda", "pro_clients", "pro_inventory", "pro_billing", "pro_expenses"] },
+  { grupo: "business", tabs: ["received_requests", "sent_projects", "applications", "appointments", "jobs", "offers", "pro_agenda", "pro_clients", "pro_inventory", "pro_billing", "pro_expenses", "tools", "pro_tools"] },
   // Herramientas: documentos que uno arma y descarga, cada una en su pantalla.
   // «Mi negocio» (ContrataCR Pro) right after Herramientas, which lists it too (owner 2026-12-12).
   { grupo: "work", tabs: ["profile", "services", "photos", "statistics", "completion"] },
-  { grupo: "tools", tabs: ["tools", "pro_tools"] },
   { grupo: "account", tabs: ["saved", "mis_reservas", "soporte", "guides"] },
 ];
 function agruparPestanas(tabs: Tab[]): { grupo: GrupoDelPanel | null; tabs: Tab[] }[] {
@@ -1954,7 +1953,7 @@ export default function DashboardPage() {
               <nav className="flex flex-col divide-y divide-[#eef2f6]">
                 {agruparPestanas(desktopSidebarTabs).map((grupo, i) => (
                   <div key={grupo.tabs[0] ?? i} data-panel-grupo={grupo.grupo ?? undefined} className="flex flex-col divide-y divide-[#eef2f6]">
-                    {grupo.grupo && <p className="px-5 pb-1 pt-4 text-xs font-bold text-[#64748b]">{pc(`groups.${grupo.grupo}`)}</p>}
+                    {grupo.grupo && <p className="px-5 pb-1 pt-4 text-xs font-bold text-[#64748b]">{pc(`groups.${grupo.grupo === "business" && !esProfesional ? "activity" : grupo.grupo}`)}</p>}
                     {grupo.tabs.map(desktopSidebarButton)}
                   </div>
                 ))}
@@ -2380,7 +2379,7 @@ export default function DashboardPage() {
                                     {ofrecerServiciosCard()}
                                     {agruparPestanas(mobileSectionTabs).map((grupo, i) => (
                                       <div key={grupo.tabs[0] ?? i} data-panel-grupo={grupo.grupo ?? undefined} className="flex flex-col gap-2.5">
-                                        {grupo.grupo && <p className="px-1 pt-3 text-sm font-bold text-[#64748b]">{pc(`groups.${grupo.grupo}`)}</p>}
+                                        {grupo.grupo && <p className="px-1 pt-3 text-sm font-bold text-[#64748b]">{pc(`groups.${grupo.grupo === "business" && !esProfesional ? "activity" : grupo.grupo}`)}</p>}
                                         {grupo.tabs.map(mobileSectionButton)}
                                       </div>
                                     ))}

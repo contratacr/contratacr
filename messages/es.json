@@ -4325,7 +4325,7 @@
     "businessNameOnly": "Mostrar solo nombre comercial"
   },
   "ProPanelCopy": {
-    "groups": {"business": "Actividad", "work": "Perfil", "tools": "Trabajo", "account": "Cuenta"},
+    "groups": {"business": "Mi trabajo", "activity": "Mi actividad", "work": "Mi perfil público", "account": "Mi cuenta"},
     "toolsUnavailable": "Estas herramientas no están disponibles para esta cuenta.",
     "accessCheckFailed": "No se pudo comprobar el acceso a estas herramientas. Intente de nuevo.",
     "retry": "Reintentar",
