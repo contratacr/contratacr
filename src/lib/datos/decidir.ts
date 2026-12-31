@@ -215,7 +215,7 @@ export async function decide<T>(e:Entorno,area:string,quien:Quien,busca:(n:strin
     // Which of the two tables of a name the relations mean: read as part of the decision, so that a change of state decides again.
     if(DUENNAS.length){const aqui=new Set((await c.lee(['datos_areas'],['area'],AQUI,JSON.stringify(DUENNAS))).map(x=>String(x.area))),mio=c;c.busca=buscaCon(aqui);
      // Who manages a place is then read as part of the decision, not asked of Supabase.
-     if(aqui.has(areaDeTabla('dir_places')!))c.fuera={...fuera,negocios:negociosDe((t,cols,sql,...v)=>mio.lee([t],cols,sql,...v))};}
+     if(aqui.has(areaDeTabla('dir_places')!))c.fuera={...fuera,negocios:negociosDe((t,cols,sql,...v)=>mio.lee([t].flat(),cols,sql,...v))};}
     dio=await work(c);
    }catch(x){no=x;}
    const t=no instanceof Falta?no.tabla as Tabla:null;if(!t?.sabe||sabe.has(t))break;sabe.set(t,await t.sabe(fuera,quien));

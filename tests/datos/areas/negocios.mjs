@@ -17,7 +17,7 @@ export const AJENAS = {
   dir_data_sources: ["owner", "community", "openverse", "osm", "contratacr", "staff"].map((id) => ({ id, name: id, kind: ["owner", "osm", "staff"].includes(id) ? id : "partner", license: "x", attribution: "x", public_attribution: false })),
   dir_reviews: [{ id: R, place_id: P(2), author_id: LUIS, author_name_snapshot: "Luis", rating: 5, comment: "Muy bueno, con foto.", moderation_status: "published", revision: 1, created_at: "2020-01-01T00:00:00+00:00", updated_at: "2020-01-01T00:00:00+00:00" }],
 };
-export const FUERA = ["dir_data_sources", "dir_field_provenance", "dir_claim_settings"];
+export const FUERA = ["dir_data_sources", "dir_field_provenance", "dir_claim_settings", "profiles"];
 /** The places of the claims. 1: an e-mail, a website and a phone of an import. 2: what its owner typed lately. 3: claimed, JEFE owns it. 4: nothing. 5: a draft. 6: its e-mail was changed by who already owned it. */
 const Z = (n) => uid(8600 + 100 + n), X = (n) => uid(8600 + 200 + n);
 AJENAS.dir_places.push(...[
@@ -33,6 +33,12 @@ const hace = (dias) => new Date(Date.now() - dias * 86_400_000).toISOString();
 AJENAS.dir_field_provenance = [[1, 1, "email", "osm", 400], [2, 1, "website", "osm", 400], [3, 1, "phone", "osm", 400], [4, 2, "email", "owner", 3], [5, 2, "website", "owner", 3], [6, 2, "phone", "owner", 3], [7, 6, "email", "owner", 3, X(9)], [8, 8, "email", "osm", 400], [9, 9, "website", "osm", 400]]
   .map(([id, p, field, source_id, dias, action_id]) => ({ id: 900_100 + id, place_id: Z(p), field, source_id, source_ref: null, observed_at: source_id === "osm" ? hace(dias) : null, action_id: action_id ?? X(id), recorded_at: hace(dias) }));
 AJENAS.dir_claim_settings = [{ id: true, sms_enabled: true }];
+/** Drafts for the erasing of an account: uid(11)'s. 11: hers. 12: was published. 13: another manages it. 14: she managed it and who claimed it is gone. 15: who claimed it goes on. 16: not typed by her. 17: another is claiming it. */
+const Y = (n) => uid(8400 + n);
+AJENAS.dir_places.push(...[11, 12, 13, 14, 15, 16, 17].map((n) => ({ id: Y(n), slug: `borrador-${n}`, status: n === 13 ? "hidden" : "draft", claim_status: "unclaimed", vertical_id: "restaurant", verification_level: "unverified", name: `Borrador ${n}`, attributes: {} })));
+AJENAS.dir_place_history.push({ id: 900_002, place_id: Y(12), action_id: X(10), actor_id: uid(11), action: "update", revision: 1, after: { status: "published" }, at: "2020-02-01T00:00:00+00:00" });
+AJENAS.dir_place_managers.push(...[[3, 13, OTRO, "active"], [4, 14, uid(11), "revoked"], [5, 15, uid(11), "active"]].map(([n, p, user_id, status]) => ({ id: uid(8250 + n), place_id: Y(p), user_id, role: "owner", status, granted_by: ANA, claim_id: YA, granted_at: "2020-01-01T00:00:00+00:00" })));
+AJENAS.profiles = [{ id: uid(13) }];
 export const FUNCIONES = { dir_business_allows: (a) => !!({ admin: ["read", "listing.publish"], manager: ["read", "listing.publish"], member: ["read"] })[a.p_role]?.includes(a.p_capability) };
 
 const t = (name, f, who = "sitio") => [`negocios: ${name}`, who, f];
@@ -175,6 +181,10 @@ const RECLAMOS = [
   t("ya con tres códigos", (d) => d.from("dir_place_claims").insert({ id: RC(70), place_id: Z(8), claimant_id: uid(10), method: "email_listed", status: "open", otp_sends: 3, expires_at: hace(-5) }).select("status")), t("no hay cuarto código", (d) => manda(d, 71, 70, uid(10))),
   t("cuatro más del día", (d) => d.from("dir_place_claims").insert([1, 2, 3, 4].map((k) => ({ id: RC(71 + k), place_id: Z(k), claimant_id: uid(10), method: "document_review", status: "withdrawn", resolved_at: T, expires_at: T }))).select("status")),
   t("cinco en el día", (d) => pide("dir_claim_open")(d, 76, uid(10), { actionId: RA(76), claimId: RC(76), slug: "reclamo-7", method: "hacienda_juridica", evidence: { hacienda: { cedula: "3101123456", officialName: "Negocio SA" } } })),
+  t("reclamos de borradores", (d) => d.from("dir_place_claims").insert([[11, uid(11)], [12, uid(11)], [13, uid(11)], [14, uid(12)], [15, uid(13)], [16, uid(11)], [17, uid(11)]].map(([p, claimant_id]) => ({ id: RC(80 + p), place_id: Y(p), claimant_id, method: p === 16 ? "document_review" : "owner_created", status: "approved", reviewed_by: JEFE, reviewed_at: T, resolved_at: T, expires_at: T }))).select("status")),
+  t("otro lo está reclamando", (d) => d.from("dir_place_claims").insert({ id: RC(79), place_id: Y(17), claimant_id: uid(12), method: "document_review", status: "open", expires_at: hace(-5) }).select("status")),
+  ...[uid(11), uid(12), uid(13), uid(14)].map((p, i) => t(`qué borradores son de ${i}`, (d) => d.rpc("dir_account_draft_places", { p_user: p }))),
+  ...["anon", "ana"].map((who) => t("los borradores no", (d) => d.rpc("dir_account_draft_places", { p_user: ANA }), who)),
   t("cómo quedaron los reclamos", (d) => d.from("dir_place_claims").select("id,place_id,claimant_id,method,status,is_dispute,self_signup,contact_email,evidence,note,otp_hash,otp_sends,otp_attempts,decision_reason,reviewed_by").order("id")),
   t("lo que decidió el equipo", (d) => d.from("dir_place_managers").select("claim_id,granted_by").eq("place_id", Z(4))),
 ];
@@ -241,4 +251,5 @@ export const CAMBIOS = [["negocios/encargados.ts", "if(!mio)throw", "if(false)th
   [TB, "||f.uploader_id!==null)))return false;", "||true)))return false;"], ["directorio.ts", "if(canonica(r.input)!==canonica(input))", "if(false)"],
   ...[["if(!r||r.claimant_id!==actor)", "if(!r)"], ["if(r.claimant_id===p_actor)throw", "if(false)throw"], ["user_id:p_actor,status:'active'})).length)throw", "user_id:p_actor,status:'x'})).length)throw"], ["user_id:actor,status:'active'})).length)throw", "user_id:actor,status:'x'})).length)throw"],
     ["and t.claimant_id=?2`).bind(p_claim,p_actor)", "and ?2 is not null`).bind(p_claim,p_actor)"], ["van>=5", "van>=99"], ["otp_sends)>=3", "otp_sends)>=9"], ["c.ms-60_000", "c.ms-0"], [")>=5||await", ")>=99||await"], [">=3)\n  throw", ">=99)\n  throw"], ["u.uploader_id===p_actor&&", ""]].map(([a, b]) => ["negocios/reclamos.ts", a, b]),
+  ...[["(c.method='owner_created' or c.self_signup=1)", "1"], ["and o.status in('open','code_sent')) order", "and 0) order"], ["!siguen.has(f.claimant_id)", "true"]].map(([a, b]) => ["negocios/aqui.ts", a, b]),
   [I, "if(u.uploader_id!==actor||u.claim_id!==cid||", "if("], [I, "if(await c.una(reclamos,{id:cid})||", "if("], [I, "||await c.cuenta(documentos,'t.claim_id=?1 and t.uploader_id<>?2',cid,actor)", ""], [I, ">=TOPES.documentos||", ">=99||"], [I, ">=TOPES.documentosDia", ">=999"], [TB, "clave:['path'],permisos:{service_role:{select:true,insert:true}}", "clave:['path'],permisos:{service_role:{select:true,insert:true,update:true}}"]];

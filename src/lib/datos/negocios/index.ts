@@ -1,3 +1,4 @@
+import {lugaresDeBorrador} from './aqui';
 import {PUBLICO} from '../copias';
 import type {Cambio} from '../decidir';
 import {autoriza,corta,DIA,entre,enTexto,esPedido,maneja,olvidaRecibos,recibo,texto,uuidDe} from '../directorio';
@@ -185,6 +186,7 @@ export const negocios:Area={
   dir_claim_read:{args:argumentos('p_actor:uuid p_claim:uuid'),pueden:solo,lee:ver},
   dir_claim_options:{args:argumentos('p_slug:texto'),pueden:solo,lee:opciones},
   dir_claim_queue:{args:argumentos('p_limit:entero?'),pueden:solo,lee:cola_reclamos},
+  dir_account_draft_places:{args:argumentos('p_user:uuid'),pueden:solo,lee:(x,a)=>lugaresDeBorrador(x.fuera,String(a.p_user))},
   dir_claim_place_set:escritura('p_place:uuid p_actor:uuid p_action:uuid p_claim_status:texto p_level:texto p_claim:uuid',reclamoEnLugar),
   dir_place_photo_add:escritura('p_actor:uuid p_member:uuid p_input:json',sube),
   dir_place_photo_remove:escritura('p_actor:uuid p_member:uuid p_input:json',quita),

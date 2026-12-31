@@ -304,7 +304,7 @@ Tablas: `dir_places`, `dir_place_hours`, `dir_place_history`, `dir_place_media`,
 - Con `DATA_DOOR_D1=1`, el sitio pide las cuatro tablas por la puerta: con `negocios` en `base` van a Supabase, como hoy.
 - **Desde esto `negocios` no se puede encender ni en test**, tampoco solo para fotos y documentos: cerraría los negocios y todo lo que aún los escribe en Supabase fallaría (503), incluido borrar una cuenta con un reclamo abierto (`dir_claim_finish`) o con un borrador propio (`dir_account_erase_drafts`). La 999 exige aplicar antes la 998.
 - **Quién administra, con el área en `d1` o `volviendo`,** se lee de la tabla del área: `administra`, `maneja` y `autoriza` (`directorio.ts`, `negocios/aqui.ts`). En una decisión es parte de lo leído, así que a quien se le quita el negocio entre decidir y guardar se le decide otra vez. Ya no se pregunta a Supabase por `dir_places` ni `dir_place_managers`; en `base` y `yendo` se sigue preguntando allá, nunca a la copia. El SQL a mano de las áreas usa la misma tabla (`c.busca`, `x.en`). `tests/datos/negocios-permisos.test.mjs`.
-- Siguen mirando Supabase, que va tan atrás como el espejo: las funciones SQL de áreas que no están aquí y llaman a `dir_tool_authorize` o leen encargados, y `dir_account_draft_places` (qué borradores pierden su "Sobre el negocio" al borrar la cuenta).
+- Siguen mirando Supabase, que va tan atrás como el espejo: las funciones SQL de áreas que no están aquí y llaman a `dir_tool_authorize` o leen encargados,.
 - `dir_reviews_aggregate` todavía no suma en D1 y sigue en `siguen` de `resenas`.
 - En `dir_places`, `search_tsv` no está en D1 (solo lo usa la búsqueda, en Supabase): un `select=*` del sitio no lo trae.
 - `dir_place_manager_mutate` no la llama hoy ninguna pantalla, y ni ella ni Postgres miran si la cuenta está suspendida: la pantalla que la use tiene que hacerlo.
@@ -313,12 +313,14 @@ Tablas: `dir_places`, `dir_place_hours`, `dir_place_history`, `dir_place_media`,
 
 **Hecho, apagado: `dir_claim_place_set`** (`reclamoEnLugar`, `negocios/encargados.ts`): el estado del reclamo en el lugar, la verificación que solo sube, de dónde salió y la línea de la historia. Comparador de `negocios`: 420 llamadas, 0 distintas. Hoy no la llama ninguna pantalla: las funciones de reclamos, al pasar, la usan dentro de su mismo paso.
 
-**Hecho, apagado: los reclamos** (999 y `0087`, `negocios/reclamos.ts`): `dir_place_claims` y `dir_place_claim_events` con sus reglas y triggers; `dir_claim_open`, `_open_reviewed`, `_send_code`, `_verify_code`, `_withdraw`, `_review`, `dir_admin_claim_decide`, `dir_claim_expire_due`, `dir_claim_read`, `_options` y `_queue` las contesta el motor, y borrar una cuenta retira sus reclamos abiertos y vacía lo que escribió. Correo, evidencia, nota y huella del código van cifrados, también en los recibos. Comparador de `negocios`: 620 llamadas, 0 distintas; ida y regreso con las 987, 997, 998 y 999 reales; topes con varios a la vez, otra cuenta, encargado revocado y cuenta cerrada. Antes de encender:
+**Hecho, apagado: los reclamos** (999 y `0087`, `negocios/reclamos.ts`): `dir_place_claims` y `dir_place_claim_events` con sus reglas y triggers; `dir_claim_open`, `_open_reviewed`, `_send_code`, `_verify_code`, `_withdraw`, `_review`, `dir_admin_claim_decide`, `dir_claim_expire_due`, `dir_claim_read`, `_options` y `_queue` las contesta el motor, y borrar una cuenta retira sus reclamos abiertos y vacía lo que escribió. Correo, evidencia, nota y huella del código van cifrados, también en los recibos. Comparador de `negocios`: 624 llamadas, 0 distintas; ida y regreso con las 987, 997, 998 y 999 reales; topes con varios a la vez, otra cuenta, encargado revocado y cuenta cerrada. Antes de encender:
 - `0087` (D1) va antes que la 999, con `0084` a `0086`.
 - **Cuenta suspendida:** estas funciones son solo del sitio y, como en Postgres, no la miran. La miran las rutas (`suspendedBusiness`); `api/reclamos/[id]/buzon-prueba` no, y es solo de prueba.
 - De dónde salió el correo, el teléfono o el sitio (`dir_field_provenance`, `dir_data_sources`) y si hay SMS (`dir_claim_settings`) se preguntan a Supabase: el primero va tan atrás como el espejo hasta que pase el grupo 4.
 - `dir_claim_expire_due` cierra 100 por llamada; en Postgres, 500.
 - `dir_claim_insert` y `dir_claim_finish` no se publican: las usan las demás por dentro. `dir_brand_claim_*` sigue en Supabase.
+
+**Hecho, apagado: `dir_account_draft_places`** (`lugaresDeBorrador`, `negocios/aqui.ts`): con el área aquí, qué borradores pierden su "Sobre el negocio" al borrar la cuenta se lee de las tablas del motor; los perfiles se preguntan a Supabase. Sin `negocios`, `vitrina` lo sigue pidiendo allá. Comparador: 632 llamadas, 0 distintas.
 
 **Qué falta de los grupos 3 y 4:**
 - Negocio, horario e historial: `dir_place_mutate` (770), `dir_owner_place_update`, `dir_owner_place_attributes_write` (582), `apply_dir_place_facts` (914), `dir_place_owner_create` (680), `dir_place_self_signup`, `dir_admin_place_create` (536), `dir_owner_phone_send_code` y `_verify` (750), `dir_admin_pharmacy_verify`, `dir_account_erase_drafts` (819).
@@ -327,7 +329,7 @@ Tablas: `dir_places`, `dir_place_hours`, `dir_place_history`, `dir_place_media`,
 
 **Falta:** grupos 2 a 5 (menos lo dicho arriba), con sus lecturas, `olvida` y la suma del promedio; y un camino para los guiones que escriben.
 
-**Orden:** 1, 3 con 4 (no se separan: `dir_claim_place_set`), 2, 5. **`negocios` no se enciende hasta que estén los cinco**: deben pasar juntas. Para lo que falta queda D1 `0087` a `0099`; en Supabase `999`, la 997 y la 998 mientras nadie las haya aplicado en un ambiente alojado (`1000` iría antes que `987`).
+**Orden:** 1, 3 con 4 (no se separan: `dir_claim_place_set`), 2, 5. **`negocios` no se enciende hasta que estén los cinco**: deben pasar juntas. Para lo que falta queda D1 `0088` a `0099`; en Supabase `999`, la 997 y la 998 mientras nadie las haya aplicado en un ambiente alojado (`1000` iría antes que `987`).
 
 Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y respuestas. Con la tabla cerrada, tocar una sola fila detendría el borrado: la 988 le hace saltar lo que ya está borrado, y el motor borra antes.
 

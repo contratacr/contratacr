@@ -146,3 +146,17 @@ test("a mistake on purpose in what is asked of Supabase is noticed", { timeout: 
     bien(await (porLugar ? lectura(ENCARGADO) : contesta(ENCARGADO, reviewId)));
   }
 });
+
+test("an account that is erased with negocios here: which drafts are its own is read here, and what was written about them goes first", { timeout: 60_000 }, async () => {
+  await m.estado("negocios", "d1");
+  const quien = uid(46), suyo = uid(7810), publicado = uid(7811);
+  for (const [lugar, slug, status] of [[suyo, "permiso-borrador", "draft"], [publicado, "permiso-publicado", "published"]]) {
+    await mete("datos_dir_places", { id: lugar, slug, vertical_id: "restaurant", name: slug, status, claim_status: "claimed" });
+    await mete("datos_dir_place_about", { place_id: lugar, about: "Cocina de casa", revision: 1, updated_by: quien, updated_at: "2026-01-02T03:04:05+00:00" });
+    bien(await d.from("dir_place_claims").insert({ id: uid(lugar === suyo ? 7812 : 7813), place_id: lugar, claimant_id: quien, method: "owner_created", status: "approved", resolved_at: "2026-01-02T03:04:05+00:00", expires_at: "2026-01-02T03:04:05+00:00" }));
+  }
+  assert.deepEqual(bien(await d.rpc("dir_account_draft_places", { p_user: quien })), [suyo]);
+  // The Supabase of here takes no mirror: it says so after every area has decided. The way there and back, with a real one, is in negocios.test.mjs and vitrina.test.mjs.
+  await assert.rejects(m.claro("olvida", [quien]), /Supabase does not have the last of/);
+  assert.deepEqual((await m.datos.prepare("select place_id from datos_dir_place_about where updated_by=?1 order by place_id").bind(quien).all()).results.map((r) => r.place_id), [publicado]);
+});

@@ -10,3 +10,5 @@ create index datos_dir_place_claims_queue on datos_dir_place_claims(created_at) 
 create index datos_dir_place_claims_due on datos_dir_place_claims(expires_at) where status in('open','code_sent');
 create table datos_dir_place_claim_events(id integer primary key,claim_id text not null,actor_id text not null,event text not null,from_status text,to_status text not null,at text not null);
 create index datos_dir_place_claim_events_claim on datos_dir_place_claim_events(claim_id,id);
+-- Every manager of a person, also the revoked ones: which drafts are of an account that is being erased.
+create index datos_dir_place_managers_person on datos_dir_place_managers(user_id);

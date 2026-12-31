@@ -2,6 +2,7 @@ import {PUBLICO} from '../copias';
 import type {Cambio} from '../decidir';
 import {autoriza,corta,DIA,entre,esPedido,limpio,olvidaRecibos,recibo,texto,uuidDe} from '../directorio';
 import {Falla} from '../errores';
+import {lugaresDeBorrador} from '../negocios/aqui';
 import {argumentos,type Area,type Fila,type Fuera,type Lectura} from '../tipos';
 import {valor} from '../valores';
 import {acerca,bitacora,conEnlace,eventos,historia,ofertas,recibos} from './tablas';
@@ -187,8 +188,8 @@ export const vitrina:Area={
   dir_events_public:{args:argumentos('p_from:dia? p_province:texto? p_vertical:texto? p_limit:entero? p_offset:entero?'),pueden:solo,copias:['dir_places'],lee:cartelera},
   dir_admin_event_queue:{args:argumentos('p_filter:texto? p_limit:entero?'),pueden:solo,copias:['dir_places'],lee:cola},
  },
- // dir_account_erase_drafts takes away what is "about" the drafts of the account: it goes from here first, because on the closed table that deletion would stop it. Which ones: the same rule, asked of Supabase (996).
- antesDeOlvidar:(x,persona)=>x.llama('dir_account_draft_places',{p_user:persona}),
+ // dir_account_erase_drafts takes away what is "about" the drafts of the account: it goes from here first, because on the closed table that deletion would stop it. Which ones: the same rule, asked of Supabase (996), or read here once `negocios` is (negocios/aqui.ts).
+ antesDeOlvidar:(x,persona)=>x.negocios?lugaresDeBorrador(x,persona):x.llama('dir_account_draft_places',{p_user:persona}),
  olvida:async(c,persona,lugares)=>{
   for(const id of lugares as string[]){const a=await c.una(acerca,{place_id:id});if(a)await c.borra(acerca,a);}
   await olvidaRecibos(c,recibos,persona);
