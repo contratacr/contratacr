@@ -3339,3 +3339,40 @@ Los arreglos de esta ronda no cambiaron ninguna de las 40 (repetidas con `79ed7d
 
 ### Tamaño y gasto
 Ruta sola: 1 699 315 bytes (antes 1 698 980; tope 1 700 000; quedan 685). No se liberó espacio: juntar textos repetidos en un módulo solo bajaba unos 10 bytes y se deshizo. Unas 2 000 neuronas en esta ronda; unas 14 000 de 60 000 en la ventana. 1 988 pruebas del asistente pasan; `text:check` y `lint:i18n` bien.
+
+## Ronda 140, abiertos de la 139 y 80 conversaciones reservadas (2026-12-31)
+
+Antes `eab669b3` (con `origin/test` `8c421da3` fusionado). Medida: `f549345b`.
+
+### Espacio
+La ruta tenía 687 bytes libres (1 699 313). Salió entero el borrador propio de `redactar_cv`, `redactar_carta`, `redactar_resena` y `configurar_perfil` (proponer y guardar): con `ASISTENTE_FLUJOS` apagado nunca corría. Queda lo que el modelo lee para escogerlas (`tools/crear/borradores.ts`, `write:false`); con los flujos encendidos ahora también dan el botón a la herramienta manual, así que se pierde el borrador de reseña y guardar la descripción desde el chat (está en git, hasta la 139). Comprobado: la lista de herramientas que se le manda al modelo es idéntica byte a byte, y 6 649 conversaciones (18 816 mensajes) grabadas dan lo mismo sin modelo, con el orden encendido y apagado.
+
+Con los arreglos de la ronda: 1 690 777 bytes (tope 1 700 000; quedan 9 223).
+
+### Corregido
+- c26: «tejas» de plata, «rojos y medio» (y después de medir, «tucanes») van al modelo en colones; las tejas de techo se quedan. También en los escritos (c05: «35 tejas» salía 35 mil).
+- c04: «Kevin puso las carnes, 32 mil» tras un reparto se contesta por código: es parte del total.
+- c20: un cambio anterior que la respuesta en pantalla ya muestra no manda el siguiente mensaje a la herramienta.
+- c07: un tiempo dicho para dos puestos queda como «2 años en total».
+- c02 (IVA): al repetirlo, el modelo contesta bien; en la 139 cayó a las reglas porque el modelo no llegó a tiempo. No se cambió nada.
+
+### Nota a ciegas
+80 conversaciones nuevas (52 es, 28 en) de un agente sin código, `charlas/ronda140-2026-12-31.json`, sin abrir hasta medir. Lector aparte, 1 a 5.
+
+| | nota | es | en | montos o datos falsos | resueltas |
+|---|---|---|---|---|---|
+| `origin/test` | 3,59 | 3,62 | 3,54 | 2 (d30, d50) | 58 |
+| `f549345b` | 3,69 | 3,73 | 3,61 | 3 (d07, d30, d50) | 60 |
+
+Cambian 16 de 80: suben 7 y bajan 4. **No se une:** la ventaja es corta y hubo un falso más.
+
+### Después de medir (sin nota)
+d07 («8 tucanes y 3 rojos»: solo los rojos iban en colones y el modelo tomó ₡3.000 como precio de cada tucán) queda en ₡7.000 de vuelto; d08 y d55 también salen con su total.
+
+### Abierto
+- d30: IVA sobre lo que no lo lleva (₡45.742,40 en vez de ₡45.264). d50: ganancia ₡260.000 en vez de ₡1.260.000. Fallan también en test.
+- d77 (colones a dólares): manda multiplicar en vez de dividir. d72 (currículum en inglés tras «8 years as a chef»): devuelve la frase repetida. d04: el mensaje de cobro sale sin montos.
+- Fuentes de las guías de precios: siguen pendientes (ronda hecha de madrugada).
+
+### Gasto
+Unas 2 300 neuronas en esta ronda; unas 16 300 de 60 000 en la ventana desde las 18:00. 1 979 pruebas pasan; `tsc` y `text:check` bien. Medición en `asistente-medicion/r140`.

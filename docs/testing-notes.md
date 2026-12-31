@@ -7573,3 +7573,10 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - Cómo está hecho: regla «Todo plano» al final de src/app/globals.css (alcance: [data-negocio-panel], [data-mi-panel] y sus diálogos). Una sección nueva sale plana sola.
 - Inicio de Mi negocio en teléfono: una sola franja gris antes de «Para hoy».
 
+## Asistente, ronda 140 (31 dic, rama asistente-borde, no está en test)
+
+- [ ] "somos 6, la cuenta salio en 74 400" y luego "Kevin puso las carnes, 32 mil, como quedamos": ₡12.400 cada uno y a Kevin se le devuelven ₡19.600.
+- [ ] "cuanto es 7 tejas mas 2 rojos y medio": ₡3.200. "8 tucanes y 3 rojos, pague con 50 mil": vuelto ₡7.000.
+- [ ] "35 tejas" en un recibo sale ₡3.500; "cambiar 35 tejas" (techo) no es plata.
+- [ ] Currículum: "fueron 2 años, era miscelánea al principio y después cajera": "2 años en total", ningún puesto con 2.
+- [ ] Pedir ayuda con un currículum, carta o reseña da el botón de la herramienta, igual que antes.

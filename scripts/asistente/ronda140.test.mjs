@@ -11,7 +11,7 @@ test('money slang goes to the model in colones, and roof tiles stay',()=>{
  for(const [dice,queda] of [
   ['cuanto es 7 tejas mas 2 rojos y medio','cuanto es ₡700 mas ₡2500'],['son 2 rojos y medio entre 4','son ₡2500 entre 4'],['15 rojos por hora','₡15000 por hora'],
   ['don Carlos me pago 35 tejas por cortar el zacate','don Carlos me pago ₡3500 por cortar el zacate'],['quedaron en dar 3 tejas de adelanto','quedaron en dar ₡300 de adelanto'],
-  ['cambiar 35 tejas por 20 mil','cambiar 35 tejas por 20 mil'],['quitar 7 tejas mas 2 laminas','quitar 7 tejas mas 2 laminas'],['compre 2 rojos y medio kilo de clavos','compre 2 rojos y medio kilo de clavos'],['2 melones y medio','₡2500000']])
+  ['cambiar 35 tejas por 20 mil','cambiar 35 tejas por 20 mil'],['quitar 7 tejas mas 2 laminas','quitar 7 tejas mas 2 laminas'],['compre 2 rojos y medio kilo de clavos','compre 2 rojos y medio kilo de clavos'],['2 melones y medio','₡2500000'],['8 tucanes y 3 rojos','₡40000 y ₡3000'],['15 tejas + 4 rojos + 2 tucanes','₡1500 + ₡4000 + ₡10000'],['costs 4 tucanes and 6 tejas, ok','costs ₡20000 and ₡600, ok']])
   assert.equal(enColones(dice),queda,dice);
 });
 
