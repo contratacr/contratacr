@@ -333,3 +333,18 @@ test("an account that is deleted leaves its unpublished business with nothing of
     assert.deepEqual(await n.filas("select estado,aviso from datos_areas where area='negocios'"), [{ estado: "base", aviso: null }]);
   } finally { await n.stop(); await cierra(); }
 });
+
+// The most that one call of dir_import_reclassify takes here (FILAS_POR_PEDIDO): each place with its hours and an attribute, the way the team does it, with history and receipt.
+test("a hundred places change section in one call, and a hundred and one are refused without writing", { timeout: 300_000 }, async () => {
+  const n = await motor(); try {
+    await siembra(n); const d = cliente(n, SITIO), JEFE = uid(4), id = (k) => uid(700_000 + k), todos = Array.from({ length: 101 }, (_, k) => k);
+    bien(await d.from("dir_places").insert(todos.map((k) => ({ id: id(k), slug: `cien-${k}`, status: "published", claim_status: "unclaimed", vertical_id: "fitness", verification_level: "imported", name: `Cien ${k}`, attributes: { kind: "gym" } }))));
+    bien(await d.from("dir_place_hours").insert(todos.flatMap((k) => [1, 2, 3, 4, 5, 6, 0].map((weekday) => ({ place_id: id(k), weekday, seq: 0, opens: "08:00", closes: "17:00" })))));
+    for (const k of todos) await n.datos.prepare("insert into datos_dir_field_provenance_negocios(place_id,field,source_id,source_ref,observed_at,action_id,recorded_at) values(?1,'name','osm',?2,'2026-01-01T00:00:00+00:00',?3,'2026-01-01T00:00:00+00:00')").bind(id(k), `cien/${k}`, uid(800_000 + k)).run();
+    const mueve = (accion, cuantos) => d.rpc("dir_import_reclassify", { p_actor: JEFE, p_input: { actionId: uid(accion), sourceId: "osm", from: "fitness", to: "banking", rows: todos.slice(0, cuantos).map((k) => ({ ref: `cien/${k}`, attributes: { kind: "atm" } })) } });
+    const movidos = async () => (await d.from("dir_places").select("id", { count: "exact", head: true }).eq("vertical_id", "banking").like("slug", "cien-%")).count;
+    assert.equal((await mueve(900_001, 101)).error?.code, "DATOS1"); assert.equal(await movidos(), 0);
+    assert.equal(bien(await mueve(900_002, 100)).moved, 100); assert.equal(await movidos(), 100);
+    assert.equal(bien(await mueve(900_002, 100)).moved, 100); assert.equal(await movidos(), 100);
+  } finally { await n.stop(); }
+});

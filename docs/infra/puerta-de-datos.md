@@ -344,7 +344,7 @@ Tablas: `dir_places`, `dir_place_hours`, `dir_place_history`, `dir_place_media`,
 - **Antes de la primera carga con el área en `d1`:** correrla en test con `--dry-run` y luego con pocas filas. Cada pedido tiene 10 segundos.
 - `health-cleanup` y `taxonomy-reclassify` tienen `--api` (`scripts/directory/api-db.mjs`): lo mismo por la API y, con `DATA_DOOR_URL`, por la puerta. Toman `NEXT_PUBLIC_SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` del entorno (`node --env-file=…`), rechazan producción y piden `--remote-ok` fuera de local. Sin `--apply` solo dicen qué harían: por la puerta no hay transacción que deshacer. Lo que cambió entretanto se deja para la corrida siguiente. Sin `--api` siguen como antes (archivo SQL y `psql`).
 - `osm-reclassify-cleanup` escribe por la puerta: `dir_import_reclassify` la contesta el motor. Manda 100 lugares por pedido (el motor no toma más).
-- Siguen con `psql`, y con el área en `d1` se rechazan sin guardar nada: `backfill-contacts`, `backfill-menu-links`, `osm-filter-attributes`, `osm-import-sections` y `migrate-legacy-businesses`. Por eso el paso `directory_data` del flujo de migraciones (`run-test-data.mjs`) se detiene en el primero: **no correrlo con `negocios` en `d1`.**
+- Siguen con `psql`, y con el área en `d1` se rechazan sin guardar nada: `backfill-contacts`, `backfill-menu-links`, `osm-filter-attributes`, `osm-import-sections` y `migrate-legacy-businesses`. Por eso el paso `directory_data` del flujo de migraciones (`run-test-data.mjs`) se detiene en el primero (`osm-import-sections`): **no correrlo con `negocios` en `d1`.**
 
 **Hecho, apagado: `dir_import_reclassify`** (999, `0091`, `negocios/importar.ts`), la única del grupo 5 con guiones por la API. Comparador de `negocios`: 1106 llamadas, 0 distintas. Postgres toma 5000 filas por pedido; el motor, 100. La fuente y las categorías se preguntan a Supabase.
 
@@ -404,7 +404,7 @@ D="npx wrangler d1 execute contratacr-datos-test --remote -c cloudflare/d1/datos
 C="npx wrangler d1 execute contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc --command"
 ```
 
-1. Tablas, **antes** de publicar con la puerta: `permisos.json` nombra las de todas las áreas y la publicación se detiene si falta una.
+1. Tablas, **antes** de publicar con la puerta: `permisos.json` nombra las de todas las áreas y la publicación se detiene si falta una. En `only` van **solo las pendientes**: con un número ya aplicado el flujo se detiene (`Not pending here`). La lista la da antes `gh workflow run supabase-migrations.yml --ref test -f target=test -f dry_run=true`; quite de la de abajo las que no salgan.
 
 ```
 npx wrangler d1 migrations apply contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc
