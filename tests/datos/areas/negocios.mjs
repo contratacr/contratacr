@@ -454,8 +454,11 @@ const CAJEROS = [
   punto("carga/6", "X", 9.9, -84), punto("carga/7", "Sección cerrada", 9.9, -84, { vertical: "tours" }), punto("carga/8", "Sin número", "9.9", -84), punto("carga/9", "Lejísimos", 99, -84), punto("carga/10", "En otro país", 19.4, -99.1),
   { ref: "carga/11", vertical: "banking", name: "Nulo", lat: null, lng: -84 }, punto("carga/12", "Ñandú & Café İ", 9.95, -84.05), punto("carga/13", "¡¡!!", 9.96, -84.06),
 ];
-const cargados = (cols) => async (d) => d.from("dir_places").select(cols).in("name", ["Cajero Uno", "Cajero Dos", "Cajero Tres", "Ñandú & Café İ", "Cajero Nuevo"]).order("slug");
-const idDe = async (d, slug) => (await d.from("dir_places").select("id,revision").like("slug", `${slug}-%`).order("slug").limit(1)).data[0];
+/** The places of the loads by their slug, as the commit makes it: by name would walk the whole table (tamano.test.mjs). */
+const slugDeCarga = (name, ref) => `${name}-${createHash("md5").update(`osm:${ref}:0`).digest("hex").slice(0, 6)}`;
+const DE_LAS_CARGAS = [["cajero-uno", "carga/1"], ["cajero-dos", "carga/2"], ["cajero-tres", "carga/3"], ["nandu-cafe-i", "carga/12"], ["cajero-nuevo", "carga/22"]].map(([n, r]) => slugDeCarga(n, r));
+const cargados = (cols) => async (d) => d.from("dir_places").select(cols).in("slug", DE_LAS_CARGAS).order("slug");
+const idDe = async (d, slug) => (await d.from("dir_places").select("id,revision").eq("slug", slugDeCarga(slug, slug === "cajero-uno" ? "carga/1" : "carga/2")).single()).data;
 const filasExtra = [
   { ref: "carga/1", hoursRaw: "Mo-Fr 08:00-17:00", hours: [1, 2].map((weekday) => ({ weekday, opens: "08:00", closes: "17:00" })), websiteRaw: "https://uno.test", website: "https://uno.test", emailRaw: "Hola@Uno.test", email: "hola@uno.test", emailEditedAt: "2024-03-02T10:00:00Z" },
   { ref: "carga/2", hoursRaw: "raro", websiteRaw: "no es", emailRaw: "tampoco" }, { ref: "carga/3", hoursRaw: "24h", hours: [{ weekday: 0, opens: "00:00", closes: "24:00" }, { weekday: 9, opens: "08:00", closes: "09:00" }], websiteRaw: "x", website: "https://tres.test" },
