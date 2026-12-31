@@ -2,6 +2,7 @@ import {atributos} from './atributos';
 import {copias} from './copias';
 import {curriculum} from './curriculum';
 import {empleos} from './empleos';
+import {favoritos} from './favoritos';
 import {ajenas} from './fuera';
 import {listas} from './listas';
 import {moderacion} from './moderacion';
@@ -17,7 +18,7 @@ import {vitrina} from './vitrina';
 import type {Area,Funcion,Tabla} from './tipos';
 
 // The areas that the engine knows. Being here moves nothing: datos_areas says where each one is. Only the Worker of the engine loads this file.
-export const REGISTRO:readonly Area[]=[listas,preguntas,resenas,atributos,curriculum,seguimientos,rondas,moderacion,promociones,empleos,solicitudes,vitrina,negocios,registros];
+export const REGISTRO:readonly Area[]=[/* first: at an account deletion it asks what the others are about to take out */favoritos,listas,preguntas,resenas,atributos,curriculum,seguimientos,rondas,moderacion,promociones,empleos,solicitudes,vitrina,negocios,registros];
 const tablas=new Map<string,{area:string|null;t:Tabla}>();
 for(const t of [...copias,...ajenas])tablas.set(t.nombre,{area:null,t});
 // An area may bring the whole of a table that others read as a copy (copias.ts): the copy goes on serving them while the area is in Supabase, and its own once it is here.

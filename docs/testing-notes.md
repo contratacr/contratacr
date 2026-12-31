@@ -68,6 +68,17 @@ Apagado (va con `MAIL_D1_WRITE` y `first:mail`). `node --test tests/direct-chat/
 
 - [ ] Tocar "Cancelar suscripción" de un correo de prueba sigue mostrando que quedó dado de baja, y `select count(*) from sealed_writes where part='mail'` queda en cero.
 
+## Guardados por la puerta de datos (2026-12-31)
+
+Apagado: nada cambia hasta pasar `favoritos` a `d1` (`docs/infra/puerta-de-datos.md`). Con el área en `d1`, en test:
+
+- [ ] Guardar y quitar una promoción, un empleo, una solicitud y un profesional: el corazón queda igual al recargar y en otro dispositivo.
+- [ ] Favoritos y Mi panel muestran lo mismo que antes de pasar el área, con sus tarjetas.
+- [ ] Otra cuenta no ve ni quita lo guardado por la primera.
+- [ ] El asistente guarda y quita; "¿ya lo tiene guardado?" contesta bien.
+- [ ] Borrar una cuenta de prueba con un empleo y una promoción que otra cuenta guardó, y que guardó uno propio: la eliminación termina y la otra cuenta ya no los ve.
+- [ ] Regresar el área a `base`: lo guardado con el área en `d1` sigue ahí.
+
 ## Negocios por la puerta de datos: cargas en bloque y el resto de los guiones (2026-12-31)
 
 Apagado. `node scripts/datos/cargas.mjs` lo prueba en local. En test, con 989 y `0092` aplicadas y `negocios` en `d1`:

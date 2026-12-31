@@ -78,7 +78,8 @@ async function mete(c:Cambio,t:Tabla,q:Consulta,body:unknown):Promise<Escrito>{
   done.add(k);
   if(!old){await mete1(d);continue;}
   if(q.repetidas==='ignora')continue;
-  if(!await cabe(c,t,cambia,old)||!await laVe(c,t,old))throw fuera(t);
+  // The row that is already there is not one this person may change: Postgres says which of its two expressions refused.
+  if(!await cabe(c,t,cambia,old)||!await laVe(c,t,old))throw new Falla('42501',`new row violates row-level security policy (USING expression) for table "${t.nombre}"`);
   const f=await c.cambia(t,old,d);if(!await cabe(c,t,cambia,f)||!await laVe(c,t,f))throw fuera(t);out.push(f);
  }
  return {filas:out,nuevas:n};

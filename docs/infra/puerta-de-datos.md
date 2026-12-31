@@ -395,6 +395,21 @@ Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y r
 - Antes de pasarla: `0107` (D1) y 990 (Supabase). `permisos.json` ya nombra sus tablas, así que con `DATA_DOOR_D1=1` la siguiente publicación del motor se detiene sin ellas. `EVENTS_D1_SYNC=1` puede quedar: el espejo avisa la copia.
 - Regreso: el de siempre (`volviendo`).
 
+### `favoritos`: lo que cada persona guarda (31 de diciembre de 2026)
+
+**Hecho, apagado** (991 y `0108`, `src/lib/datos/favoritos`): `saved_items` (promociones, empleos, solicitudes) y `saved_professionals`. Comparador: 52 llamadas, 0 distintas; otra cuenta, visitante y sin segundo factor no leen ni cambian; ida y regreso con las 987 y 991 reales y borrado de cuenta (`tests/datos/favoritos.test.mjs`).
+- La tarjeta guardada (`snapshot`) va cifrada: la escribe el navegador de su dueño.
+- **Borrado de cuenta:** se van lo suyo y lo que otros guardaron de su ficha, sus empleos y sus promociones. `account_deletion_refs` (993) y `finalize_account_deletion` borran esos mismos empleos y promociones guardados antes y después; con la tabla cerrada la 991 les hace saltar esas filas y las quita el motor. El área va primera en `registro.ts`: pregunta qué publicó antes de que las otras lo quiten.
+- El motor no mira las llaves hacia lo que sigue en Supabase: que la ficha exista se pregunta al guardar un profesional. Cambio en el motor para todas las áreas: un `upsert` sobre una fila que quien pide no puede cambiar contesta el mensaje de Postgres ("USING expression").
+- Antes de pasarla: `0108` (D1) y 991 (Supabase; `permisos.json` ya nombra sus tablas, así que con `DATA_DOOR_D1=1` la siguiente publicación del motor se detiene sin ellas). Apagar `FAVORITES_D1_WRITE`, esperar a que no quede nada pendiente de `favoritos` en `pending_writes` (`favorites_apply` escribiría las tablas cerradas) y apagar `FAVORITES_D1_READ`: esa copia iría atrás de lo guardado aquí. `FAVORITES_D1_SYNC=1` se queda.
+- Con el área en `d1`, los guiones que escriben estas tablas dejan de guardar (503).
+- `professional_follows`, `dismissed_opportunities`, `user_blocks` y `privacy_choices` no entran: nadie escribe las dos primeras desde el sitio, y a las otras dos las escriben funciones de mensajes y del registro de cuentas.
+- Regreso: el de siempre (`volviendo`).
+
+### Avisos y mensajes: por qué no tienen área todavía
+
+Con el área en `d1`, el espejo cierra la tabla a todo lo demás. `notifications` la escriben triggers y funciones de Postgres (mensajes, mensajes con negocios, postulaciones, equipo, soporte, verificación y Pro), y el push nace de su trigger: esos avisos fallarían, y con ellos el mensaje o la postulación que los causa. Una parte solo del sitio, como `user_action_audit`, no sirve: las lecturas seguirían en Supabase. Primero pasan los mensajes y lo demás que avisa desde SQL (`puerta-de-avisos.md`, sección 3), dando sus avisos con `c.avisa`.
+
 **"Sugerir un servicio" no se traslada todavía.** `request_service_clarification` escribe en una sola operación `service_suggestion_requests` y los casos de soporte, y la sugerencia escribe el catálogo (`categories`), que lee todo el sitio. Va con el catálogo y con soporte.
 
 ### Tamaño

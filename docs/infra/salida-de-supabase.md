@@ -125,7 +125,9 @@ Revisado contra el código. "Lista" quiere decir: D1 puede mandar por la puerta 
 | Avisos (`notifications`) | Sin área en la puerta | Los escriben unas 20 funciones de Postgres, triggers de chat y postulaciones y recordatorios de Pro. Las áreas de la puerta los dan con `avisar()`, que escribe en Supabase. D1 no puede mandar mientras sigan esos escritores |
 | Chat (`direct_*`) | Sin área en la puerta | El camino por objetos está construido y apagado (`mensajes-do.md`), con Supabase como dueño |
 
-**Antes de construir las reseñas de perfiles hay que decidir cómo se numera su SQL.** De 987 a 999 solo queda la 991, que corre antes que la 993: no puede cambiar `moderation_marks` (no acepta reseñas) ni `moderate_content_once`. Un `1000_` se ordena antes que `987_`, y `only` del flujo de migraciones solo acepta tres cifras (`scripts/ci/keep-only-migrations.mjs`).
+Lo guardado (promociones, empleos, solicitudes y profesionales) tiene área desde el 31 de diciembre (`favoritos`, apagada). Con ella la 991 queda usada.
+
+**Antes de construir las reseñas de perfiles hay que decidir cómo se numera su SQL.** De 987 a 999 ya no queda ninguna libre (la 991, que además corría antes que la 993 y no podía cambiar `moderation_marks`, que no acepta reseñas, ni `moderate_content_once`, es de `favoritos`). Un `1000_` se ordena antes que `987_`, y `only` del flujo de migraciones solo acepta tres cifras (`scripts/ci/keep-only-migrations.mjs`).
 
 ## 5. No avanzar si
 
