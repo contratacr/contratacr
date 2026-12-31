@@ -260,7 +260,7 @@ try {
   });
 
   const { base: exporte, arch, pois } = await archivo(folder), envFile = join(folder, "env"), state = join(folder, "estado.json"), audit = join(folder, "bitacora");
-  writeFileSync(envFile, `NEXT_PUBLIC_SUPABASE_URL=${SUPABASE}\nSUPABASE_SERVICE_ROLE_KEY=${SERVICIO}\nDATA_DOOR_URL=${DOOR}\n`);
+  writeFileSync(envFile, Object.entries({ NEXT_PUBLIC_SUPABASE_URL: SUPABASE, SUPABASE_SERVICE_ROLE_KEY: SERVICIO, DATA_DOOR_URL: DOOR }).map(([name, value]) => `${name}=${value}\n`).join(""));
   /** A script as another process, with nothing of this computer but what is said here. */
   const corre = (script, args, env = {}) => new Promise((ok) => {
     const child = spawn(process.execPath, [join(root, "scripts/directory", script), ...args], { cwd: root, env: { PATH: process.env.PATH, HOME: folder, ...env } });
