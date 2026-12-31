@@ -155,6 +155,8 @@ for (const native of [false, true]) {
       await expect(english).toBeVisible();
       await english.locator('.ccr-menu-cuerpo').evaluate(el=>{el.scrollTop=el.scrollHeight});
       await expect(english.getByRole('button',{name:'Español',exact:true})).toBeVisible();
+      const help=english.getByRole('button',{name:'Help and support',exact:true});
+      if((await help.getAttribute('aria-expanded'))!=='true')await help.click();
       await expect(english.getByRole('navigation',{name:'Follow us',exact:true})).toBeVisible();
       await english.getByRole('button',{name:'Log out',exact:true}).click();
       await page.getByRole('button',{name:'Open menu',exact:true}).filter({visible:true}).click();
