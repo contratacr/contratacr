@@ -94,6 +94,7 @@ Hoy, si Supabase no contesta al anotar un correo, ese correo se pierde: no queda
 - **No esperan** las campañas ni los recordatorios de verificación, que se vuelven a pedir solos, ni un correo con archivos que juntos no caben en una fila (cerca de 700 KB).
 - **Lo que no se puede guardar y lo apartado:** `negocio-primero-d1.md`, sección 3.
 - **Que Supabase no contestó** lo dice la misma regla de lo demás (`src/lib/contact/answered.ts`): caída, arrancando, llena o sin tiempo, espera; si contestó, no.
+- **La baja del enlace** (`/api/email/baja`) también espera, con la misma variable y el mismo interruptor: sin eso, con Supabase caído se perdía, y al buzón (que no la repite) se le contestaba 200. No tiene tope ni vence, sale antes que los correos que esperan y repetida es una. La dirección va cifrada y el número de la fila no la dice. La firma del enlace se revisa antes: nadie da de baja una dirección ajena. Entre que Supabase vuelve y la tarea la anota pueden pasar hasta 15 minutos; una campaña lanzada en ese rato todavía no la vería. No necesita SQL nuevo ni modo de comparar (solo actúa cuando Supabase falla).
 - **Cuenta eliminada:** se borra lo que espera para su dirección, leído por tandas.
 - Solo en el Worker principal, el único con la base cifrada. Lo que manda Pro sigue igual.
 
@@ -101,7 +102,7 @@ Hoy, si Supabase no contesta al anotar un correo, ese correo se pierde: no queda
 
 **Volver.** `v='0'`, de inmediato. La variable pasa a `0`, no se quita, hasta que esa cuenta sea cero. Reversas: `962_email_quota_one_read.sql`, `963_mail_from_d1.sql` y `d1_contacto_0007_mail_waits.sql`, en `docs/infra/rollback`.
 
-**Pruebas:** `node --test tests/direct-chat/correo-en-espera-d1.test.mjs` (12), con el proveedor inventado. No se envió ningún correo.
+**Pruebas:** `node --test tests/direct-chat/correo-en-espera-d1.test.mjs` (13), con el proveedor inventado. No se envió ningún correo.
 
 ## 9. Los avisos que nacen en SQL
 

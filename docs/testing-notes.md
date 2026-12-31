@@ -11,6 +11,12 @@ No depende de la puerta de datos.
 
 - [ ] Un profesional suspendido por el equipo no puede enviar "Agregar mi empresa" (se le dice que su cuenta no tiene acceso) y no aparece nada en "Lugares nuevos".
 
+## La baja del correo ya no se pierde con Supabase caído (2026-12-31)
+
+Apagado (va con `MAIL_D1_WRITE` y `first:mail`). `node --test tests/direct-chat/correo-en-espera-d1.test.mjs` lo prueba en local. En test, encendido y con Supabase contestando:
+
+- [ ] Tocar "Cancelar suscripción" de un correo de prueba sigue mostrando que quedó dado de baja, y `select count(*) from sealed_writes where part='mail'` queda en cero.
+
 ## Negocios por la puerta de datos: cargas en bloque y el resto de los guiones (2026-12-31)
 
 Apagado. `node scripts/datos/cargas.mjs` lo prueba en local. En test, con 989 y `0092` aplicadas y `negocios` en `d1`:

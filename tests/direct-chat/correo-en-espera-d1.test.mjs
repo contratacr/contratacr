@@ -14,15 +14,15 @@ const app = await bundler({
   "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{CONTACTO_D1:globalThis.__sealed,CONTACT_KEYS:globalThis.__keys},ctx:{waitUntil(){}}});",
   "@/lib/data-d1": "export const areaWasFirst=()=>false,refreshAreas=async(...a)=>{globalThis.__refreshed.push(a);},queryArea=async()=>null,readArea=(_a,db)=>db;", "@/lib/directory/reserva-primero": "", "@/lib/directory/resena-sin-cuenta": "", "@/lib/support/soporte-primero": "", "@/lib/directory/d1": "", "@/lib/notifications/no-se-guardo": "export const avisarNoSeGuardo=async()=>{throw new Error(\"an e-mail has no bell\")};",
   "@/lib/privacy/marketing-consent": "export const hasMarketingConsent=async()=>true;", "@/lib/verification/documents": "export const hasVerificationDocuments=async()=>false;", "./revalidate-campaign": "export const queuedCampaignEligible=async()=>true,queuedActivityEligible=async()=>true;",
-})(`export {sendBrevoEmail} from './src/lib/email/send';export {drainAll} from './src/lib/contact/after';export {forgetKeptMail} from './src/lib/contact/first';`);
+})(`export {sendBrevoEmail} from './src/lib/email/send';export {drainAll} from './src/lib/contact/after';export {forgetKeptMail} from './src/lib/contact/first';export {GET as baja,POST as unClic} from './src/app/api/email/baja/route';export {firmaDeBaja} from './src/lib/email/baja';`);
 
 const base = await (async () => {
   const pg = new PGlite(); await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;
    create table profiles(id uuid primary key,email text,created_at timestamptz default now()-interval '90 days',is_disabled boolean default false);
    create table professionals(id uuid primary key,profile_id uuid references profiles(id),is_verified boolean default false,verification_status text default 'pending',is_banned boolean default false);
    create table notifications(id uuid default gen_random_uuid(),user_id uuid,type text,title text,message text,data jsonb,created_at timestamptz default now());
-   create table admin_campaign_sends(campana text,email text,status text,enviado_en timestamptz default now());create table email_bajas(correo text);create table email_cuota_diaria(dia date,nivel text,enviados int,primary key(dia,nivel));
-   insert into profiles(id,email) values('${ANA}','${MAIL}');grant select,update on all tables in schema public to service_role;`);
+   create table admin_campaign_sends(campana text,email text,status text,enviado_en timestamptz default now());create table email_bajas(correo text primary key,motivo text,fecha timestamptz default now());create table email_cuota_diaria(dia date,nivel text,enviados int,primary key(dia,nivel));
+   insert into profiles(id,email) values('${ANA}','${MAIL}');grant select,update on all tables in schema public to service_role;grant insert on email_bajas to service_role;`);
   await pg.exec(migration("245")); const without = await pg.dumpDataDir("none"); await pg.exec(migration("962")); await pg.exec(migration("963")); const dir = await pg.dumpDataDir("none"); await pg.close(); return { without, dir };
 })();
 let sent = []; const realFetch = globalThis.fetch;
@@ -116,4 +116,25 @@ test("a deleted account with many that wait: they are read a few at a time, and 
   for (let i = 0; i < 45; i++) { s.next = ["down"]; await (i % 9 ? mail(`m${i}`) : app.sendBrevoEmail({ to: "otra@correo.cr", subject: `o${i}`, html: "x" })); } assert.equal(waits().length, 45);
   const { prepare } = globalThis.__sealed; let most = 0; globalThis.__sealed.prepare = (t) => { const p = prepare(t); return /^select \* from sealed_writes where part='mail'/.test(t) ? { bind: (...v) => { const x = p.bind(...v); return { ...x, all: async () => { const r = await x.all(); most = Math.max(most, r.results.length); return r; } }; } } : p; };
   await app.forgetKeptMail(MAIL); assert.equal(waits().length, 5); assert.ok(most > 0 && most <= 20, String(most));
+});
+
+test("an unsubscription that Supabase did not get waits encrypted, only with the signature of that address, and arrives once", async () => {
+  const url = (correo, de = correo) => `https://site.test/api/email/baja?c=${encodeURIComponent(correo)}&f=${app.firmaDeBaja(de)}`, noted = () => q("select correo,motivo from email_bajas");
+  const oneClick = async (u) => (await (await app.unClic(new Request(u, { method: "POST" }))).json()).ok, link = async (u) => (await app.baja(new Request(u))).headers.get("location");
+  let away = false;
+  // The client of these tests only upserts by id: this table is written here, straight into its Postgres.
+  const down = async (o) => { await start(o); const from = globalThis.__db.from.bind(globalThis.__db); globalThis.__db.from = (table) => (table !== "email_bajas" ? from(table) : { upsert: async (v, how) => {
+    assert.deepEqual(how, { onConflict: "correo", ignoreDuplicates: true }); if (away) return { error: { message: "fetch failed" }, status: 0 };
+    await q("insert into email_bajas(correo,motivo) values($1,$2) on conflict(correo) do nothing", [v.correo, v.motivo]); return { error: null, status: 201 };
+  } }); };
+  // Off, it is as before: it is not said to be done, and nothing waits.
+  for (const o of [{ variable: "" }, { mode: "0" }, { variable: "0" }]) { await down(o); away = true; assert.equal(await oneClick(url(MAIL)), false); assert.match(await link(url(MAIL)), /ok=0/); assert.deepEqual(waits(), []); }
+  await down(); away = true;
+  // The signature of another address opens nothing.
+  assert.equal(await oneClick(url(MAIL, "otra@correo.cr")), false); assert.deepEqual(waits(), []);
+  assert.equal(await oneClick(url(MAIL)), true); assert.match(await link(url(MAIL)), /ok=1/); assert.equal(waits().length, 1); assert.ok(!JSON.stringify([logs, waits().map(({ sealed: _, ...x }) => x)]).includes("ana@"));
+  await drain(); assert.equal(waits().length, 1); assert.deepEqual(await noted(), []);
+  away = false; age(); await drain(); assert.deepEqual(waits(), []); assert.deepEqual(await noted(), [{ correo: MAIL, motivo: "un-clic" }]);
+  // With Supabase answering it is written at once, as always.
+  assert.equal(await oneClick(url("otra@correo.cr")), true); assert.deepEqual(waits(), []); assert.equal((await noted()).length, 2);
 });

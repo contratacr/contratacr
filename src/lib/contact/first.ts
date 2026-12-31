@@ -16,10 +16,9 @@ import {keysOf,openText,sealText,type Keys} from './seal';
 // The whole call is sealed, sent at once, and leaves with the answer of Supabase; what Supabase could never keep is not sealed; only when Supabase does not answer it waits, and whoever saved it is told that it was saved. Supabase goes on
 // knowing: the same function as always decides, with the receipt of `act`, so that sent twice it is done once (955, 960, 961, 963, 980, 985 and 986).
 // Nothing of what it says goes to a log, and nothing is worked out from it outside the seal. `actor` always comes from the session.
-type Rpc=Pick<SupabaseClient,'rpc'>;
 type Admin=Pick<SupabaseClient,'rpc'|'from'>;
 export type Wrong={code?:string;hint?:string;message:string};
-export type Call='dir_place_owner_create'|'dir_owner_place_update'|'dir_place_mutate'|'dir_claim_open_reviewed'|'dir_reservation_request'|'dir_reservation_decide'|'support_open_once'|'support_reply_once'|'enqueue_email_delivery'|'dir_place_contact_record'|'dir_review_submit'|'dir_listing_mutate'|'dir_listing_media_mutate'|'dir_admin_claim_decide'|'dir_admin_review_moderate'|'dir_admin_report_resolve';
+export type Call='dir_place_owner_create'|'dir_owner_place_update'|'dir_place_mutate'|'dir_claim_open_reviewed'|'dir_reservation_request'|'dir_reservation_decide'|'support_open_once'|'support_reply_once'|'enqueue_email_delivery'|/** Not a function: an unsubscription, a row of `email_bajas` (docs/infra/correo-do.md, section 8). */'email_baja'|'dir_place_contact_record'|'dir_review_submit'|'dir_listing_mutate'|'dir_listing_media_mutate'|'dir_admin_claim_decide'|'dir_admin_review_moderate'|'dir_admin_report_resolve';
 type Said={call:Call;input:Record<string,unknown>;/** What whoever saved it was told. */answer:unknown;/** The business, to tell them later if it is refused. */name:string|null;/** What is needed to finish or to tell it later, and Supabase does not get. */more?:Record<string,unknown>;/** What Supabase answered, once it has it and what follows is still to be done. */result?:unknown};
 export type Waiting=Said&{actor:string;act:string;item:string;/** Put aside for the team (0004): whoever saved it was told and still sees it, and it holds nobody. */parked?:true};
 type Row={actor:string;act:string;part:Part;item:string;key_name:string;sealed:string;at:number;next_at:number;tries:number;lease:number;refused:number;/** 0005: they already know that it was refused, and it only stays for its private link. */told?:number;/** 0005: Supabase has it, and what follows from it is still to be done (after.ts). */arrived?:number;/** 0004: how many times in its turn the database answered and did not take it. */answered:number;/** 0004: since when, without a silence in between; of one that arrived or was refused, since when it is to be told. */since:number;/** 0004: put aside for the team. */parked:number;/** 0004: whoever saved it was told that it is detained. */warned:number;link?:string|null};
@@ -55,7 +54,7 @@ const noted=(what:string,e?:unknown)=>console.error('[sealed]',what,e instanceof
 const TEAM:Area[]=['resenas','negocio','preguntas','reclamos','colas'];
 /** The copies that each one changes. */
 const AREAS:Record<Call,()=>Area[]>={dir_place_owner_create:()=>['resenas','negocio','reclamos'],dir_place_mutate:()=>['resenas','negocio'],dir_claim_open_reviewed:()=>['resenas','negocio','reclamos'],
- dir_reservation_request:()=>['contactos'],dir_reservation_decide:()=>['contactos'],support_open_once:()=>['estados'],support_reply_once:()=>['estados'],enqueue_email_delivery:()=>[],dir_place_contact_record:()=>[],dir_review_submit:()=>['resenas'],dir_listing_mutate:()=>['guardados','anuncios','inventario'],dir_listing_media_mutate:()=>['guardados','anuncios','inventario'],
+ dir_reservation_request:()=>['contactos'],dir_reservation_decide:()=>['contactos'],support_open_once:()=>['estados'],support_reply_once:()=>['estados'],enqueue_email_delivery:()=>[],email_baja:()=>[],dir_place_contact_record:()=>[],dir_review_submit:()=>['resenas'],dir_listing_mutate:()=>['guardados','anuncios','inventario'],dir_listing_media_mutate:()=>['guardados','anuncios','inventario'],
  dir_admin_claim_decide:()=>TEAM,dir_admin_review_moderate:()=>TEAM,dir_admin_report_resolve:()=>TEAM,
  dir_owner_place_update:()=>areaWasFirst('horarios')?['negocio','horarios']:['negocio']};
 /** The function that receives each one, when it is not that of 955. */
@@ -70,8 +69,13 @@ const opened=async(keys:Keys,r:Row):Promise<Waiting>=>({...JSON.parse(await open
 /** The hour at which the cédula was looked up is of each try: it does not make it another request. What is written to support has its own digest: a retry uploads its files again. */
 const same=(a:Pick<Said,'call'|'input'>,b:Pick<Said,'call'|'input'>)=>{const text=(x:Pick<Said,'call'|'input'>)=>JSON.stringify(x.call.startsWith('support_')?[x.call,x.input.content,x.input.ticketId]:[x.call,x.input],(k,v:unknown)=>k==='checkedAt'?undefined:v);return text(a)===text(b);};
 
-async function ask(admin:Rpc,w:Pick<Waiting,'actor'|'call'|'input'>):Promise<Sent>{
+async function ask(admin:Admin,w:Pick<Waiting,'actor'|'call'|'input'>):Promise<Sent>{
  try{
+  // Twice is once and the first date stays: it needs no receipt, and it never gets too old.
+  if(w.call==='email_baja'){
+   const r=await withPromiseTimeout(Promise.resolve(admin.from('email_bajas').upsert(w.input,{onConflict:'correo',ignoreDuplicates:true})),SEND_MS),code=r.error?.code??'';
+   return!r.error?{how:'done',data:null}:databaseAnswered(code,r.status)?{how:'later',answered:true}:{how:'later'};
+  }
   const r=await withPromiseTimeout(admin.rpc(DOOR[w.call]??'dir_first_apply',{p_call:w.call,p_actor:isVisitor(w.actor)?null:w.actor,p_input:w.input,p_until:new Date(Date.now()+UNTIL_MS).toISOString()}),SEND_MS);
   if(r.error){
    const code=r.error.code??'';
@@ -90,7 +94,7 @@ const drop=(db:D1Database,r:Pick<Row,'actor'|'act'>)=>inTime(db.prepare('delete 
 const EARLIER='exists(select 1 from sealed_writes p where p.part=sealed_writes.part and p.item=sealed_writes.item and p.refused=0 and p.arrived=0 and(p.parked=0 or p.act=p.item) and(p.at<sealed_writes.at or(p.at=sealed_writes.at and p.act<sealed_writes.act)))';
 /** Sends one that waits. `aside`: also if it was put aside. `here`: whoever saved it is waiting for this answer, and hears a refusal now; if not, it is left noted and they are told. `hold`: whoever sends it goes on with what follows.
  * `busy`: somebody else is sending it, or it is no longer to be sent, or, of what goes in order, another is before. */
-async function deliver({db,keys}:Base,admin:Rpc,r:Row,here:boolean,hold=false,aside=false):Promise<Sent|{how:'busy'}>{
+async function deliver({db,keys}:Base,admin:Admin,r:Row,here:boolean,hold=false,aside=false):Promise<Sent|{how:'busy'}>{
  const now=Date.now(),mine=(await inTime(db.prepare(`update sealed_writes set lease=?3,tries=tries+1 where actor=?1 and act=?2 and refused=0 and arrived=0 and(parked=0 or ?5=1) and lease<=?4${r.part==='support'?` and not ${EARLIER}`:''} returning tries,next_at,answered,since`).bind(r.actor,r.act,now+LEASE_MS,now,aside?1:0).all<Tried>())).results[0];
  if(!mine)return{how:'busy'};
  // One that does not open will not open later either: it counts as an answer.
@@ -247,7 +251,7 @@ export async function keepSealed(w:Said&{part:Part;actor:string;act:string;item:
   const {call,input,answer,name,more}=w,{key,sealed}=await sealText(b.keys,`write:${w.part}`,`${w.act}:${w.item}`,w.actor,JSON.stringify({call,input,answer,name,more}));if(sealed.length>LARGEST)return false;
   const now=Date.now();
   await entered(b.db,w.actor,w.act,sealed,b.db.prepare(`insert into sealed_writes(actor,act,part,item,key_name,sealed,at,next_at) select ?1,?2,?3,?4,?5,?6,?7,?7
-   where exists(select 1 from contact_state where k=?8 and v='1') and(select count(*) from sealed_writes where part=?3 and parked=0)<${KEPT} and ${IN_TIME('?9')} on conflict(actor,act) do nothing returning *`).bind(w.actor,w.act,w.part,w.item,key,sealed,now,`first:${w.part}`,now+DB_MS));
+   where exists(select 1 from contact_state where k=?8 and v='1') and(substr(?4,1,5)='baja:' or(select count(*) from sealed_writes where part=?3 and parked=0)<${KEPT}) and ${IN_TIME('?9')} on conflict(actor,act) do nothing returning *`).bind(w.actor,w.act,w.part,w.item,key,sealed,now,`first:${w.part}`,now+DB_MS));
   return !!await one(b.db,w.actor,w.act);
  }catch(e){noted('keep',e);return false;}
 }
@@ -320,7 +324,8 @@ async function there({db,keys}:Base,r:Row):Promise<Sent|{how:'busy'}>{
  * `stays`: until when its private link goes on saying that it was refused. */
 export type After={arrived:(admin:Admin,w:Waiting,data:unknown)=>Promise<boolean>;tell?:(w:Waiting,held?:true)=>void|Promise<void>;stays?:(w:Waiting)=>number;/** What a refused one left behind. It may be asked again. */refused?:(admin:Admin,w:Waiting)=>Promise<void>};
 /** In each lap, at most these of each one, in this order: what somebody is waiting for goes out although thousands of others wait. Of the e-mails, what is before the number says what they are for. */
-const TURNS:[Part,string?][]=[['mail','security:'],['reservations'],['mail','support:'],['support'],['team'],['places'],['claims'],['mail'],['listings'],['guests']],TURN=5;
+/** The unsubscriptions go first: what else waits looks at them. */
+const TURNS:[Part,string?][]=[['mail','baja:'],['mail','security:'],['reservations'],['mail','support:'],['support'],['team'],['places'],['claims'],['mail'],['listings'],['guests']],TURN=5;
 const /** How long a round goes on, lap after lap. */ROUND_MS=25_000,/** One after another without an answer: it is away, and the rest is for the next minute. */SILENCES=3,/** It is not looked at again until somebody changes it. */NEVER=8_640_000_000_000_000;
 async function dueNow(db:D1Database):Promise<Row[]>{
  const now=Date.now(),got=await db.batch<Row>(TURNS.map(([part,mark])=>db.prepare(`select * from sealed_writes where part=?1 and next_at<=?2 and lease<=?2${mark?' and substr(item,1,length(?3))=?3':''} order by next_at limit ${TURN}`).bind(part,now,...mark?[mark]:[])));

@@ -1,4 +1,8 @@
+import { createHmac } from "node:crypto";
 import { NextResponse } from "next/server";
+import { databaseAnswered } from "@/lib/contact/answered";
+import { sealedFirst } from "@/lib/contact/parts";
+import { withPromiseTimeout } from "@/lib/promise-timeout";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { firmaValida, normalizarCorreo } from "@/lib/email/baja";
@@ -27,14 +31,29 @@ async function darDeBaja(url: URL, motivo: string) {
   const db = createAdminClient();
   // `upsert` y no `insert`: darse de baja dos veces no es un error, y la
   // primera fecha es la que vale.
-  const { error } = await db
+  const save = db
     .from("email_bajas")
     .upsert({ correo, motivo }, { onConflict: "correo", ignoreDuplicates: true });
+  // Con la cola de correo encendida no se espera sin fin: sin respuesta, la baja espera en ella.
+  const { error, status } = sealedFirst("mail")
+    ? await withPromiseTimeout(Promise.resolve(save), 6_000, "baja-timeout").catch(() => ({ error: { code: "", message: "timeout" }, status: 0 }))
+    : await save;
   if (error) {
     console.error("[baja-correos] no se pudo guardar:", error.message);
-    return false;
+    return keepForLater(error, status, correo, motivo);
   }
   return true;
+}
+
+/** Darse de baja es un derecho: si la base no contestó, la baja queda cifrada y la tarea de cada minuto la
+ * anota cuando vuelva (docs/infra/correo-do.md, sección 8). Apagado, o si la base sí contestó: como siempre. */
+async function keepForLater(error: { code?: string }, status: number | undefined, correo: string, motivo: string) {
+  if (!sealedFirst("mail") || databaseAnswered(error.code ?? "", status)) return false;
+  // El mismo número para la misma dirección, sin que la dirección se pueda leer de él.
+  const h = createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY || "").update(`baja-en-espera:${correo}`).digest("hex");
+  const act = `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+  const { keepSealed, visitorActor } = await import("@/lib/contact/first");
+  return keepSealed({ part: "mail", actor: visitorActor("mail"), act, item: `baja:${act}`, call: "email_baja", answer: null, name: null, input: { correo, motivo } });
 }
 
 export async function POST(request: Request) {

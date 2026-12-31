@@ -121,6 +121,9 @@
   },
   "tabla whatsapp_contact_followups update": {
    "src/lib/reviews/contar-resena.ts": 1
+  },
+  "tabla email_bajas upsert": {
+   "src/lib/contact/first.ts": 1
   }
  }
 },
@@ -422,13 +425,12 @@
  "nombre": "Respuesta del proveedor de correo y bajas",
  "estado": "falta",
  "peso": "Una por correo devuelto o baja",
- "falta": "Que la baja se guarde primero: es un derecho de la persona",
+ "falta": "El aviso del proveedor lo repite él si no se anota; la baja del enlace ya espera cifrada (`correo-do.md`, sección 8)",
  "escrituras": {
   "función record_email_delivery_event": {
    "src/app/api/webhooks/brevo/route.ts": 1
   },
   "tabla email_bajas upsert": {
-   "src/app/api/email/baja/route.ts": 1,
    "src/app/api/webhooks/brevo/route.ts": 1
   }
  }
@@ -1119,6 +1121,9 @@
   },
   "tabla whatsapp_contact_followups insert": {
    "src/lib/contact/seguimientos-escritura.ts": 1
+  },
+  "tabla email_bajas upsert": {
+   "src/app/api/email/baja/route.ts": 1
   }
  }
 }
