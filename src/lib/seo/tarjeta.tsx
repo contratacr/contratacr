@@ -1,28 +1,23 @@
 import { ImageResponse } from "next/og";
-import { LOGO_PALABRA, LOGO_PALABRA_CLARO } from "../og-logos";
+import { LOGO_PALABRA_CLARO } from "../og-logos";
 import { escribirJpeg, leerPng } from "./jpeg";
 import { acomodar, anchoDeTexto } from "./texto-de-tarjeta";
 
 /**
- * LA IMAGEN AL COMPARTIR UN ENLACE: una sola composición para todo el sitio (30-dic-2026, el estilo de las redes).
+ * LA IMAGEN AL COMPARTIR UN ENLACE: una sola composición para todo el sitio (24-dic-2026).
  *
  * La misma imagen de 1200x630 se ve entera (WhatsApp grande, una publicación, LinkedIn, X) o recortada al cuadrado
  * central de 630x630 y reducida a 60-90 px (comentario de Facebook, Messenger, WhatsApp pequeño). Por eso:
- *  - Arriba, el logo; debajo, la etiqueta del tema y el titular centrado y grueso, con pocos datos.
- *  - La foto real va abajo a todo lo ancho, fundida con el fondo; la de una persona o un negocio, entera en un recuadro.
- *  - Todo lo que importa cabe en ese cuadrado; a los lados solo siguen la foto y el fondo. Nada se corta ni se abrevia.
- *  - Dos fondos: azul marino con letras blancas, o celeste muy claro con letras oscuras. El logo es siempre el oficial completo
- *    (AGENTS.md, "Logo stability"). El nombre nunca se escribe con otra letra.
+ *  - Arriba, la foto a todo lo ancho, que se funde en el azul marino; sin foto, el logo grande.
+ *  - Abajo, el título en blanco, lo más grande que quepa en el cuadrado central, y debajo sus datos en orden.
+ *  - Todo lo que importa cabe en ese cuadrado; a los lados solo siguen la foto y el fondo, así el recorte no corta nada.
+ *  - El logo completo va siempre: es el oficial de letras blancas, sobre el azul y sin contenedor (Isaac, 26-dic-2026; AGENTS.md,
+ *    "Logo stability"). El nombre nunca se escribe con otra letra.
  */
 export const TAMANO = { width: 1200, height: 630 };
 /** Ancho útil del cuadrado central: 630 menos 30 px de aire a cada lado. */
 const ANCHO_CENTRAL = 570;
-const CELESTE = "#009FD9", CELESTE_HONDO = "#0b7fb8";
-const TEMAS = {
-  marino: { fondo: "#162543", rgb: "22,37,67", letra: "#ffffff", suave: "#DCE8F4", precio: "#8FD8F5", tachado: "#9fb0c8", pastilla: "#2B4168", logo: LOGO_PALABRA_CLARO },
-  claro: { fondo: "#eef8fd", rgb: "238,248,253", letra: "#162543", suave: "#40526e", precio: CELESTE_HONDO, tachado: "#7a8aa3", pastilla: "#d6edf9", logo: LOGO_PALABRA },
-};
-const LOGO = { width: 343, height: 80 };
+const MARINO = "#162543", CELESTE = "#009FD9", CLARO = "#8FD8F5", SUAVE = "#DCE8F4";
 
 // Inter en negrita y seminegrita: sin fuente propia `next/og` dibuja todo con una sola fuente regular. Se trae una vez
 // por proceso desde Google Fonts (en TTF, el formato que acepta el dibujante).
@@ -60,8 +55,6 @@ export type Tarjeta = {
   proporcion?: number;
   /** Autor y origen, cuando la licencia de la foto lo pide. */
   credito?: string | null;
-  /** Sin decirlo: azul marino, salvo los retratos y las publicaciones con etiqueta y sin foto, que van en claro. */
-  tema?: keyof typeof TEMAS;
 };
 
 const TAMANO_DE_DATOS = 26, RELLENO_DE_DATO = 18, ENTRE_DATOS = 10;
@@ -76,79 +69,65 @@ export function losQueCaben(datos: Tarjeta["datos"]): string[] {
   return caben;
 }
 
-/** El titular entero: si no cabe grande, baja de tamaño y suma líneas antes que abreviar. */
-export function titular(texto: string, mayor: number) {
-  let t = acomodar(texto, { ancho: ANCHO_CENTRAL, mayor, menor: 42, lineas: 4 });
-  for (const [menor, lineas] of [[32, 5], [24, 6]]) { if (!t.lineas.at(-1)!.endsWith("…")) break; t = acomodar(texto, { ancho: ANCHO_CENTRAL, mayor, menor, lineas }); }
-  return t;
-}
-
-/** Un dato de apoyo en una o dos líneas enteras; lo que ni así cabe no se pone. "Servicio · Lugar" se parte en el punto. */
-function deApoyo(detalle: string) {
-  const enUna = acomodar(detalle, { ancho: ANCHO_CENTRAL, mayor: 34, menor: 28, lineas: 1 });
-  if (!enUna.lineas[0].endsWith("…")) return enUna;
-  const partes = detalle.split(" · ");
-  if (partes.length === 2) {
-    const dos = partes.map((p) => acomodar(p, { ancho: ANCHO_CENTRAL, mayor: 30, menor: 26, lineas: 1 }));
-    if (dos.every((d) => !d.lineas[0].endsWith("…"))) return { tamano: Math.min(...dos.map((d) => d.tamano)), lineas: dos.map((d) => d.lineas[0]) };
-  }
-  const envuelto = acomodar(detalle, { ancho: ANCHO_CENTRAL, mayor: 30, menor: 24, lineas: 2 });
-  return envuelto.lineas.at(-1)!.endsWith("…") ? null : envuelto;
-}
-
 /* eslint-disable @next/next/no-img-element */
-export async function dibujarTarjeta({ titulo, etiqueta, detalle, datos, precio, precioAntes, foto, tipoDeFoto = "escena", proporcion = 1, credito, tema }: Tarjeta) {
+export async function dibujarTarjeta({ titulo, etiqueta, detalle, datos, precio, precioAntes, foto, tipoDeFoto = "escena", proporcion = 1, credito }: Tarjeta) {
   const fonts = await fuentesDeLaTarjeta();
+  const enUna = detalle ? acomodar(detalle, { ancho: ANCHO_CENTRAL, mayor: 38, menor: 28, lineas: 1 }) : null;
+  // "Servicio · Lugar" que no cabe en una línea se parte en el punto, no en cualquier palabra.
+  const partes = detalle?.split(" · ") ?? [], enDos = partes.length === 2 ? partes.map((p) => acomodar(p, { ancho: ANCHO_CENTRAL, mayor: 32, menor: 26, lineas: 1 })) : null;
+  const apoyo = !enUna?.lineas[0].endsWith("…") ? enUna
+    : enDos ? { tamano: Math.min(...enDos.map((d) => d.tamano)), lineas: enDos.map((d) => d.lineas[0]) } : acomodar(detalle!, { ancho: ANCHO_CENTRAL, mayor: 32, menor: 26, lineas: 2 });
+  const altoApoyo = apoyo ? Math.ceil(apoyo.lineas.length * apoyo.tamano * 1.2) + 14 : 0;
+  const pastillas = losQueCaben(datos), altoPastillas = pastillas.length ? 46 + 20 : 0;
+  const interlinea = 1.08, AL_PIE = 112;
   const escena = !!foto && tipoDeFoto === "escena", retrato = !!foto && tipoDeFoto === "retrato";
-  const color = TEMAS[tema ?? (retrato || (!foto && etiqueta) ? "claro" : "marino")];
-  // Una etiqueta que no cabe entera pasa al dato de apoyo.
-  const cabeLaEtiqueta = !!etiqueta && anchoDeTexto(etiqueta, 24) + 48 <= ANCHO_CENTRAL;
-  const apoyo = [cabeLaEtiqueta ? null : etiqueta, detalle].filter(Boolean).join(" · ");
-  const renglonesDeApoyo = apoyo ? deApoyo(apoyo) : null;
-  const pastillas = losQueCaben(datos);
   // "₡450.000 - ₡600.000 por quincena" también cabe entero en el cuadrado central.
   let tamanoDelPrecio = 50;
   while (precio && tamanoDelPrecio > 28 && anchoDeTexto(precio, tamanoDelPrecio) + (precioAntes ? 16 + anchoDeTexto(precioAntes, 30) : 0) > ANCHO_CENTRAL - 20) tamanoDelPrecio -= 2;
-
-  const interlinea = 1.08, arriba = 22 + LOGO.height + (cabeLaEtiqueta ? 14 + 44 : 0) + 18;
-  const alto = (t: { tamano: number; lineas: string[] }) => Math.ceil(t.lineas.length * t.tamano * interlinea)
-    + (precio ? tamanoDelPrecio + 12 : 0)
-    + (renglonesDeApoyo ? Math.ceil(renglonesDeApoyo.lineas.length * renglonesDeApoyo.tamano * 1.2) + 12 : 0)
-    + (pastillas.length ? 46 + 14 : 0);
-  // El titular cede hasta dejarle a la foto un lugar en el que se reconozca.
-  const tope = TAMANO.height - arriba - (escena ? 190 : retrato ? 210 : 40);
-  let texto = titular(titulo, escena || retrato ? 76 : 96);
-  for (const mayor of [68, 60, 52, 46, 42, 36, 30]) { if (alto(texto) <= tope) break; texto = titular(titulo, mayor); }
+  // El título cede hasta dejarle a la foto, al retrato o al símbolo un lugar en el que se reconozcan.
+  const alto = (t: { tamano: number; lineas: string[] }) => AL_PIE + Math.ceil(t.lineas.length * t.tamano * interlinea) + (precio ? tamanoDelPrecio + 14 : 0) + altoApoyo + altoPastillas;
+  const tope = retrato ? 340 : escena ? 385 : 410;
+  let texto = acomodar(titulo, { ancho: ANCHO_CENTRAL, mayor: 92, menor: 42, lineas: 4 });
+  for (const mayor of [82, 72, 64, 56, 50, 46, 44]) { if (alto(texto) <= tope) break; texto = acomodar(titulo, { ancho: ANCHO_CENTRAL, mayor, menor: 42, lineas: 4 }); }
   // El precio acompaña al título, nunca lo supera.
   tamanoDelPrecio = Math.min(tamanoDelPrecio, texto.tamano);
-  const bloque = alto(texto), inicioDeFoto = arriba + bloque + 4, altoDeFoto = TAMANO.height - inicioDeFoto;
-  const lado = Math.max(130, Math.min(270, TAMANO.height - arriba - bloque - 20 - 24)), anchoDelRetrato = Math.round(Math.min(ANCHO_CENTRAL, lado * proporcion));
+  const bloque = alto(texto), libre = TAMANO.height - bloque;
+  // La foto ocupa lo que el texto deja a la vista, así lo importante de ella nunca queda detrás de las letras.
+  const altoDeFoto = libre + 80;
+  const lado = Math.min(320, libre - 54), anchoDelRetrato = Math.round(Math.min(ANCHO_CENTRAL, lado * proporcion));
+  // Sin foto y con poco texto, la marca grande es la imagen; si no, va al pie.
+  const marcaArriba = !foto && libre > 250;
+  const queEs = etiqueta ? <div style={{ display: "flex", alignItems: "center", height: 48, padding: "0 22px", borderRadius: 24, background: CELESTE, color: "#ffffff", fontSize: 28, fontWeight: 800 }}>{etiqueta}</div> : null;
+  const inicioDelTexto = libre - (etiqueta ? 66 : 0), porciento = (y: number) => `${Math.round((Math.max(0, Math.min(altoDeFoto, y)) / altoDeFoto) * 100)}%`;
   const imagen = new ImageResponse(
     (
-      <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", background: color.fondo, fontFamily: "Inter, Arial, sans-serif" }}>
-        {escena ? <img src={foto!} width={1200} height={altoDeFoto} alt="" style={{ position: "absolute", left: 0, top: inicioDeFoto, width: 1200, height: altoDeFoto, objectFit: "cover" }} /> : null}
-        {escena ? <div style={{ position: "absolute", left: 0, top: inicioDeFoto - 1, width: 1200, height: 110, display: "flex", backgroundImage: `linear-gradient(180deg, rgba(${color.rgb},1) 0%, rgba(${color.rgb},0.55) 45%, rgba(${color.rgb},0) 100%)` }} /> : null}
-        <div style={{ position: "absolute", left: 0, top: 0, width: 1200, height: 630, display: "flex", flexDirection: "column", alignItems: "center", paddingTop: 22, color: color.letra }}>
-          <img src={color.logo} width={LOGO.width} height={LOGO.height} alt="" style={{ width: LOGO.width, height: LOGO.height }} />
-          {cabeLaEtiqueta ? <div style={{ display: "flex", alignItems: "center", height: 44, marginTop: 14, padding: "0 24px", borderRadius: 22, background: CELESTE_HONDO, color: "#ffffff", fontSize: 24, fontWeight: 800 }}>{etiqueta}</div> : null}
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", width: 1200, marginTop: 18, ...(foto ? {} : { flexGrow: 1, paddingBottom: 40 }) }}>
-            {retrato ? <img src={foto!} width={anchoDelRetrato} height={lado} alt="" style={{ width: anchoDelRetrato, height: lado, marginBottom: 20, objectFit: "cover", borderRadius: proporcion === 1 ? 40 : 24, border: `6px solid ${CELESTE}`, background: "#ffffff" }} /> : null}
-            {texto.lineas.map((renglon, i) => <div key={i} style={{ display: "flex", fontSize: texto.tamano, fontWeight: 800, lineHeight: interlinea, letterSpacing: -texto.tamano * 0.025 }}>{renglon}</div>)}
-            {precio ? (
-              <div style={{ display: "flex", alignItems: "baseline", gap: 16, marginTop: 12 }}>
-                <div style={{ display: "flex", fontSize: tamanoDelPrecio, lineHeight: 1, fontWeight: 800, color: color.precio }}>{precio}</div>
-                {precioAntes ? <div style={{ display: "flex", fontSize: 30, lineHeight: 1, fontWeight: 600, color: color.tachado, textDecoration: "line-through" }}>{precioAntes}</div> : null}
-              </div>
-            ) : null}
-            {renglonesDeApoyo ? renglonesDeApoyo.lineas.map((renglon, i) => <div key={`d${i}`} style={{ display: "flex", marginTop: i ? 0 : 12, fontSize: renglonesDeApoyo.tamano, lineHeight: 1.2, fontWeight: 600, color: color.suave }}>{renglon}</div>) : null}
-            {pastillas.length ? (
-              <div style={{ display: "flex", gap: ENTRE_DATOS, marginTop: 14 }}>
-                {pastillas.map((dato) => <div key={dato} style={{ display: "flex", alignItems: "center", height: 46, padding: `0 ${RELLENO_DE_DATO}px`, borderRadius: 23, background: color.pastilla, color: color.letra, fontSize: TAMANO_DE_DATOS, fontWeight: 600 }}>{dato}</div>)}
-              </div>
-            ) : null}
-          </div>
+      <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", background: escena ? MARINO : `linear-gradient(180deg, #22416f 0%, ${MARINO} 78%)`, fontFamily: "Inter, Arial, sans-serif" }}>
+        {escena ? <img src={foto!} width={1200} height={altoDeFoto} alt="" style={{ position: "absolute", left: 0, top: 0, width: 1200, height: altoDeFoto, objectFit: "cover" }} /> : null}
+        {escena ? <div style={{ position: "absolute", left: 0, top: 0, width: 1200, height: altoDeFoto + 1, display: "flex", backgroundImage: `linear-gradient(180deg, rgba(22,37,67,0) 0%, rgba(22,37,67,0.12) ${porciento(inicioDelTexto - 40)}, rgba(22,37,67,0.86) ${porciento(libre + 10)}, rgba(22,37,67,1) 100%)` }} /> : null}
+        <div style={{ position: "absolute", left: 0, top: 0, width: 1200, height: 630, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: marcaArriba ? "center" : "flex-end", paddingBottom: marcaArriba ? 0 : AL_PIE, color: "#ffffff" }}>
+          {retrato ? (
+            <div style={{ position: "relative", display: "flex", width: anchoDelRetrato, height: lado, marginBottom: 24 }}>
+              <img src={foto!} width={anchoDelRetrato} height={lado} alt="" style={{ width: anchoDelRetrato, height: lado, objectFit: "cover", borderRadius: proporcion === 1 ? 44 : 28, border: "8px solid #ffffff", background: "#ffffff" }} />
+            </div>
+          ) : null}
+          {marcaArriba ? <img src={LOGO_PALABRA_CLARO} width={556} height={130} alt="" style={{ width: 556, height: 130, marginBottom: 34 }} /> : null}
+          {queEs && !retrato ? <div style={{ display: "flex", marginBottom: 16 }}>{queEs}</div> : null}
+          {texto.lineas.map((renglon, i) => <div key={i} style={{ display: "flex", fontSize: texto.tamano, fontWeight: 800, lineHeight: interlinea, letterSpacing: -texto.tamano * 0.025 }}>{renglon}</div>)}
+          {precio ? (
+            <div style={{ display: "flex", alignItems: "baseline", gap: 16, marginTop: 14 }}>
+              <div style={{ display: "flex", fontSize: tamanoDelPrecio, lineHeight: 1, fontWeight: 800, color: CLARO }}>{precio}</div>
+              {precioAntes ? <div style={{ display: "flex", fontSize: 30, lineHeight: 1, fontWeight: 600, color: "#9fb0c8", textDecoration: "line-through" }}>{precioAntes}</div> : null}
+            </div>
+          ) : null}
+          {apoyo ? apoyo.lineas.map((renglon, i) => <div key={`d${i}`} style={{ display: "flex", marginTop: i ? 0 : 14, fontSize: apoyo.tamano, lineHeight: 1.2, fontWeight: 600, color: SUAVE }}>{renglon}</div>) : null}
+          {pastillas.length ? (
+            <div style={{ display: "flex", gap: ENTRE_DATOS, marginTop: 20 }}>
+              {pastillas.map((dato) => <div key={dato} style={{ display: "flex", alignItems: "center", height: 46, padding: `0 ${RELLENO_DE_DATO}px`, borderRadius: 23, background: "#2B4168", color: "#ffffff", fontSize: TAMANO_DE_DATOS, fontWeight: 600 }}>{dato}</div>)}
+            </div>
+          ) : null}
         </div>
-        {credito ? <div style={{ position: "absolute", right: 0, top: 0, display: "flex", padding: "6px 14px", background: "rgba(22,37,67,0.82)", color: "#ffffff", fontSize: 18, fontWeight: 600 }}>{credito}</div> : null}
+        {marcaArriba ? null : <img src={LOGO_PALABRA_CLARO} width={308} height={72} alt="" style={{ position: "absolute", left: 446, bottom: 20, width: 308, height: 72 }} />}
+        {credito ? <div style={{ position: "absolute", right: 0, top: 0, display: "flex", padding: "6px 14px", background: "rgba(16,39,70,0.82)", color: "#ffffff", fontSize: 18, fontWeight: 600 }}>{credito}</div> : null}
       </div>
     ),
     { ...TAMANO, ...(fonts.length ? { fonts } : {}) },

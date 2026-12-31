@@ -21,16 +21,11 @@ const FOTO_DE_PANTALLA: Partial<Record<PantallaConImagen, string>> = {
   cotizar: "contabilidad", "guias-de-precios": "construccion", categorias: "carpinteria", inmuebles: "bienes_raices", eventos: "dj_sonido",
 };
 
-/** Las que van en claro, para que no todo lo compartido se vea igual. */
-const EN_CLARO: ReadonlySet<PantallaConImagen> = new Set(["empleos", "solicitudes", "publicar-solicitud", "asistente", "herramientas", "precios", "vehiculos", "ayuda", "como-funciona", "contratacr-pro"]);
-
 export async function tarjetaDePantalla(locale: string, pantalla: PantallaConImagen) {
   const t = await getTranslations({ locale, namespace: "tarjetaSocial.pantallas" });
   return dibujarTarjeta({
     titulo: t(`${pantalla}.titulo`), detalle: t(`${pantalla}.detalle`),
-    etiqueta: t.has(`${pantalla}.etiqueta`) ? t(`${pantalla}.etiqueta`) : null,
     foto: await fotoDeServicio(FOTO_DE_PANTALLA[pantalla]),
-    tema: EN_CLARO.has(pantalla) ? "claro" : "marino",
   });
 }
 

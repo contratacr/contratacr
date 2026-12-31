@@ -3783,54 +3783,44 @@
     "marcaDetalle": "Branches in Costa Rica",
     "pantallas": {
       "marca": {
-        "etiqueta": "Services",
         "titulo": "Professionals and businesses",
-        "detalle": "In Costa Rica"
+        "detalle": "Costa Rica"
       },
       "profesionales": {
-        "etiqueta": "Search",
-        "titulo": "Find who can help",
-        "detalle": "In Costa Rica"
+        "titulo": "Professionals",
+        "detalle": "Find services in Costa Rica"
       },
       "empleos": {
-        "etiqueta": "Jobs",
-        "titulo": "Openings in Costa Rica",
-        "detalle": "Apply online"
+        "titulo": "Jobs",
+        "detalle": "Openings in Costa Rica"
       },
       "promociones": {
-        "etiqueta": "Promotions",
-        "titulo": "Deals with a price",
-        "detalle": "From businesses in Costa Rica"
+        "titulo": "Promotions",
+        "detalle": "From professionals in Costa Rica"
       },
       "solicitudes": {
-        "etiqueta": "Requests",
-        "titulo": "Clients need a service",
-        "detalle": "Write to who needs it"
+        "titulo": "Requests",
+        "detalle": "Clients looking for a service"
       },
       "publicar-solicitud": {
-        "etiqueta": "Requests",
         "titulo": "Post what you need",
-        "detalle": "It is free"
+        "detalle": "Professionals contact you"
       },
       "cotizar": {
-        "etiqueta": "Tools",
-        "titulo": "Make your quote",
-        "detalle": "In minutes"
+        "titulo": "Quotes",
+        "detalle": "Make yours in minutes"
       },
       "guias-de-precios": {
-        "etiqueta": "Price guides",
-        "titulo": "What does it cost?",
-        "detalle": "In Costa Rica"
+        "titulo": "Price guides",
+        "detalle": "What it costs in Costa Rica"
       },
       "categorias": {
-        "etiqueta": "Search",
-        "titulo": "Every service",
-        "detalle": "And Costa Rican businesses"
+        "titulo": "Services",
+        "detalle": "Every service and business"
       },
       "asistente": {
-        "etiqueta": "Assistant",
-        "titulo": "Ask about a service",
-        "detalle": "Or a business"
+        "titulo": "Assistant",
+        "detalle": "Ask about a service or business"
       },
       "herramientas": {
         "titulo": "Tools",
