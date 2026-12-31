@@ -15,7 +15,7 @@ export const AJENAS = {
     .map(([slug, status, claim_status, vertical_id, verification_level], i) => ({ id: P(i + 1), slug, status, claim_status, vertical_id, verification_level, name: `Foto ${i + 1}`, attributes: {} })),
   dir_place_managers: [[1, 1, ANA, "active"], [2, 3, ANA, "active"], [3, 1, JEFE, "revoked"], [4, 2, ANA, "active"]].map(([n, p, user_id, status]) => ({ id: uid(8200 + n), place_id: P(p), user_id, role: "owner", status, granted_by: ANA, claim_id: YA, ...(status === "revoked" ? { revoked_at: T, revoke_reason: "staff" } : {}) })),
   dir_place_claims: [{ id: YA, place_id: P(2), claimant_id: ANA, method: "document_review", status: "approved", expires_at: T }],
-  dir_data_sources: ["owner", "community", "openverse", "osm"].map((id) => ({ id, name: id, license: "x", attribution: "x", public_attribution: false })),
+  dir_data_sources: ["owner", "community", "openverse", "osm", "contratacr"].map((id) => ({ id, name: id, license: "x", attribution: "x", public_attribution: false })),
   dir_reviews: [{ id: R, place_id: P(2), author_id: LUIS, author_name_snapshot: "Luis", rating: 5, comment: "Muy bueno, con foto.", moderation_status: "published", revision: 1, created_at: "2020-01-01T00:00:00+00:00", updated_at: "2020-01-01T00:00:00+00:00" }],
 };
 export const FUERA = ["dir_data_sources", "dir_place_claims"];
@@ -85,6 +85,19 @@ const LUGAR_Y_ENCARGADOS = [
   t("historia", (d) => paso(d)), t("historia de otra clase", (d) => paso(d, { action: "x" })), t("la historia no se cambia", (d) => d.from("dir_place_history").update({ revision: 9 }).eq("place_id", N(1))), t("la historia no se borra", (d) => d.from("dir_place_history").delete().eq("place_id", N(1))),
 ];
 
+// What a claim leaves in a place (dir_claim_place_set). N(1) is the one made above, without anybody.
+const reclama = (d, n, mas = {}) => d.rpc("dir_claim_place_set", { p_place: N(1), p_actor: ANA, p_action: A(4000 + n), p_claim_status: "claimed", p_level: "claimed", p_claim: C(70), ...mas });
+const como = (d) => d.from("dir_places").select("claim_status,verification_level,revision").eq("id", N(1));
+const RECLAMO_EN_EL_LUGAR = [
+  ...["anon", "ana", "luis", "eva"].map((who) => t("dejar un reclamo en el lugar no", (d) => reclama(d, 1), who)),
+  t("en un lugar que no hay, el reclamo", (d) => reclama(d, 1, { p_place: uid(999) })), t("sin decir el lugar", (d) => reclama(d, 1, { p_place: null })),
+  ...Object.entries({ "estado": { p_claim_status: "x" }, "sin estado": { p_claim_status: null }, "sin quién": { p_actor: null }, "sin acción": { p_action: null } }).map(([x, m]) => t(`reclamo en el lugar mal: ${x}`, (d) => reclama(d, 2, m))),
+  t("pendiente, sin nivel", (d) => reclama(d, 3, { p_claim_status: "claim_pending", p_level: null })), t("queda pendiente", como),
+  t("reclamado, sube", (d) => reclama(d, 4)), t("quedó reclamado", como), t("verificado, sube", (d) => reclama(d, 5, { p_level: "verified" })),
+  t("no baja", (d) => reclama(d, 6, { p_level: "imported", p_claim_status: "disputed" })), t("un nivel que no hay", (d) => reclama(d, 7, { p_level: "x", p_claim: null })), t("sigue verificado", como),
+  t("lo que quedó en la historia", (d) => d.from("dir_place_history").select("actor_id,action,revision,before,after").eq("place_id", N(1)).eq("action", "verify").order("revision")),
+];
+
 export const LLAMADAS = [
   // Who may call each thing.
   ...["anon", "ana", "luis", "eva"].flatMap((who) => [t("subir no", (d) => sube(d, 90), who), t("quitar no", (d) => quita(d, 90, 1), who), t("denunciar no", (d) => denuncia(d, 90, 1), who), t("moderar no", (d) => modera(d, 90, 1, "approve", "pending"), who), t("cola no", (d) => cola(d, "pending"), who), t("públicas no", (d) => publicas(d), who), t("objeto no", (d) => objeto(d, 1, true), who),
@@ -134,11 +147,12 @@ export const LLAMADAS = [
   t("la quita quien la subió", (d) => quita(d, 3, 3, LUIS)), t("otra vez el mismo pedido", (d) => quita(d, 3, 3, LUIS)), t("ya quitada", (d) => quita(d, 4, 3, LUIS)), t("la quita el equipo", (d) => quita(d, 5, 5, ANA, LUIS)), t("la quita la dueña", (d) => quita(d, 6, 20)), t("cola de todas al final", (d) => cola(d, "all", 200).then((r) => ({ ...r, data: r.data?.length }))),
   ...DOCUMENTOS,
   ...LUGAR_Y_ENCARGADOS,
+  ...RECLAMO_EN_EL_LUGAR,
 ];
 export const TABLAS = [["dir_place_media", "id"], ["dir_place_media_flags", "id"], ["dir_claim_uploads", "path"], ["dir_place_managers", "id"]];
 const I = "negocios/index.ts", TB = "negocios/tablas.ts";
 export const CAMBIOS = [["negocios/encargados.ts", "if(!mio)throw", "if(false)throw"], ["negocios/encargados.ts", "if(mio.role!=='owner')throw", "if(false)throw"], ["negocios/encargados.ts", "if(suyo.role==='owner')throw", "if(false)throw"], ["negocios/encargados.ts", "if(mio.role!=='owner'&&otra!==p_actor)", "if(false)"], ["negocios/encargados.ts", ">=TOPE)", ">=99)"],
-  [TB, "||v.status==='revoked')throw", ")throw"], [TB, "permisos:{service_role:{select:true,insert:true,delete:true}}", "permisos:{service_role:{select:true,insert:true,delete:true},authenticated:{select:true}}"], [TB, "!unoDe(['create','update','status','hours','verify','report'],f.action)?", "false?"],
+  ["negocios/encargados.ts", ">NIVELES.indexOf(String(p.verification_level))?", ">-2?"], ["negocios/encargados.ts", "revision:Number(p.revision)+1,updated_at:c.ahora});\n if(nivel", "revision:Number(p.revision),updated_at:c.ahora});\n if(nivel"], [TB, "||v.status==='revoked')throw", ")throw"], [TB, "permisos:{service_role:{select:true,insert:true,delete:true}}", "permisos:{service_role:{select:true,insert:true,delete:true},authenticated:{select:true}}"], [TB, "!unoDe(['create','update','status','hours','verify','report'],f.action)?", "false?"],
   ["filtros.ts", "throw new Falla('42501',`permission denied for table ${t.alla??t.nombre}`);", ""], ["motor.ts", "if(!f.pueden.includes(quien.rol))", "if(false)"], [I, "if(!p||!await publico(c.fuera,p))throw new Falla('P0002','Place not found');", ""], [I, "v.requires_license!==true||", "true||"],
   [I, "else propia=p.claim_status==='claimed'&&", "else propia="], [I, "if(propia)throw", "if(false)throw"], [I, "&author_id=eq.${humano}", ""], [I, ">=TOPES.resena", ">=99"], [I, ">=TOPES.dia", ">=999"], [I, ">=TOPES.lugar", ">=999"], [I, "if(!puede)", "if(false)"], [I, "||m.origin==='seed'||!['pending'", "||!['pending'"],
   [I, "if(actor!==null&&m.uploader_id===actor)", "if(false)"], [I, ">=TOPES.denuncias", ">=99"], [I, "if(m.uploader_id===actor||await maneja(c.fuera,m.place_id,actor))", "if(false)"], [I, "!==exp)throw", "===99)throw"], [I, "and m.origin<>'seed' and ${filtro}", "and ${filtro}"],

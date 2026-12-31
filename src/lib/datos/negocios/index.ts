@@ -4,7 +4,7 @@ import {autoriza,corta,DIA,entre,enTexto,esPedido,maneja,olvidaRecibos,recibo,te
 import {Falla} from '../errores';
 import {argumentos,type Area,type Fila,type Fuera,type Lectura} from '../tipos';
 import {valor} from '../valores';
-import {administrador,dejaSinEncargado,leeSinEncargado,type SinEncargado} from './encargados';
+import {administrador,dejaSinEncargado,leeSinEncargado,reclamoEnLugar,type SinEncargado} from './encargados';
 import {bitacora,denuncias,documentos,encargados,fotos,historial,horas,lugares,origen,recibos} from './tablas';
 
 // The photos of the businesses, the documents of the claims and who manages a place (docs/infra/puerta-de-datos.md). The place and who manages it are read from the tables of the area; the review a photo goes with and the claims are asked of Supabase until they are here.
@@ -173,6 +173,7 @@ export const negocios:Area={
  nombre:'negocios',tablas:[lugares,horas,historial,encargados,fotos,denuncias,documentos,origen,recibos,bitacora],
  funciones:{
   dir_claim_upload_record:escritura('p_actor:uuid p_input:json',documento),
+  dir_claim_place_set:escritura('p_place:uuid p_actor:uuid p_action:uuid p_claim_status:texto p_level:texto p_claim:uuid',reclamoEnLugar),
   dir_place_photo_add:escritura('p_actor:uuid p_member:uuid p_input:json',sube),
   dir_place_photo_remove:escritura('p_actor:uuid p_member:uuid p_input:json',quita),
   dir_place_photo_flag_create:escritura('p_actor:uuid p_input:json',denuncia),

@@ -122,3 +122,12 @@ test("there and back with the real 987, 997, 998 and 999, and an account that is
     await pg.exec(`update dir_place_media set sort=2 where id='${suya}'`);
   } finally { await n.stop(); await cierra(); }
 });
+
+test("what a claim leaves in a place: where its verification came from is written only when it goes up", { timeout: 100_000 }, async () => {
+  const d = cliente(m, SITIO), lugar = uid(8001), claim = uid(9990);
+  const pon = (n, nivel) => d.rpc("dir_claim_place_set", { p_place: lugar, p_actor: ANA, p_action: uid(9990 + n), p_claim_status: "claimed", p_level: nivel, p_claim: claim });
+  const origenes = () => m.filas("select source_id,source_ref,action_id from datos_dir_field_provenance_negocios where place_id=?1 and field='verification' order by id", lugar);
+  bien(await pon(1, "claimed")); bien(await pon(2, "claimed")); bien(await pon(3, "imported"));
+  assert.deepEqual(await origenes(), [{ source_id: "contratacr", source_ref: `claim:${claim}`, action_id: uid(9991) }]);
+  bien(await pon(4, "verified")); assert.equal((await origenes()).length, 2);
+});

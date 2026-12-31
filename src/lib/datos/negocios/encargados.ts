@@ -56,3 +56,17 @@ export async function dejaSinEncargado(c:Cambio,{p,h,nivel}:SinEncargado,persona
  const n=await c.cambia(lugares,p,{claim_status:'unclaimed',verification_level:nivel,revision:Number(p.revision)+1,updated_at:c.ahora});
  await c.inserta(historial,{place_id:p.id,action_id:accion,actor_id:persona,action:'verify',revision:n.revision,before:antes,after:{...retrato(n,h),claimStatus:n.claim_status}});
 }
+
+const NIVELES=['unverified','imported','claimed','verified','license_verified'];
+/** dir_claim_place_set (272): what a claim leaves in the place. The verification only goes up. The claim functions will call it in their own step; alone, only the site may, as in Postgres. */
+export async function reclamoEnLugar(c:Cambio,{p_place,p_actor,p_action,p_claim_status,p_level,p_claim}:Fila):Promise<unknown>{
+ const p=await c.una(lugares,{id:p_place});
+ if(!p)throw new Falla('P0002','Place not found');
+ const h=await c.filas(horas,{place_id:p.id}),antes={...retrato(p,h),claimStatus:p.claim_status};
+ // A level that is not one of the list compares with nothing: it stays as it was.
+ const nivel=p_level!==null&&NIVELES.indexOf(String(p_level))>NIVELES.indexOf(String(p.verification_level))?p_level:p.verification_level;
+ const n=await c.cambia(lugares,p,{claim_status:p_claim_status,verification_level:nivel,revision:Number(p.revision)+1,updated_at:c.ahora});
+ if(nivel!==p.verification_level)await c.inserta(origen,{place_id:p.id,field:'verification',source_id:'contratacr',source_ref:p_claim===null?null:`claim:${String(p_claim)}`,action_id:p_action});
+ await c.inserta(historial,{place_id:p.id,action_id:p_action,actor_id:p_actor,action:'verify',revision:n.revision,before:antes,after:{...retrato(n,h),claimStatus:n.claim_status,claimId:p_claim}});
+ return n.revision;
+}

@@ -99,8 +99,8 @@ export class Cambio{
  private escribe(t:Tabla){if(t.copia||t.fuera)throw new Error(`datos: ${t.nombre} is a copy: it is only read`);}
  private async revisa(t:Tabla,vieja:Fila|null,f:Fila):Promise<void>{
   for(const [k,g] of Object.entries(t.generadas??{}))f[k]=g(f);
-  for(const [k,c] of Object.entries(t.columnas))if(!c.nula&&f[k]==null)throw new Falla('23502',`null value in column "${k}" of relation "${t.nombre}" violates not-null constraint`);
-  const bad=t.revisa?.(f);if(bad)throw new Falla('23514',`new row for relation "${t.nombre}" violates check constraint "${bad}"`);
+  for(const [k,c] of Object.entries(t.columnas))if(!c.nula&&f[k]==null)throw new Falla('23502',`null value in column "${k}" of relation "${t.alla??t.nombre}" violates not-null constraint`);
+  const bad=t.revisa?.(f);if(bad)throw new Falla('23514',`new row for relation "${t.alla??t.nombre}" violates check constraint "${bad}"`);
   for(const r of t.relaciones??[]){
    if(!r.uno||!r.llave||f[r.aqui]==null||(vieja&&vieja[r.aqui]===f[r.aqui]))continue;
    const parent=this.busca(r.tabla);if(!parent||parent.fuera)continue;

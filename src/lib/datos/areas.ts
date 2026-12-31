@@ -16,7 +16,7 @@ export const AREAS:Record<string,{tablas:readonly string[];funciones:Readonly<Re
   dir_place_reviews_public:'lee',dir_place_reviews_sorted:'lee',dir_review_mine:'lee',dir_review_admin_list:'lee',dir_review_reply_targets:'lee',dir_admin_review_queue:'lee'}},
  vitrina:{tablas:['dir_place_offers','dir_place_about','dir_events','dir_event_history'],funciones:{dir_owner_offer_write:'escribe',dir_owner_place_about_write:'escribe',dir_event_mutate:'escribe',dir_admin_event_moderate:'escribe',
   dir_owner_offers_read:'lee',dir_owner_place_about_read:'lee',dir_events_owner_list:'lee',dir_place_about_public:'lee',dir_place_offers_public:'lee',dir_place_events_public:'lee',dir_events_public:'lee',dir_admin_event_queue:'lee'}},
- negocios:{tablas:['dir_places','dir_place_hours','dir_place_history','dir_place_managers','dir_place_media','dir_place_media_flags','dir_claim_uploads'],funciones:{dir_place_manager_mutate:'escribe',dir_claim_upload_record:'escribe',dir_place_photo_add:'escribe',dir_place_photo_remove:'escribe',dir_place_photo_flag_create:'escribe',dir_admin_photo_moderate:'escribe',
+ negocios:{tablas:['dir_places','dir_place_hours','dir_place_history','dir_place_managers','dir_place_media','dir_place_media_flags','dir_claim_uploads'],funciones:{dir_place_manager_mutate:'escribe',dir_claim_place_set:'escribe',dir_claim_upload_record:'escribe',dir_place_photo_add:'escribe',dir_place_photo_remove:'escribe',dir_place_photo_flag_create:'escribe',dir_admin_photo_moderate:'escribe',
   dir_place_photos_public:'lee',dir_place_photo_object:'lee',dir_admin_photo_queue:'lee'}},
 };
 /** What follows `/rest/v1/`: its area and whether it writes. Null: Supabase. */
