@@ -5,6 +5,16 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Recorrido corto con cuenta (30-dic)
+
+- `npm run recorrido:local`: ingresar, publicar una solicitud y contactar por WhatsApp, solo contra la base de esta computadora (ya encendida; el guion no la arranca). Necesita las tres llaves locales en el entorno o en el `.env.test` que escribe `scripts/pro/prepare-supabase-local.mjs`.
+- Con `E2E_TEST_PASSWORD` usa las cuentas sembradas e2e; sin esa clave crea dos cuentas desechables y las borra al final.
+- Corrida del 30-dic: pasó con las cuentas desechables (en esta copia no había clave de las sembradas).
+
+## Asistente: empleos y promociones de un enlace (30-dic)
+
+- [ ] Con sesión, pedirle al asistente sobre un empleo o una promoción publicada (con su enlace): muestra sus datos en vez de no encontrarla.
+
 ## Crédito de Overture Maps (30-dic)
 
 - [ ] La ficha de un negocio cargado desde Overture dice, al final de "Información", "Ficha creada con datos abiertos de Overture Maps Foundation, overturemaps.org" (en inglés en /en). Una ficha de OpenStreetMap o Google no lo dice.

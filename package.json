@@ -39,6 +39,7 @@
     "mobile:android:debug": "node scripts/mobile-android-build.mjs debug",
     "mobile:android:release": "node scripts/mobile-android-build.mjs release",
     "test:e2e": "playwright test",
+    "recorrido:local": "playwright test -c playwright.recorrido.config.ts",
     "test:e2e:focal": "playwright test",
     "test:e2e:verify-results": "node scripts/ci/verify-playwright-results.mjs",
     "test:e2e:mobile": "playwright test --config=playwright.mobile.config.ts",
