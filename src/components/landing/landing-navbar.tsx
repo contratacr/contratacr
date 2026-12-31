@@ -3158,6 +3158,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         <SubIcon name="support" />
                         <span className="min-w-0 flex-1 break-words">{t("helpContact")}</span>
                       </SupportLink>
+                      {/* Instagram lives in the help list, not at the foot of the menu (2026-12-30). */}
+                      <SocialLinks compact showLabel={false} testId="mobile-menu-social-links" only="Instagram" className="ccr-menu-sub-fila" />
                       {/* Lo legal vive aquí, como en Uber o Airbnb (Ayuda/Legal),
                           no suelto al pie del cajón (9-oct-2026). En la web
                           también está en el pie de la portada. */}
@@ -3224,7 +3226,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   </button>
                 )}
                 </div>
-                <SocialLinks compact showLabel={false} testId="mobile-menu-social-links" only="Instagram" className={cn("order-2 flex items-center bg-white", user ? "justify-center gap-0" : "justify-end gap-1")} />
               </div>
             </div>
           </div>

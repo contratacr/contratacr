@@ -7410,3 +7410,6 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - Al abrir el menú, el logo no se mueve y la X queda donde estaba el ☰ (en la app, donde no hay ☰, la X va a la derecha).
 - Mensajes y la campana arriba: en el teléfono en el inicio de Mi negocio (como en el resto de la web), en la computadora junto al título de cada sección.
 - Probado solo con la pantalla suelta y datos de mentira (tests/e2e/mi-negocio-inicio-unit.spec.ts). Falta: probar en la aplicación real, app iPhone/Android incluida, y correr las pruebas pro-* actualizadas.
+
+## Pie del menú (30 dic, final)
+- Abajo solo English (izquierda) y Salir (derecha). Instagram está dentro de «Ayuda y soporte».

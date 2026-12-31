@@ -38,30 +38,20 @@ for (const native of [false, true]) {
     await body.evaluate(el=>{el.scrollTop=el.scrollHeight});
     expect((await header.boundingBox())!.y).toBe(top);
     const socials=menu.getByTestId('mobile-menu-social-links');
+    // Owner 2026-12-30: no network at the foot; Instagram is inside «Ayuda y soporte», already open here.
     await expect(socials).toHaveAccessibleName('Síganos');
     const footer=menu.locator('[data-mobile-menu-footer]');
     // Owner 2026-12-26: «Inicio» is an option, and the foot (networks included) stays in sight without scrolling.
     await expect(menu.locator('[data-menu-home]')).toHaveText('Inicio');
     await body.evaluate(el=>{el.scrollTop=0});
     const foot=(await footer.boundingBox())!;expect(foot.y+foot.height).toBeLessThanOrEqual(page.viewportSize()!.height);
-    const language=footer.getByRole('button',{name:'English',exact:true});
-    const languageBox=(await language.boundingBox())!,socialBox=(await socials.boundingBox())!;
-    expect(Math.abs(languageBox.y+languageBox.height/2-socialBox.y-socialBox.height/2)).toBeLessThan(1);
-    expect(languageBox.x+languageBox.width).toBeLessThanOrEqual(socialBox.x);
-    expect(await footer.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(false);
-    const originalViewport=page.viewportSize()!;
-    await page.setViewportSize({width:320,height:originalViewport.height});
-    await expect.poll(()=>footer.evaluate(el=>{
-      const language=el.querySelector('button')!.getBoundingClientRect();
-      const social=el.querySelector('nav')!.getBoundingClientRect();
-      return el.scrollWidth<=el.clientWidth && language.right<=social.left && Math.abs(language.top+language.height/2-social.top-social.height/2)<1;
-    })).toBe(true);
-    await page.setViewportSize(originalViewport);
-    for(const [name,href] of [['Facebook','https://www.facebook.com/share/18tY9mAhub/?mibextid=wwXIfr'],['Instagram','https://www.instagram.com/contratacr/'],['TikTok','https://www.tiktok.com/@contratacr']]){
-      const link=socials.getByRole('link',{name,exact:true});
-      await expect(link).toBeVisible();await expect(link).toHaveAttribute('href',href);await expect(link).toHaveAttribute('target','_blank');await expect(link).toHaveAttribute('rel','noopener noreferrer');
-      const box=(await link.boundingBox())!;expect(box.width).toBeGreaterThanOrEqual(44);expect(Math.round(box.height)).toBeGreaterThanOrEqual(44);
-    }
+    await expect(footer.getByRole('button',{name:'English',exact:true})).toBeVisible();
+    await expect(footer.getByRole('link')).toHaveCount(0);
+    const link=socials.getByRole('link',{name:'Instagram',exact:true});
+    await expect(socials.getByRole('link')).toHaveCount(1);
+    await link.scrollIntoViewIfNeeded();
+    await expect(link).toHaveAttribute('href','https://www.instagram.com/contratacr/');await expect(link).toHaveAttribute('target','_blank');await expect(link).toHaveAttribute('rel','noopener noreferrer');
+    expect(Math.round((await link.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
     await page.keyboard.press('Tab');
     expect(await menu.evaluate(el=>el.contains(document.activeElement))).toBe(true);
     await menu.getByRole('button',{name:'Cerrar menú'}).click();
@@ -82,7 +72,7 @@ for (const native of [false, true]) {
 }
 
 for (const native of [false, true]) {
-  test(`signed-in menu keeps account actions above centered social links (${native ? 'native' : 'web'})`, async ({page,context,baseURL}) => {
+  test(`signed-in menu keeps language and sign-out share the foot (${native ? 'native' : 'web'})`, async ({page,context,baseURL}) => {
     test.skip((page.viewportSize()?.width ?? 1280) >= 1024, 'Mobile menu');
     test.skip(!canRunSeededRegression(), 'Isolated TEST account required');
     if (native) {
@@ -101,23 +91,17 @@ for (const native of [false, true]) {
       await body.evaluate(el=>{el.scrollTop=el.scrollHeight});
       const footer=menu.locator('[data-mobile-menu-footer]');
       const actions=footer.locator('[data-mobile-menu-account-actions]');
-      const social=footer.getByTestId('mobile-menu-social-links');
       await expect(actions.getByRole('button',{name:'English',exact:true})).toBeVisible();
       // 2026-12-11 («Menú en una sola pantalla», «Salir sin rojo»): the sign-out button is «Salir», as in Mi panel.
       await expect(actions.getByRole('button',{name:'Salir',exact:true})).toBeVisible();
-      await expect(social).toHaveAccessibleName('Síganos');
-      await expect(social.getByText('Síganos',{exact:true})).toHaveCount(0);
-      // 2026-12-11 («Menú en una sola pantalla»): English, the social links and «Salir» share ONE line at the bottom, in that
-      // order (the account-actions wrapper is `display: contents`). Replaces «social links centred below the actions».
+      await expect(footer.getByRole('link')).toHaveCount(0);
+      // Owner 2026-12-30: the foot is one line, English on the left and «Salir» on the right.
       const geometry=await footer.evaluate(el=>{
         const [language,signOut]=[...el.querySelectorAll('[data-mobile-menu-account-actions] button')].map(b=>b.getBoundingClientRect());
-        const social=el.querySelector('nav')!.getBoundingClientRect();
-        const links=[...el.querySelectorAll('nav a')].map(a=>a.getBoundingClientRect());
         const middle=(r:DOMRect)=>r.top+r.height/2;
         return {background:getComputedStyle(el).backgroundColor,border:getComputedStyle(el).borderTopWidth,overflow:el.scrollWidth>el.clientWidth,
-          sameLine:Math.max(Math.abs(middle(language)-middle(social)),Math.abs(middle(signOut)-middle(social))),
-          order:language.right<=social.left && social.right<=signOut.left,
-          bottom:links[links.length-1].bottom,viewport:innerHeight,
+          sameLine:Math.abs(middle(language)-middle(signOut)),order:language.right<=signOut.left,
+          bottom:signOut.bottom,viewport:innerHeight,
           targets:[...el.querySelectorAll('a,button')].map(a=>({width:a.getBoundingClientRect().width,height:a.getBoundingClientRect().height}))};
       });
       expect(geometry.background).toBe('rgb(255, 255, 255)');expect(geometry.border).toBe('0px');
