@@ -7891,3 +7891,9 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 - Guías de precios: listas planas, recuadro solo en el precio principal; «Precios estimados… Actualizado el…» va al final de la página.
 
 - Menú del teléfono: «Buscar» pasó a llamarse «Servicios» (abre /servicios), con su icono.
+
+## Buscador del teléfono: cambiar de campo sin brinco (31-dic)
+
+- [ ] iPhone (Safari y app): en el buscador (cabecera, portada, /servicios, resultados, Solicitudes, Empleos, Promociones) tocar Servicio, luego Ubicación y de vuelta: cada campo se ve completo con su borde, nada se desplaza y la lista queda sobre el teclado.
+- Causa: `ViewportEnvironment` medía esos campos contra la barra de arriba, los daba por tapados y los centraba (scrollIntoView) en cada cambio. Las dos pantallas de búsqueda quedan fuera, como el chat.
+- Prueba: `tests/e2e/mobile-search-focus.spec.ts` («changing field ... never moves»). El brinco en sí no se ve en el navegador de pruebas; falta verlo en un iPhone real.

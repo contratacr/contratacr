@@ -44,6 +44,39 @@ for(const native of [false,true])for(const route of routes) {
   expect(await page.evaluate(()=>window.__searchFocusTrace.some(e=>e.to!=='INPUT'))).toBe(false);
  });
 }
+// Owner 2026-12-31: changing field in the search screen cut the field off and made the screen jump. Its fields are pinned at
+// the top: with the keyboard up nothing may scroll them «into view», and each stays whole where it was.
+for (const native of [false, true]) for (const route of [routes[0], routes[1]]) {
+  test(`${native ? 'app' : 'mobile web'} ${route.path}: changing field with the keyboard up never moves the search screen`, async ({ page, context, baseURL }) => {
+    test.skip((page.viewportSize()?.width ?? 1280) > 768, 'Phone keyboard');
+    if (native) await context.addCookies([{ name: 'ccr_platform', value: 'native', url: baseURL! }]);
+    await page.addInitScript(() => localStorage.setItem('ccr:native-first-run-onboarding:v12', '1'));
+    const panel = await openSearch(page, route.path);
+    await page.evaluate(() => {
+      const w = window as unknown as { __movidas: string[] };
+      w.__movidas = [];
+      const original = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function (arg?: boolean | ScrollIntoViewOptions) {
+        if (this instanceof HTMLInputElement) w.__movidas.push(this.getAttribute('aria-label') ?? this.placeholder);
+        original.call(this, arg);
+      };
+      Object.defineProperty(window.visualViewport!, 'height', { configurable: true, get: () => 390 });
+      Object.defineProperty(window.visualViewport!, 'offsetTop', { configurable: true, get: () => 0 });
+      window.visualViewport!.dispatchEvent(new Event('resize'));
+    });
+    const fields = panel.locator('input');
+    const boxes = async () => [await fields.nth(0).boundingBox(), await fields.nth(1).boundingBox()];
+    const before = await boxes();
+    for (const index of [1, 0, 1, 0]) {
+      await fields.nth(index).tap();
+      await expect(fields.nth(index)).toBeFocused();
+      // The checks of the focused field run at 0, 90, 260 and 450 ms.
+      await page.waitForTimeout(600);
+      expect(await boxes()).toEqual(before);
+    }
+    expect(await page.evaluate(() => (window as unknown as { __movidas: string[] }).__movidas)).toEqual([]);
+  });
+}
 test('professional search stays over old results while navigation is pending, including same-search submission',async({page})=>{
  test.skip((page.viewportSize()?.width??1280)>=1024,'Mobile search sheet');
  const panel=await openSearch(page,'/profesionales');
