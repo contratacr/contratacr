@@ -53,7 +53,7 @@ const manana = new Date(Date.now() + 2 * 86_400_000).toISOString();
 const hoyCR = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Costa_Rica" }).format(new Date());
 const cita = { id: "c1", client: "Lucía Méndez", service: "Pintar la sala", stage: "scheduled", start: manana, end: manana, clientId: "k1", cancelled: false };
 
-type Datos = { hoy?: unknown[]; citas?: unknown[]; solicitudes?: unknown[]; cotizaciones?: unknown[]; seguimientos?: unknown[]; cobros?: unknown[]; ordenes?: unknown[]; pasos?: boolean; sugerencias?: unknown[] };
+type Datos = { hoy?: unknown[]; citas?: unknown[]; solicitudes?: unknown[]; cotizaciones?: unknown[]; seguimientos?: unknown[]; cobros?: object; ordenes?: unknown[]; pasos?: boolean; sugerencias?: unknown[] };
 async function abrir(page: Page, datos: Datos = {}) {
   await page.route("https://negocio.local/**", (route) => {
     const url = new URL(route.request().url());
