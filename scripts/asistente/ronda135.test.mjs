@@ -32,6 +32,8 @@ test('an account that was changed after it was told stays with the tool',async()
  assert.ok(cambioLaCuenta(['pintura 60 mil y mano de obra 90 mil','la mano de obra es 100 mil'],'cuánto es'));
  assert.ok(cambioLaCuenta(['silla 40 mil'],'ahora otro cliente, portón 200 mil'));
  assert.ok(!cambioLaCuenta(['somos 5 y sale 75000'],'cada quien cuanto'));
+ for(const t of ['son 6, no 4','sin el transporte','no, son 6 puertas','el transporte ya no','me equivoqué, son 6','el transporte sale en 30 mil','ahora para Luis: portón 200 mil','en realidad son 6 puertas'])assert.ok(cambioLaCuenta(['4 puertas a 45 mil y 20 mil de transporte'],t),t);
+ assert.ok(!cambioLaCuenta(['son 45 mil'],'cuánto es sin IVA'));
  assert.ok(!cambioLaCuenta([],'mejor cuánto es el vuelto de 20 mil'));
 });
 test('dollars and colones with no rate: the rate is asked, nothing is added',async()=>{
@@ -58,4 +60,13 @@ test('a date that nobody gave is not put on a paper, nor a place that nobody sai
  assert.equal(sinFechaInventada('Fecha: 30 de diciembre de 2026.',['un recibo con fecha de hoy'],'es',hoy),'Fecha: 30 de diciembre de 2026.');
  const x=await conModelo('Son ₡{{3*18000}}.\n[[buscar: cortinas | Orotina]]',['necesito 3 cortinas, la señora cobra 18 mil cada una, cuanto sale todo']);
  assert.match(x.dice,/₡54\.000/);assert.doesNotMatch(x.dice,/Orotina/i);
+});
+test('the price of each curtain is not the place called Cortina',async()=>{
+ const M='necesito cortinas para una ventana de 2.40 x 1.50, la señora cobra 18 rojos por cortina y son 3 ventanas iguales. cuanto sale todo';
+ const x=await conModelo('Tres cortinas a ₡18.000 cada una: 3 × ₡18.000 = ₡{{3*18000}}.\n[[buscar: cortinas | ]]',[M]);
+ assert.match(x.dice,/₡54\.000/);assert.doesNotMatch(x.dice,/Orotina/);
+});
+test('a receipt told whole, with a model that did not take the message, is still written',async()=>{
+ const x=await conModelo(i=>/You are the assistant|Usted es el asistente/.test(i.messages[0].content)?'':JSON.stringify({tipo:'otro',texto:'I received 30,000 colones in cash from Mr. Tom Bradley for fixing a leaking sink. [your name]'}),['Can you write me a receipt? I fixed a leaking sink for Mr. Tom Bradley, 30,000 colones, paid in cash.'],'en');
+ assert.doesNotMatch(x.dice,/write me in one message how much/);assert.match(x.dice,/Tom Bradley/);
 });

@@ -30,7 +30,7 @@ export function mitadMasMateriales(texto:string,antes:readonly string[],l:L):str
 }
 
 /** An account that was changed after it was told: a figure taken back, another one in its place, or another client. */
-const CAMBIA=/^(?:(?:no|ah|ay|y|and|ok),? )*(?:mejor\b|perdon\b|sorry\b|actually\b|quit[ea]\w*|cambi\w*|corri\w*|remove\b|change\b|(?:(?:la|el|las|los|the) )?[a-z][a-z ]{2,28} (?:es|son|is) [₡$]?\d)|\b(?:otr[oa] client[ea]|(?:another|new) (?:client|customer))\b/;
+const CAMBIA=/^(?:(?:no|ah|ay|y|and|ok|entonces),? )*(?:en realidad|mejor\b|perdon|sorry|actually|quit|cambi|corri|remove|change|sin (?:el|la) (?!iva)|son \d|(?:(?:la|el|las|los|the) )?[a-z][a-z ]{2,28} (?:es|son|is|sale en|queda en) [₡$]?\d)|\b(?:ya no|me equivoque|instead|without the|otr[oa] client[ea]|(?:another|new) (?:client|customer)|ahora (?:para|a)|now for)\b|, no \d/;
 export const cambioLaCuenta=(antes:readonly string[],texto:string):boolean=>[...antes.slice(-6),texto].some((x,i,xs)=>i>0&&CAMBIA.test(plegado(x))&&xs.slice(0,i).some(y=>/\d/.test(y)));
 
 /** Nothing is noted nor saved in a chat: a sentence that says so goes out. */
@@ -39,7 +39,7 @@ export const sinAnotado=(t:string):string=>t.replace(ANOTADO,'').replace(/\n{3,}
 
 /** Today's date on a paper of theirs, when they gave no date nor asked for it, is made up: it goes back to a blank. */
 export function sinFechaInventada(t:string,dichos:readonly string[],l:L,ahora=new Date()):string{
- const suyo=plegado(dichos.join(' . '));if(!/\b(?:recib\w*|receipt|carta|letter|cobro|mensaje|message|constancia)\b/.test(suyo)||/\b(?:hoy|today|fecha\w*|dates?|dated|treinta|thirtieth)\b/.test(suyo))return t;
+ const suyo=plegado(dichos.join(' . '));if(!/\b(?:recib\w*|receipt|carta|letter|cobro|mensaje|message|constancia)\b/.test(suyo)||/* Or they gave a date of their own, with its month. */ /\b(?:hoy|today|fecha\w*|dates?|dated|enero|febrero|marzo|abril|mayo|junio|julio|agosto|se(?:p|)tiembre|octubre|noviembre|diciembre|january|february|march|april|june|july|august|september|october|november|december)\b/.test(suyo))return t;
  const hoy=new Intl.DateTimeFormat(l==='es'?'es-CR':'en-US',{timeZone:'America/Costa_Rica',day:'numeric',month:'long',year:'numeric'}).format(ahora);
  /* Their own day of the month, not the 30 of «30,000». */return new RegExp(`(?<![\\d.,])${new Intl.DateTimeFormat('en-US',{timeZone:'America/Costa_Rica',day:'numeric'}).format(ahora)}(?![.,]?\\d)`).test(suyo)?t:t.replaceAll(hoy,l==='es'?'[fecha]':'[date]');
 }

@@ -3183,22 +3183,26 @@ No se pueden reponer los lectores: la ruta de `3f16af94` medía 1 821 411 bytes,
 
 ### Qué cambió
 - Con el orden encendido, las cuentas y los cobros van al modelo primero. La respuesta de la 130 y la lectura de la 131 quedan para cuando no contesta o no logra una cuenta que cuadre (hasta tres llamadas en ese caso).
-- Siguen en la herramienta las cuentas cambiadas después de dichas ("mejor 6 puertas", "quite el transporte", "la mano de obra es 100 mil", "ahora otro cliente"): el modelo sumaba el dato viejo.
+- Siguen en la herramienta las cuentas cambiadas después de dichas ("mejor 6 puertas", "son 6, no 4", "sin el transporte", "la mano de obra es 100 mil", "ahora para Luis"): el modelo sumaba el dato viejo.
+- **Se quitó una protección:** el último filtro de montos ajenos (`conMontosSuyos`, ronda 130) ya no mira lo que contesta el modelo primero; queda la revisión de `modelo-primero.ts` (cada cifra la dijo la persona o sale de una operación que hace el código).
 - Con el orden apagado no cambia nada, salvo que la lectura de la 131 ya no suma dos monedas.
+- El recibo contado entero lo vuelve a escribir el redactor de cartas, como en `3f16af94`.
+- "18 rojos por cortina" ya no se lee como el lugar Cortina (salía una lista en Orotina).
 - `sin-inventar.ts`: dólares con colones sin tipo de cambio piden el tipo (solo con orden encendido); "la mitad de adelanto más materiales" se calcula por código (₡175.000 y no ₡167.500); sale la frase "su número queda anotado"; una fecha de hoy que nadie dio queda en blanco; un lugar que nadie dijo ya no filtra la lista.
 
 ### Pruebas que cambiaron
 - `ronda_93` y `ronda_95`: la 130 había cambiado tres resultados exactos ($350, 57,14, ₡350.000) por "cualquier respuesta de herramienta". Vuelven los de antes.
 - `ronda131`, con orden encendido: exigía una sola llamada, la de la lectura. Ahora va primero el modelo y la lectura después (2 o 3). Una frase sin ningún monto del modelo se acepta como respuesta; sus datos en JSON o una cifra inventada siguen sin mostrarse.
-- `ronda135.test.mjs`: nuevas. Total: 1 950 pasan.
+- `ronda135.test.mjs`: nuevas. Total: 1 952 pasan.
 
 ### Repetición de las 40 conversaciones
-Con las respuestas reales guardadas de la medición y un modelo falso en 127.0.0.1 para lo que no estaba (2 pedidos, ambos de x05). Todo lo que `3f16af94` resolvía bien sigue igual. Cambian: x21, x30 y x32 (los errores), x27 (misma cuenta por la lectura de la 131), x13 y x35 (se negaba y sigue sin dar total) y x05 (sin respuesta guardada: falta medirlo).
+Con las respuestas reales guardadas de la medición y un modelo falso en 127.0.0.1 para lo que no estaba (3 pedidos). Las cuentas que `3f16af94` resolvía bien salen igual. Cambian: x18, x21, x30 y x32 (los errores), x27 (misma cuenta por la lectura de la 131), x05 (mismo recibo, con la fecha en blanco; el segundo mensaje sin respuesta guardada contesta que no alcanzó a poner lo último), x13 y x35 (se negaba y sigue sin dar total).
 
 ### Tamaño
-La ruta sola (esbuild, `--packages=external`, gzip -9): 1 698 776 bytes; `a2d7a559` medido igual, 1 696 929. Tope 1 700 000: quedan 1 224.
+La ruta sola (esbuild, `--packages=external`, gzip -9): 1 698 877 bytes; `a2d7a559` medido igual, 1 696 929. Tope 1 700 000: quedan 1 123.
 
 ### Abierto
 - Falta una nota ciega con el modelo real.
+- Los cambios de una cuenta se reconocen por una lista de maneras de decirlo: otra manera puede pasar y el modelo sumar el dato viejo. Y es pegajoso: con un cambio en los últimos seis mensajes, las cuentas que siguen van a la herramienta.
 - Los errores de cifras que el modelo pueda cometer y que cuadran (una operación mal escogida con sus números) no los detecta el código, igual que en `3f16af94`.
 - x13 (horas de 1 a 6 y media) no se resolvía antes ni ahora.
