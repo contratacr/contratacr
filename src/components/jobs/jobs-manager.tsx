@@ -202,16 +202,16 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
           }}
           totalElementos={jobs.length}
         />
-        <div className="flex flex-col gap-3.5">
+        <div className="flex flex-col">
           {visibles.map((job) => {
             const isOpen = openId === job.id;
             return (
-              <article key={job.id} className="relative overflow-visible rounded-2xl border border-[#e5e7eb] bg-white shadow-sm">
-                <button type="button" onClick={() => setOpenId(isOpen ? null : job.id)} aria-expanded={isOpen} className="flex min-h-24 w-full items-center gap-3 px-4 py-3 text-left sm:gap-4 sm:px-5">
+              <article key={job.id} className="relative overflow-visible border-b border-[#eceef1] max-sm:last:border-b-0">
+                <button type="button" onClick={() => setOpenId(isOpen ? null : job.id)} aria-expanded={isOpen} className="flex min-h-24 w-full items-center gap-3 py-3 text-left sm:gap-4">
                   {/* Empleos era la única de las tres listas del panel sin caja al
                       inicio: la fila arrancaba en el título y no se alineaba con
                       Mis proyectos ni con Mis promociones. */}
-                  <div className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full ccr-caja-icono !shadow-none sm:h-14 sm:w-14">
+                  <div className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full ccr-caja-icono !bg-none !bg-transparent !shadow-none sm:h-14 sm:w-14">
                     <BriefcaseBusiness className="h-5 w-5" />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -240,7 +240,7 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
                   </div>
                 </button>
                 {isOpen && (
-                  <div className="px-4 pb-5 pt-3 sm:px-5">
+                  <div className="pb-5 pt-3">
                     {job.description && <p className="ccr-justificado mb-4 whitespace-pre-line break-words text-sm leading-6 text-[#52627a] [overflow-wrap:anywhere]">{job.description}</p>}
                     {job.status === "closed" && !!(job as { review_note?: string | null }).review_note && <p data-job-review-note className="mb-4 break-words rounded-xl bg-[#fff7ed] px-3.5 py-3 text-sm text-[#7c2d12]"><strong>{tCliente("notPublishedReason")}:</strong> {(job as { review_note?: string | null }).review_note}</p>}
                     {PRO_UI_ENABLED && <PromotionHistory key={job.id} contentType="job" contentId={job.id}/>}
