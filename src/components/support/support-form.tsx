@@ -247,7 +247,8 @@ export function SupportForm({ onSuccess, onCancel, negocio = false, conSugerenci
   // del navegador y con su tipografía— y el mensaje del app no se veía nunca.
   return (
     <form ref={formRef} noValidate onSubmit={handleSubmit} onInput={() => setConCambios(true)} className="flex flex-col max-sm:pb-2">
-      <div className="mx-4 flex flex-col gap-5 rounded-2xl sm:mx-0 border border-[#e5e7eb] bg-white p-5 shadow-sm">
+      {/* Phones (2026-12-31): a form is never boxed; from sm up the card stays. */}
+      <div className="mx-1 flex flex-col gap-5 py-2 sm:mx-0 sm:rounded-2xl sm:border sm:border-[#e5e7eb] sm:bg-white sm:p-5 sm:shadow-sm">
       {conSugerencia && (
         <div role="group" aria-label={t("modeLabel")} className="grid grid-cols-2 gap-2">
           {([false, true] as const).map((valor) => (
