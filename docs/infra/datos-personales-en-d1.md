@@ -202,6 +202,7 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `datos_dir_place_media_flags` | — | `input_hash` `message` (cifrado) | `reason` `status` `visitor_hash` |
 | `datos_dir_claim_uploads` | — | — | `path` `mime` `sha256` |
 | `datos_dir_place_claims` | — | `decision_reason` | `method` |
+| `datos_dir_place_claim_events` | — | — | `event` `from_status` `to_status` |
 | `datos_dir_places` | `name` `address_line` `phone` `website` `email` `attributes` (lo que el negocio publica; `name_normalized` y `search_haystack` salen de eso) | — | `slug` `locality` `admin_area_1` `admin_area_2` `admin_area_3` `country_code` `location_precision` |
 | `datos_dir_place_hours` | — | — | `opens` `closes` |
 | `datos_dir_place_history` | `before` `after` (la ficha como estaba: lo mismo que la ficha) | — | `action` |
