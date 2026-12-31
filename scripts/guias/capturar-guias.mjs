@@ -2,7 +2,7 @@
 //
 //   PLAYWRIGHT_BASE_URL=https://test.contratacr.com E2E_TEST_PASSWORD=... node scripts/guias/capturar-guias.mjs [guía ...] [--en | --es]
 //
-// Se toman de TEST, en tamaño de teléfono, con la cuenta sembrada. No guarda ni envía nada: cada recorrido se detiene antes
+// Se toman de TEST o de un servidor propio contra la base local, en tamaño de teléfono, con la cuenta sembrada. No guarda ni envía nada: cada recorrido se detiene antes
 // del último botón y toda escritura del app se corta. Los nombres, textos y fotos de la pantalla se cambian por datos
 // inventados antes de la foto (`DATOS`), así que nunca sale una persona real. Al cambiar una pantalla del app: correrlo con
 // el nombre de la guía, mirar las imágenes y subir VERSION_DE_IMAGENES en src/lib/guias.ts.
@@ -21,8 +21,9 @@ const idiomas = args.includes("--en") ? ["en"] : args.includes("--es") ? ["es"] 
 const PANEL = "/dashboard/profesional?tab=";
 const SOLICITUD = "/solicitudes/pintar-la-sala-y-el-comedor-152f9b51";
 
-/** [lo que hay en test, español, inglés]. Un negocio de pintura y su clienta, los dos inventados. */
+/** [lo que hay en test o en la base local, español, inglés]. Un negocio de pintura y su clienta, los dos inventados. */
 const DATOS = [
+  [/[\s\S]*necesita una página rápida[\s\S]*/g, "Sala y comedor juntos, unos 40 m² de pared.", "Living and dining room together, about 40 m² of wall."],
   [/Redes Bahía: proyecto in_progress/g, "Pintar la sala y el comedor", "Paint the living and dining room"],
   [/Pintar la sala y el comedor/g, "Pintar la sala y el comedor", "Paint the living and dining room"],
   [/Sala y comedor juntos, unos 40 m² de pared\.[\s\S]*/g, "Sala y comedor juntos, unos 40 m² de pared.", "Living and dining room together, about 40 m² of wall."],
@@ -34,11 +35,19 @@ const DATOS = [
   [/^(Desarrollo web y|Web development and)[\s\S]*/g, "Pintura · Heredia", "Painting · Heredia"],
   [/^(Sin indicar|Not specified|Not provided)$/g, "Heredia", "Heredia"],
   [/^(Sin detalles|No details)$/g, "Sala y comedor, unos 40 m²", "Living and dining room, about 40 m²"],
+  [/Nueva página de servicios/g, "Pintar la sala y el comedor", "Paint the living and dining room"],
   [/Página de servicios/g, "Pintura", "Painting"],
+  [/^1 (propuesta|proposal)$/g, "2 propuestas", "2 proposals"],
+  [/^(Ver propuesta|View proposal)$/g, "Ver propuestas", "View proposals"],
+  [/^(Diseño de apps|App design)$/g, "Pintura", "Painting"],
+  [/Atenas, Alajuela/g, "Heredia", "Heredia"],
+  [/^(Soporte técnico|Tech support|Technical support)$/g, "Murales", "Murals"],
+  [/^(Aire acondicionado|Air conditioning)$/g, "Impermeabilización", "Waterproofing"],
+  [/Servicio sintético local[\s\S]*/g, "Interiores y exteriores. Incluye preparar las paredes.", "Interiors and exteriors. Wall preparation included."],
   [/^(Le falta 1 paso|1 step left)$/g, "Le faltan 3 pasos", "3 steps left"],
   [/Sitio web corporativo|Corporate website/g, "Pintura de una casa", "House painting"],
   [/^Mateo H\.$/g, "Camila R.", "Camila R."],
-  [/^(Desarrollo de apps móviles|Mobile app development|Desarrollo web|Web development|Redes e internet|Networks? (and|&) internet)$/gi, "Pintura", "Painting"],
+  [/^(Desarrollo de apps móviles|Mobile app development|Desarrollo web|Web development|Redes e internet|Network(s|ing)? (and|&) internet)$/gi, "Pintura", "Painting"],
   [/^(Cámaras de seguridad|Security cameras)$/gi, "Murales", "Murals"],
   [/Diseño, Venta de Equipo[\s\S]*/g, "Interiores y exteriores. Incluye preparar las paredes.", "Interiors and exteriors. Wall preparation included."],
   [/Diseño, Instalación, Config[\s\S]*/g, "Murales para casas y locales.", "Murals for homes and shops."],
@@ -87,7 +96,11 @@ const GUIAS = {
     { ir: async (h) => { await h.publicar(); await h.hastaElFinal(); }, marca: (h) => [h.d.getByRole("button").last()] },
   ],
   chooseProposal: [
-    { ir: async (h) => { await h.go(`${PANEL}sent_projects`); await h.boton(/in_progress/).click(); await h.espera(900); }, marca: (h) => [h.boton(/^(Ver solicitud|View request)$/)], baja: -75 },
+    { ir: async (h) => {
+      await h.go(`${PANEL}sent_projects`); await h.boton(/Nueva página|Pintar la sala/).click(); await h.espera(900);
+      // Solo se ve la solicitud que se está comparando.
+      await h.p.evaluate(() => { const fichas = [...document.querySelectorAll("main article, main li, main div")].filter((e) => /border/.test(e.className) && /Redes Bahía|Nueva página/.test(e.textContent) && e.getBoundingClientRect().width > 300 && /oportunidad|in_progress|Nueva página/.test(e.textContent)); for (const f of fichas) if (!/Nueva página/.test(f.textContent)) f.style.display = "none"; });
+    }, marca: (h) => [h.boton(/^(Ver propuestas?|View proposals?)$/)], baja: -95 },
     { ir: (h) => h.propuestas(), marca: (h) => [h.p.locator("[data-propuesta-precio]").first(), h.p.locator("[data-propuesta-precio] + p").first()], margen: 6 },
     { ir: (h) => h.propuestas(), marca: (h) => [h.p.locator("[data-elegir-propuesta]").first()] },
     { ir: (h) => h.propuestas("accepted"), marca: (h) => [h.p.locator("[data-propuesta-elegida] button").first()] },
@@ -103,7 +116,7 @@ const GUIAS = {
     { ir: async (h) => { await h.go(`${PANEL}home`); await h.boton(/^(Compartir|Share)$/).click(); await h.espera(900); }, marca: (h) => [h.d.getByRole("button", { name: /WhatsApp/ }).or(h.d.getByRole("link", { name: /WhatsApp/ })).first()] },
   ],
   services: [
-    { ir: (h) => h.go(`${PANEL}services`), marca: (h) => [h.boton(/^(Agregar categoría|Add category)$/)], y: 0 },
+    { ir: (h) => h.go(`${PANEL}services`), marca: (h) => [h.boton(/^(Agregar servicio|Add service)$/)], y: 0 },
     { ir: (h) => h.editarCategoria(), marca: (h) => [h.p.locator("textarea").filter({ visible: true }).first()] },
     { ir: async (h) => { await h.editarCategoria(); await h.p.locator('input[inputmode="numeric"]').filter({ visible: true }).first().scrollIntoViewIfNeeded(); await h.p.mouse.move(200, 400); await h.p.mouse.wheel(0, 260); await h.espera(500); }, marca: (h) => [h.p.locator('input[inputmode="numeric"]').filter({ visible: true }).first()], margen: 8, baja: 60 },
     { ir: async (h) => { await h.editarCategoria(); await h.p.mouse.move(200, 400); await h.p.mouse.wheel(0, 3000); await h.espera(700); }, marca: (h) => [h.boton(/^(Guardar cambios|Save changes)$/)] },
@@ -155,7 +168,7 @@ const GUIAS = {
     { app: true, ir: async (h) => { await h.go("/notificaciones", 6000); if (!(await h.boton(/^(Abrir Ajustes|Open Settings)$/).isVisible().catch(() => false))) await h.p.getByTestId("avisos-apagados").getByRole("button").click(); await h.espera(1500); }, marca: (h) => [h.boton(/^(Abrir Ajustes|Open Settings)$/)] },
   ],
   accountData: [
-    { ir: (h) => h.go(`${PANEL}home`), marca: (h) => [h.boton(/^(Mi perfil|My profile)$/)] },
+    { ir: (h) => h.go(`${PANEL}home`), marca: (h) => [h.boton(/^(Perfil|Mi perfil|Profile|My profile)$/)] },
     { ir: (h) => h.go(`${PANEL}profile`), marca: (h) => [h.boton(/^(Cuenta y seguridad|Account (and|&) security)/)] },
     { ir: (h) => h.go(`${PANEL}cuenta`), marca: (h) => [h.boton(/^(Cambiar correo|Change email)$/)], y: 0 },
   ],
