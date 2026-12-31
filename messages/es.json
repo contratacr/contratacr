@@ -1473,7 +1473,7 @@
           "body": "Aquí le escriben los clientes y los profesionales.",
           "words": "mensaje mensajes chat responder contestar conversacion escribir foto audio nota voz",
           "steps": [
-            "En \"Mensajes\", toque la conversación.",
+            "Toque el ícono de Mensajes (en la web está arriba, junto a la campana; en la app, abajo) y abra la conversación.",
             "Escriba su respuesta y toque la flecha para enviarla.",
             "Para enviar fotos o archivos, toque el clip. Para una nota de voz, toque el micrófono."
           ],
@@ -1494,11 +1494,11 @@
         "accountData": {
           "title": "Cambiar su correo o contraseña",
           "short": "También su foto, nombre o teléfono",
-          "body": "Su foto, su nombre y su teléfono se cambian ahí mismo, en \"Mi perfil\": abra \"Datos básicos\" o \"Contacto\".",
+          "body": "Su foto, su nombre y su teléfono se cambian en \"Perfil\" (\"Mi perfil\" si solo contrata): abra \"Datos básicos\" o \"Contacto\".",
           "words": "cambiar datos telefono whatsapp numero correo contraseña clave nombre foto cuenta eliminar borrar cerrar",
           "steps": [
-            "En \"Mi panel\", toque \"Mi perfil\".",
-            "Baje hasta el final y toque \"Cuenta y seguridad\".",
+            "En \"Mi panel\", toque \"Perfil\" (\"Mi perfil\" si solo contrata).",
+            "Baje hasta \"Cuenta y seguridad\", al final, y tóquela.",
             "Toque \"Cambiar correo\" o, más abajo, \"Cambiar contraseña\". Siga los pasos."
           ],
           "cta": "Ir a mi perfil"

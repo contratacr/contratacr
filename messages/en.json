@@ -1599,7 +1599,7 @@
           "body": "This is where clients and professionals write to you.",
           "words": "message messages chat reply answer conversation write photo audio voice note",
           "steps": [
-            "In \"Messages\", tap the conversation.",
+            "Tap the Messages icon (on the web it is at the top, next to the bell; in the app, at the bottom) and open the conversation.",
             "Type your reply and tap the arrow to send it.",
             "To send photos or files, tap the clip. For a voice note, tap the microphone."
           ],
@@ -1620,11 +1620,11 @@
         "accountData": {
           "title": "Change your email or password",
           "short": "Also your photo, name or phone",
-          "body": "Your photo, name and phone are changed right there, in \"My profile\": open your basic info or \"Contact\".",
+          "body": "Your photo, name and phone are changed in \"Profile\" (\"My profile\" if you only hire): open your basic info or \"Contact\".",
           "words": "change details data phone whatsapp number email password name photo account delete remove close",
           "steps": [
-            "In \"My panel\", tap \"My profile\".",
-            "Scroll to the end and tap \"Account and security\".",
+            "In \"My panel\", tap \"Profile\" (\"My profile\" if you only hire).",
+            "Scroll down to \"Account and security\", at the end, and tap it.",
             "Tap \"Change email\" or, further down, \"Change password\". Follow the steps."
           ],
           "cta": "Go to my profile"

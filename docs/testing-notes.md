@@ -7398,3 +7398,8 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ## La flecha vuelve a la guía (30 dic)
 
 - Mi panel > Guías: abrir una guía, tocar su botón (o un dato que falta) y luego la flecha o atrás: vuelve a la misma guía; al cerrarla queda en Mi panel. Probar en teléfono y computadora. Falta probarlo en la aplicación real (solo se probó el historial en un navegador).
+
+## Guías al día (30 dic)
+
+- Textos corregidos (es/en): "Responder un mensaje" (ícono de Mensajes) y "Cambiar su correo o contraseña" (fila "Perfil").
+- PENDIENTE: volver a tomar las imágenes viejas con scripts/guias/capturar-guias.mjs y subir VERSION_DE_IMAGENES: moreClients-1 y 2, askReviews-1 y 2, accountData-1 y 2, alerts-1 (muestran el Mi panel anterior).
