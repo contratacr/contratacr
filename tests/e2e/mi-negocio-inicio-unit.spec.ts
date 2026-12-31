@@ -10,7 +10,7 @@ import { expect, test, type Page } from "playwright/test";
 const MENSAJES = JSON.parse(readFileSync("messages/es.json", "utf8"));
 const STUBS: Record<string, string> = {
   "next/navigation": "const p=new URLSearchParams();export const usePathname=()=>'/dashboard/pro';export const useRouter=()=>({push(){},replace(){},prefetch(){}});export const useSearchParams=()=>p;export const useParams=()=>({});",
-  "next/dynamic": "import {createElement,useEffect,useState} from 'react';export default function dynamic(cargar,o){return function Aparte(p){const [C,poner]=useState(null);useEffect(()=>{if(!o.loading)cargar().then((c)=>poner(()=>c));},[]);return o.loading?window.__cuerpo():C?createElement(C,p):null;};}",
+  "next/dynamic": "import {createElement,useEffect,useState} from 'react';export default function dynamic(cargar,o){return function Aparte(p){const [C,poner]=useState(null);useEffect(()=>{if(!o.loading)cargar().then((c)=>poner(()=>c));},[]);if (o.loading) return window.__cuerpo(); return C ? createElement(C, p) : null;};}",
   "next-intl": "export const useLocale=()=>'es';export const useTranslations=(ns)=>{const t=(k)=>k.split('.').reduce((o,p)=>o&&o[p],ns.split('.').reduce((o,p)=>o&&o[p],window.__mensajes))||k;return t;};",
   "@/i18n/navigation": "import {createElement} from 'react';export const Link=({prefetch,...p})=>createElement('a',p);export const useRouter=()=>({push(){},replace(){},prefetch(){}});export const usePathname=()=>'/';",
   "@/hooks/use-auth": "const user={id:'u'};export const useAuth=()=>({user});",
