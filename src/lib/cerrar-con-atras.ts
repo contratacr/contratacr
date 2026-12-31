@@ -22,7 +22,7 @@ import { onPopstateFirst } from "@/lib/popstate-first";
  */
 export const MARCA_CAPA = "ccrCapa";
 /** Marks that belong to one entry of someone else: never copied to ours. */
-const MARCAS_AJENAS = ["ccrUnsavedGuard", "ccrPasoInterno", "ccrPantallaDelPanel", "ccrDesdePasos", "__ccrNativeBackRoot"];
+const MARCAS_AJENAS = ["ccrUnsavedGuard", "ccrPasoInterno", "ccrPantallaDelPanel", "ccrDesdePasos", "ccrGuia", "ccrDesdeGuia", "__ccrNativeBackRoot"];
 
 type Capa = {
   /** Depth of the entry of its first step. */

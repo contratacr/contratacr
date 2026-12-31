@@ -7394,3 +7394,7 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 ## Términos: promoción con lo publicado (30 dic)
 - Términos (secciones 1, 10 y cambios) y Privacidad (finalidades), es y en: autorización para usar en publicidad lo que se publica, con forma de retirarla; no cubre caras de terceros. Sin avisos ni aceptación nueva.
+
+## La flecha vuelve a la guía (30 dic)
+
+- Mi panel > Guías: abrir una guía, tocar su botón (o un dato que falta) y luego la flecha o atrás: vuelve a la misma guía; al cerrarla queda en Mi panel. Probar en teléfono y computadora. Falta probarlo en la aplicación real (solo se probó el historial en un navegador).

@@ -12,6 +12,7 @@ import {panelProTitle} from "@/lib/pro/pro-menu";
 import {useProSimpleModeState} from "@/lib/pro/simple-mode-client";
 import { anotarLlegadaAlPanel, cerrarPaginaDeFormulario, irArriba, regresoPorHistorial, rutaDeLaEntradaAnterior, volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
 import { hayCapaAbierta } from "@/lib/cerrar-con-atras";
+import { anotarDestinoDeGuia, anotarSalidaDeGuia, tomarGuiaPendiente, vieneDeUnaGuia } from "@/lib/volver-a-guia";
 import { proSpaceHref } from "@/components/pro/open-in-pro-space";
 import { leerCapacidadGuardada } from "@/lib/account-capability";
 import { conTransicion } from "@/lib/motion/transiciones";
@@ -358,8 +359,35 @@ export default function DashboardPage() {
   const [guiasAbiertasManualmente, setGuiasAbiertas] = useState(false);
   const guiasPorDireccion = searchParams.get("tab") === "guides";
   const guiasAbiertas = guiasAbiertasManualmente || guiasPorDireccion;
+  const [guiaInicial, setGuiaInicial] = useState<string | null>(null);
+  // Atrás desde donde llevó una guía: la ventana vuelve a abrirse en ella (al montar el panel o sin haber salido de él).
+  useEffect(() => {
+    const reabrir = () => {
+      const guia = tomarGuiaPendiente();
+      if (guia === null) return;
+      setGuiaInicial(guia || null);
+      setGuiasAbiertas(true);
+    };
+    reabrir();
+    window.addEventListener("popstate", reabrir);
+    return () => window.removeEventListener("popstate", reabrir);
+  }, []);
+  // Sale de una guía hacia otra pantalla: cierra sin volver a ninguna parte y la deja anotada detrás.
+  function salirDeGuias(guia: string) {
+    setGuiasAbiertas(false);
+    setGuiaInicial(null);
+    if (guiasPorDireccion) replaceProPath(`${window.location.pathname}?tab=home`);
+    anotarSalidaDeGuia(guia);
+  }
+  /** Abre el destino de una guía dentro del panel y marca su entrada, para que la flecha dé un paso atrás. */
+  function abrirDesdeGuia(abrir: () => void) {
+    const antes = window.location.href;
+    abrir();
+    if (window.location.href !== antes) anotarDestinoDeGuia();
+  }
   function cerrarGuias() {
     setGuiasAbiertas(false);
+    setGuiaInicial(null);
     // Opened by a link from another screen: closing it returns there.
     if (guiasPorDireccion && volverAlOrigenDelPanel()) return;
     if (guiasPorDireccion) {
@@ -1774,13 +1802,17 @@ export default function DashboardPage() {
       title={panelTabLabel("guides")}
       subtitle={t("subtitles.guides")}
       backLabel={pc("back")}
+      inicial={guiaInicial}
       onClose={cerrarGuias}
+      onSalir={salirDeGuias}
       onGo={(destino) => requestUnsavedAction(() => {
         if (destino.href) { router.push(withBar(destino.href)); return; }
-        if (destino.mode) setMode(destino.mode);
-        setTab(destino.tab ?? "home");
+        abrirDesdeGuia(() => {
+          if (destino.mode) setMode(destino.mode);
+          setTab(destino.tab ?? "home");
+        });
       })}
-      onCompletar={(tab, field) => requestUnsavedAction(() => openCompletionTarget(tab, field, { track: false }))}
+      onCompletar={(tab, field) => requestUnsavedAction(() => abrirDesdeGuia(() => openCompletionTarget(tab, field, { track: false })))}
       onCrearPerfil={() => requestUnsavedAction(() => router.push(withBar("/registro/profesional")))}
     />
   ) : null;
@@ -1892,6 +1924,8 @@ export default function DashboardPage() {
       window.dispatchEvent(new Event("ccr:support-close-thread"));
       return;
     }
+    // Opened from a guide: one step back, to that guide.
+    if (!((activeTab === "cv" || activeTab === "carta") && cvEditorAbierto) && !hayCapaAbierta() && vieneDeUnaGuia()) { window.history.back(); return; }
     if (!((activeTab === "cv" || activeTab === "carta") && cvEditorAbierto) && volverAlOrigenDelPanel()) return;
     // The cover picker opened from «Mi perfil» goes back to it.
     if (activeTab === "photos" && window.history.state?.ccrPantallaDelPanel) { window.history.back(); return; }

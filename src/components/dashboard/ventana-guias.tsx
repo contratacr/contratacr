@@ -34,12 +34,16 @@ const ICONOS: Record<string, React.ReactNode> = {
  * cada uno y un botón fijo que la abre. La flecha (y atrás en el teléfono) vuelve a la lista y después cierra.
  * `pro` es el perfil que el panel ya tiene cargado: de ahí sale lo que ya está hecho, sin otra consulta.
  */
-export function VentanaGuias({ pro, title, subtitle, backLabel, onClose, onGo, onCompletar, onCrearPerfil }: {
+export function VentanaGuias({ pro, title, subtitle, backLabel, inicial = null, onClose, onSalir, onGo, onCompletar, onCrearPerfil }: {
   pro: Record<string, unknown> | null;
   title: string;
   subtitle: string;
   backLabel: string;
+  /** La guía que se abre de entrada (al volver de donde llevó). */
+  inicial?: string | null;
   onClose: () => void;
+  /** Cierra sin navegar y anota la guía: después se abre el destino. */
+  onSalir: (guia: string) => void;
   onGo: (destino: DestinoDeGuia) => void;
   /** Abre el dato exacto que falta en el perfil. */
   onCompletar: (tab: string, field: string) => void;
@@ -49,10 +53,10 @@ export function VentanaGuias({ pro, title, subtitle, backLabel, onClose, onGo, o
   const tPerfil = useTranslations("proPanel.completion");
   const idioma = useLocale() === "en" ? "en" : "es";
   const [busqueda, setBusqueda] = useState("");
-  const [abierta, setAbierta] = useState<string | null>(null);
+  const [abierta, setAbierta] = useState<string | null>(inicial);
   const contenido = useRef<HTMLDivElement>(null);
   const alturaDeLaLista = useRef(0);
-  const ultima = useRef<string | null>(null);
+  const ultima = useRef<string | null>(inicial);
   const ofrece = Boolean(pro);
   const guia = GUIAS.find((g) => g.id === abierta) ?? null;
 
@@ -78,8 +82,8 @@ export function VentanaGuias({ pro, title, subtitle, backLabel, onClose, onGo, o
     if (cuerpo) cuerpo.scrollTop = abierta ? 0 : alturaDeLaLista.current;
   }, [abierta]);
 
-  // Sale con la ventana ya fuera del historial: atrás desde la pantalla nueva vuelve al panel.
-  const salirA = (luego: () => void) => soltar(cerrarYAbrir(onClose, luego));
+  // Sale con la ventana ya fuera del historial: atrás desde la pantalla nueva vuelve al panel, con esta guía abierta.
+  const salirA = (luego: () => void) => soltar(cerrarYAbrir(() => onSalir(abierta ?? ""), luego));
   const ir = (destino: DestinoDeGuia) => salirA(() => onGo(destino));
   const palabras = palabrasDeBusqueda(busqueda);
   const textoDe = (g: Guia) => [t(`items.${g.id}.title`), t(`items.${g.id}.short`), t(`items.${g.id}.words`), ...Array.from({ length: g.stepCount }, (_, i) => t(`items.${g.id}.steps.${i}`))].join(" ");
