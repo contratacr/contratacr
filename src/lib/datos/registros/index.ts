@@ -1,5 +1,5 @@
 import {NoSabe} from '../errores';
-import {columnas,type Area,type Fila,type Tabla} from '../tipos';
+import {columnas,type Area,type Tabla} from '../tipos';
 
 // What fails in the browser and in the server (client_errors, 196) and what somebody did from the site (user_action_audit, 100). The site only adds rows. What a person wrote or that says who they are
 // is kept encrypted. Of the second table only the part of the site is here (with `request_method`): the triggers of Postgres and the deletion of an account go on writing theirs there, so it is never
@@ -23,13 +23,21 @@ export const acciones:Tabla={permisos,
 };
 export const registros:Area={
  nombre:'registros',tablas:[errores,acciones],funciones:{},
- // Which of theirs Supabase has already left without the number of what it was about (account_deletion_refs, 993, runs before): it stays that way when the row is sent again.
- antesDeOlvidar:async(x,persona)=>(await x.lee(`user_action_audit?select=id&entity_id=is.null&request_method=not.is.null&or=(actor_user_id.eq.${persona},entity_owner_user_id.eq.${persona})&limit=1000`)).map(f=>String(f.id)),
- // As finalize_account_deletion with what it keeps, and as the foreign key of the errors: before the account goes, so that nothing sent later names it.
+ // What finalize_account_deletion (166) will take from the rows of the site, asked to Supabase (990): it also finds them by what they say inside, which here is encrypted.
+ antesDeOlvidar:(x,persona)=>x.llama('datos_registros_de',{p_user:persona}),
+ // The same, before the account goes, so that nothing sent later brings it back; and the foreign key of the errors. Only `request_method` stays where 166 takes it too: without it the line would not be of the part
+ // of the site, and it says nothing of anybody.
  olvida:async(c,persona,antes)=>{
   for(const f of await c.filas(errores,{user_id:persona}))await c.cambia(errores,f,{user_id:null});
-  const sinNumero=new Set(antes as string[]);
-  for(const f of await c.filas(acciones,{sql:'t.actor_user_id=?1 or t.entity_owner_user_id=?1',valores:[persona]}))
-   await c.cambia(acciones,f,{actor_user_id:null,entity_owner_user_id:null,before_data:null,after_data:null,metadata:{...f.metadata as Fila,account_deleted:true},...sinNumero.has(String(f.id))?{entity_id:null}:{}});
+  type Dice={id:string;actor:boolean;owner:boolean;entity:boolean;path:boolean;referer:boolean};
+  const dichas=new Map((antes as Dice[]).map(d=>[d.id,d]));
+  // By its own columns too: what has not reached Supabase yet.
+  for(const f of await c.filas(acciones,{sql:'t.actor_user_id=?1 or t.entity_owner_user_id=?1 or t.entity_id=?1 or t.id in(select value from json_each(?2))',valores:[persona,JSON.stringify([...dichas.keys()])]})){
+   const d=dichas.get(String(f.id)),actor=f.actor_user_id===persona||!!d?.actor,owner=f.entity_owner_user_id===persona||!!d?.owner;
+   await c.cambia(acciones,f,{before_data:null,after_data:null,metadata:{account_deleted:true},
+    ...actor?{actor_user_id:null,actor_role:null,request_path:null,request_host:null,request_ip:null,user_agent:null,referer:null}:{},
+    ...owner?{entity_owner_user_id:null}:{},
+    ...f.entity_id===persona||d?.entity?{entity_id:null}:{},...d?.path?{request_path:null}:{},...d?.referer?{referer:null}:{}});
+  }
  },
 };

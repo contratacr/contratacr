@@ -9,11 +9,14 @@ import { migracion, supabase, va } from "./_supabase.mjs";
 
 const bien = (r) => { assert.equal(r.error, null, JSON.stringify(r.error)); return r.data; };
 const YO = uid(70_001), OTRA = uid(70_002), DICE = ["Mensaje-secreto", "/es/reservas/codigo-secreto", "Pila-secreta", "Navegador-secreto", "203.0.113.77", "antes@ensayo.invalid", "Nota-secreta"];
+/** What finalize_account_deletion and datos_registros_de look at; only the columns they name. */
+const RELACIONES = "professionals:profile_id bookings:client_id,professional_id projects:client_id proposals:professional_id,project_id job_posts:employer_id job_applications:applicant_id,job_id professional_offers:professional_id professional_activity:professional_id professional_follows:follower_id,professional_id reviews:client_id,professional_id reports:reported_client_id,professional_id,reporter_professional_id support_tickets:user_id direct_conversations:client_id,professional_profile_id whatsapp_contact_followups:client_id,professional_id"
+  .split(" ").map((x) => { const [t, c] = x.split(":"); return `create table ${t}(id uuid primary key,${c.split(",").map((n) => `${n} uuid`).join(",")}${t === "reports" ? ",reporter_email text" : ""});`; }).join("");
 /** The tables as their migrations make them; what tells the copy of the errors leaves a mark here, to see that it goes on. */
-const TABLAS = `create table profiles(id uuid primary key);${/create table if not exists public\.user_action_audit \([\s\S]*?\n\);/.exec(migracion("100_user_action_audit.sql"))[0].replace("uuid_generate_v4()", "gen_random_uuid()")}
+const TABLAS = `create table profiles(id uuid primary key,email text);create table auth.users(id uuid primary key,email text);${RELACIONES}${/create table if not exists public\.user_action_audit \([\s\S]*?\n\);/.exec(migracion("100_user_action_audit.sql"))[0].replace("uuid_generate_v4()", "gen_random_uuid()")}
  create table rastro(n integer);create function area_sync_note() returns trigger language plpgsql as 'begin insert into public.rastro values(1);return null;end';`;
-/** What finalize_account_deletion does with what it keeps of the record, as it is written there. */
-const ANONIMA = /update public\.user_action_audit\s+set actor_user_id = null[\s\S]*?;/.exec(migracion("165_safe_account_deletion_queue.sql"))[0].replaceAll("target_user_id", "$1");
+/** What finalize_account_deletion does today (166) with the record, as it is written there, with its account, numbers and e-mails as parameters. */
+const ANONIMA = /update public\.user_action_audit\s+set actor_user_id = case[\s\S]*?;/.exec(migracion("166_complete_scoped_account_deletion.sql"))[0].replaceAll("target_user_id", "$1::uuid").replaceAll("target_relation_ids", "$2::uuid[]").replaceAll("target_emails", "$3::text[]");
 const fila = (n, quien, mas) => ({ id: uid(70_100 + n), actor_user_id: quien, entity_owner_user_id: quien, actor_role: "user", action: "job.close", entity_table: "job_posts", entity_id: uid(70_200 + n), request_method: "PATCH", request_path: DICE[1], request_ip: DICE[4], user_agent: DICE[3], before_data: { correo: DICE[5] }, after_data: { n }, metadata: { nota: DICE[6] }, ...mas });
 const falla = (n, quien) => ({ id: uid(70_300 + n), user_id: quien, pathname: DICE[1], message: DICE[0], stack: DICE[2], user_agent: DICE[3], origen: "window", native: true });
 
@@ -38,17 +41,33 @@ test("there and back, the reads of the record stay in Supabase, and an account t
     const d = cliente(m, SITIO), rastro = async () => Number((await una("select count(*) n from rastro"))[0].n), marcas = await rastro();
     bien(await d.from("client_errors").insert({ user_id: YO, message: DICE[0], pathname: DICE[1], origen: "boundary", native: false })); bien(await d.from("user_action_audit").insert(fila(5, YO, { id: undefined }))); await manda();
     assert.equal((await una("select count(*)::int n from client_errors where message=$1", DICE[0]))[0].n, 3); assert.equal((await una("select count(*)::int n from user_action_audit where action='job.close'"))[0].n, 5); assert.ok(await rastro() > marcas, "what tells the copy goes on with the mirror"); await secreto();
-    // An account that is deleted: before, account_deletion_refs leaves without its number what was about what it published (993).
-    await pg.query("update user_action_audit set entity_id=null where id=$1", [fila(1, YO).id]);
+    // An account that is deleted. Lines of somebody else that say something of it inside, and one of the team over it.
+    const PROYECTO = uid(70_400), MIA = "yo-mismo@ensayo.invalid", DE_OTRA = { actor_user_id: OTRA, entity_owner_user_id: OTRA };
+    await pg.query("insert into auth.users values($1,$2),($3,null)", [YO, MIA, OTRA]); await pg.query("insert into projects values($1,$2)", [PROYECTO, YO]);
+    for (const [n, mas] of [[11, { actor_user_id: OTRA, entity_owner_user_id: YO }], [12, { ...DE_OTRA, after_data: { solicitud: PROYECTO }, request_path: "/api/x", request_ip: "198.51.100.1", metadata: {} }], [13, { ...DE_OTRA, request_path: `/api/admin/users/${YO}`, before_data: null, after_data: null, metadata: {} }], [14, { ...DE_OTRA, entity_id: PROYECTO, request_path: "/api/y", before_data: null, after_data: null, metadata: {} }], [15, { ...DE_OTRA, after_data: { escribio: MIA.toUpperCase() } }]]) bien(await d.from("user_action_audit").insert(fila(n, OTRA, mas)));
+    await manda();
+    await pg.query("update user_action_audit set entity_id=null where id=$1", [fila(1, YO).id]);// as account_deletion_refs (993), before
+    // What the function says is exactly what 166 would touch among the rows of the site.
+    const relaciones = [PROYECTO], parte = async () => new Map((await una("select id,to_jsonb(t) j from user_action_audit t where request_method is not null")).map((r) => [r.id, JSON.stringify(r.j)]));
+    const dice = (await una("select datos_registros_de($1) j", YO))[0].j.map((x) => x.id).sort();
+    await pg.exec("begin"); const antesDe = await parte(); await pg.query(ANONIMA, [YO, relaciones, [MIA]]);
+    const despues = new Map((await una("select id,to_jsonb(t) j from user_action_audit t")).map((r) => [r.id, JSON.stringify(r.j)])); await pg.exec("rollback");
+    assert.deepEqual(dice, [...antesDe].filter(([id, j]) => despues.get(id) !== j).map(([id]) => id).sort());
+    assert.ok(dice.includes(fila(12, OTRA).id) && !dice.includes(fila(2, OTRA).id));
+    await assert.rejects(pg.exec(`set role authenticated;select datos_registros_de('${YO}')`), /permission denied/); await pg.exec("reset role");
     await m.claro("olvida", [YO]); await m.claro("olvida", [YO]);
     assert.equal((await una("select count(*)::int n from client_errors where user_id=$1", YO))[0].n, 0);
-    assert.deepEqual((await una("select count(*)::int n from user_action_audit where request_method is not null and (actor_user_id=$1 or entity_owner_user_id=$1)", YO))[0].n, 0);
     // And what finalize_account_deletion does after: the record, and the foreign key of the errors, which finds nothing to change in the closed table.
-    await pg.query(ANONIMA, [YO]); await pg.query("delete from profiles where id=$1", [YO]); await manda();
-    const suya = (await una("select to_jsonb(t) j from user_action_audit t where id=$1", fila(1, YO).id))[0].j;
-    assert.deepEqual([suya.actor_user_id, suya.entity_owner_user_id, suya.before_data, suya.after_data, suya.entity_id, suya.metadata], [null, null, null, null, null, { nota: DICE[6], account_deleted: true }]);
-    const otra = (await una("select to_jsonb(t) j from user_action_audit t where id=$1", fila(2, OTRA).id))[0].j; assert.deepEqual(otra, antes.a.find((f) => f.id === fila(2, OTRA).id)); assert.equal((await una("select count(*)::int n from client_errors where user_id=$1", OTRA))[0].n, 1);
-    const aqui = bien(await d.from("user_action_audit").select("actor_user_id,before_data").eq("id", fila(1, YO).id).single()); assert.deepEqual(aqui, { actor_user_id: null, before_data: null });
+    await pg.query(ANONIMA, [YO, relaciones, [MIA]]); await pg.query("delete from profiles where id=$1", [YO]); await manda();
+    const una1 = async (n, quien = OTRA) => (await una("select to_jsonb(t) j from user_action_audit t where id=$1", fila(n, quien).id))[0].j;
+    const suya = await una1(1, YO);
+    assert.deepEqual(["actor_user_id", "entity_owner_user_id", "actor_role", "before_data", "after_data", "entity_id", "request_path", "request_ip", "user_agent", "referer", "metadata", "request_method"].map((c) => suya[c]), [null, null, null, null, null, null, null, null, null, null, { account_deleted: true }, "PATCH"]);
+    // Whoever only acted on it keeps their name; what spoke of it goes away.
+    const equipo = await una1(11); assert.deepEqual([equipo.actor_user_id, equipo.entity_owner_user_id, equipo.after_data, equipo.request_ip], [OTRA, null, null, DICE[4]]);
+    const habla = await una1(12); assert.deepEqual([habla.actor_user_id, habla.after_data, habla.request_ip], [OTRA, null, "198.51.100.1"]);
+    assert.equal((await una1(13)).request_path, null); assert.equal((await una1(14)).entity_id, null); assert.equal((await una1(15)).after_data, null);
+    assert.deepEqual(await una1(2), antes.a.find((f) => f.id === fila(2, OTRA).id)); assert.equal((await una("select count(*)::int n from client_errors where user_id=$1", OTRA))[0].n, 1);
+    const aqui = bien(await d.from("user_action_audit").select("actor_user_id,before_data,request_ip,user_agent").eq("id", fila(1, YO).id).single()); assert.deepEqual(aqui, { actor_user_id: null, before_data: null, request_ip: null, user_agent: null });
     // Back: everything is compared, Supabase opens, and nothing stays here.
     const enD1 = await todo(); await m.datos.prepare("update datos_areas set estado='volviendo',desde=0,paso=null where area='registros'").run();
     for (let i = 0; i < 12 && (await m.filas("select estado from datos_areas where area='registros'"))[0].estado === "volviendo"; i++) await m.claro("minuto", [], { ms: m.reloj += 20_000 });
