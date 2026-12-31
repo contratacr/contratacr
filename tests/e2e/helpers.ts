@@ -671,7 +671,7 @@ export function proTabBar(page: Page) {
 export async function proOpenPhoneMenu(page: Page) {
   const menu = page.locator("[data-negocio-menu-abierto]");
   await expect(async () => {
-    if (!(await menu.count())) await page.locator('[data-barra-negocio-opcion="menu"], [data-negocio-menu]').filter({ visible: true }).first().click({ timeout: 5_000 });
+    if (!(await menu.count())) await page.locator('[data-negocio-menu]').filter({ visible: true }).first().click({ timeout: 5_000 });
     await expect(menu).toBeVisible({ timeout: 3_000 });
   }).toPass({ timeout: 30_000 });
   return menu;

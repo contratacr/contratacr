@@ -10,7 +10,7 @@
  *    (RouteScrollReset); una navegación nueva sigue estrenando arriba.
  */
 
-import { marcarEntrada, soltarCapas } from "@/lib/cerrar-con-atras";
+import { marcarEntrada, soltarCapas, tomaEntradaEntregada } from "@/lib/cerrar-con-atras";
 
 const CLAVE_POSICIONES = "ccr:posiciones";
 const CLAVE_ANTERIOR = "ccr:ruta-anterior";
@@ -288,9 +288,11 @@ export function instalarProfundidadDelHistorial(): void {
     if (despues !== antes) desarmarSubida();
     // Pushing from the current in-app entry always leaves an in-app entry behind.
     const n = despues === antes || enSuLugar ? (base ?? 0) : (base ?? 0) + 1;
+    // The phone menu hands its entry to the page its link opens: that page is written in its place.
+    const entregada = despues !== antes && tomaEntradaEntregada();
     const marcado = marcarEntrada("push", data, despues === antes, url == null ? window.location.href : String(url));
     const datos = marcado && typeof marcado === "object" ? { ...(marcado as Record<string, unknown>), [ESTADO_N]: n } : marcado;
-    const r = (enSuLugar ? replace : push).call(this, datos, unused, url);
+    const r = (enSuLugar || entregada ? replace : push).call(this, datos, unused, url);
     recordar(n);
     if (window.location.pathname === rutaAntes && despues !== antes) {
       // Up within the same address path (/herramientas?vista=pro → /herramientas): no route change will note it.
@@ -579,7 +581,7 @@ export function cerrarPaginaDeFormulario(reemplazar: () => void): void {
 // the request). The panel's arrow only knew its own sections. The entry the panel was opened on is noted by its depth: on
 // that entry the arrow is a step back to where the person was. Sections opened later inside the panel sit deeper and keep
 // their own way up. Forms that end in the panel and the sign-in steps are never a place to return to.
-const RUTA_SIN_REGRESO = /^(?:\/(?:es|en))?\/(?:login|registro|olvide-contrasena|continuar-perfil|verificacion|cotizar|publicar-solicitud|dashboard)(?:[/?]|$)|\/(?:publicar|editar)(?:[/?]|$)/;
+const RUTA_SIN_REGRESO = /^(?:\/(?:es|en))?\/(?:login|registro|olvide-contrasena|continuar-perfil|verificacion|cotizar|publicar-solicitud|dashboard(?!\/pro(?:[/?]|$)))(?:[/?]|$)|\/(?:publicar|editar)(?:[/?]|$)/;
 let llegadaAlPanel: number | null = null;
 export function anotarLlegadaAlPanel(): void {
   const n = nDeEstaEntrada();

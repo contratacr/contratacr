@@ -29,6 +29,10 @@ type Capa = {
   desde: number;
   pagina: boolean;
   sigueDireccion: boolean;
+  /** The page behind is not locked: the browser keeps restoring its height itself. */
+  fondoSuelto: boolean;
+  /** The next page takes this entry (see `entregar`). */
+  entregada: boolean;
   /** Steps that have an entry (forward ones included) and the one on screen; -1: back already closed it. */
   entradas: number[];
   i: number;
@@ -169,7 +173,7 @@ function ajustar() {
   const faltan = capa.camino.slice(comun);
   const sinToque = pideToque && performance.now() - ultimoToque > TOQUE_VALE_MS;
   if (sinToque && !(adelante && d + faltan.length <= adelante.hasta && adelante.direccion === sinHash(window.location.href))) { esperaToque = true; return; }
-  sinRestaurarAltura();
+  if (!capa.fondoSuelto) sinRestaurarAltura();
   capa.entradas.length = capa.i + 1;
   if (capa.sigueDireccion && d === 0) seguida = { base: capa.direccion, ultima: null };
   if (sinToque) { capa.entradas.push(...faltan); capa.i += faltan.length; viajar(d + faltan.length); return; }
@@ -245,11 +249,35 @@ export type CapaAbierta = {
   poner: (camino: number[]) => void;
   /** Closed, for any reason. Safe to call twice. */
   cerrar: () => void;
+  /**
+   * The next page opens from inside this layer (a link of the phone menu) and takes its entry instead of being added
+   * after it. The iPhone keeps a picture of the screen at the moment an entry is added and shows it during the back swipe:
+   * stepping back first and then adding the page took that picture with the menu still on screen (owner 2026-12-31).
+   * Until that page arrives the layer is as before; `cerrar` still takes its entry out.
+   */
+  entregar: () => void;
 };
 
+/**
+ * Called by the history wrapper before a push to another address. True: that write replaces the entry on screen, which was
+ * handed over by its layer (`entregar`); the layer is closed.
+ */
+export function tomaEntradaEntregada(): boolean {
+  const capa = capas[0];
+  if (capas.length !== 1 || !capa.entregada || capa.i !== 0 || viaje || profundidad() !== capa.desde || capa.desde !== 1) return false;
+  // The layer rewrote the address while open (the menu's language button): only a step back puts it on the page's entry.
+  if (seguida?.ultima && sinHash(seguida.ultima.url) !== capa.direccion) return false;
+  seguida = null;
+  adelante = null;
+  capa.viva = false;
+  capas = [];
+  programar();
+  return true;
+}
+
 /** `alVolver` receives the step to show, or `null` when back closed it. */
-export function abrirCapa({ camino, pagina = false, sigueDireccion = false, alVolver }: { camino: number[]; pagina?: boolean; sigueDireccion?: boolean; alVolver: (paso: number | null) => void }): CapaAbierta {
-  const capa: Capa = { desde: 0, pagina, sigueDireccion, entradas: [], i: -1, camino, direccion: "", alVolver, viva: true, cerrando: false };
+export function abrirCapa({ camino, pagina = false, sigueDireccion = false, fondoSuelto = false, alVolver }: { camino: number[]; pagina?: boolean; sigueDireccion?: boolean; fondoSuelto?: boolean; alVolver: (paso: number | null) => void }): CapaAbierta {
+  const capa: Capa = { desde: 0, pagina, sigueDireccion, fondoSuelto, entregada: false, entradas: [], i: -1, camino, direccion: "", alVolver, viva: true, cerrando: false };
   // Deferred: the effect React runs twice in development never leaves an extra entry, and the entries of a window that
   // has just closed (or of the document before a reload) are gone before ours are placed.
   const colocar = () => {
@@ -278,6 +306,7 @@ export function abrirCapa({ camino, pagina = false, sigueDireccion = false, alVo
       if (capa.i >= 0) sobra = Math.min(sobra ?? capa.desde, capa.desde);
       programar();
     },
+    entregar() { if (capa.viva) capa.entregada = true; },
   };
 }
 

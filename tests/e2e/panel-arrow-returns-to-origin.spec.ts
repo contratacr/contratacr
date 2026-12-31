@@ -59,6 +59,7 @@ test('the arrow of a panel section returns to the screen it was opened from',asy
   await expect(page.getByTestId('panel-tab-tools').filter({visible:true})).toBeVisible({timeout:20_000});
   // The photo carries the pencil and opens «Mi perfil»; the admin entry is only for admins.
   await expect(page.locator('[data-panel-admin]')).toHaveCount(0);
+  await expect(page.locator('[data-panel-grupo="administracion"]')).toHaveCount(0);
   await page.locator('[data-panel-edit-profile]').click();
   await expect.poll(()=>path(page)).toContain('tab=profile');
   // «Cambiar portada» sits beside the photo and is solved right there (owner 2026-12-23): it opened another section before.
@@ -84,6 +85,11 @@ test('the arrow of a panel section returns to the screen it was opened from',asy
   await page.evaluate(()=>{sessionStorage.clear();for(const k of Object.keys(localStorage))if(/dashboard|capacidad|panel/i.test(k))localStorage.removeItem(k);});
   await gotoOK(page,'/dashboard/profesional');
   await expect(page.locator('[data-panel-admin]').filter({visible:true})).toBeVisible({timeout:20_000});
+  // Its own group with a title, after «Cuenta y ayuda» and before «Salir» (owner 2026-12-31).
+  const grupo=page.locator('[data-panel-grupo="administracion"]').filter({visible:true});
+  await expect(grupo.locator('p')).toHaveText('Administración');
+  await expect(grupo.locator('[data-panel-admin]')).toHaveText('Panel de administración');
+  expect(await grupo.evaluate(e=>[e.previousElementSibling?.getAttribute('data-panel-grupo'),e.nextElementSibling?.getAttribute('data-panel-grupo')])).toEqual(['account','salir']);
   if(process.env.QA_SHOT)await page.screenshot({path:process.env.QA_SHOT,fullPage:true});
   await expect(page.locator('header a[href="/admin"], nav a[href="/admin"]:not([data-panel-admin])')).toHaveCount(0);
  }finally{await cleanupDisposableAccount(owner);}

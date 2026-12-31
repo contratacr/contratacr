@@ -40,11 +40,15 @@ function there(db:Db):Promise<There>{
 export async function readHomeSteps(db:Db,owner:string,access:HomeAccess):Promise<HomeGuide['steps']>{
  const steps:Record<StepKey,()=>Promise<{done:boolean;missing:'details'|'logo'|null}>>={
   business:async()=>{
-   const [profile,brand]=await Promise.all([
+   const account=inObject(db)?outside(db):db;
+   const [profile,brand,person]=await Promise.all([
     rows(db.from('professionals').select('business_name,call_phone,whatsapp').eq('profile_id',owner).limit(1)),
-    rows(db.from('pro_document_branding').select('logo_path').eq('owner_id',owner).limit(1))]);
-   const p=profile[0] as {business_name:string|null;call_phone:string|null;whatsapp:string|null}|undefined,details=!!p?.business_name?.trim()&&!!(p.call_phone?.trim()||p.whatsapp?.trim()),logo=!!(brand[0] as {logo_path:string|null}|undefined)?.logo_path;
-   return {done:details&&logo,missing:!details?'details':!logo?'logo':null};
+    rows(db.from('pro_document_branding').select('logo_path').eq('owner_id',owner).limit(1)),
+    rows(account.from('profiles').select('full_name,phone,avatar_url').eq('id',owner).limit(1))]);
+   const p=profile[0] as {business_name:string|null;call_phone:string|null;whatsapp:string|null}|undefined,me=person[0] as {full_name:string|null;phone:string|null;avatar_url:string|null}|undefined;
+   // What the account already filled in counts (owner 2026-12-31): the person's name and phone, and the profile photo as the logo.
+   const details=!!(p?.business_name?.trim()||me?.full_name?.trim())&&!!(p?.call_phone?.trim()||p?.whatsapp?.trim()||me?.phone?.trim()),logo=!!(brand[0] as {logo_path:string|null}|undefined)?.logo_path||!!me?.avatar_url?.trim();
+   return {done:details&&logo,missing:!details&&!logo?null:!details?'details':!logo?'logo':null};
   },
   product:async()=>({done:await some(db.from('pro_products').select('id').eq('user_id',owner).eq('archived',false).limit(1)),missing:null}),
   customer:async()=>({done:await some(db.from('pro_clients').select('id').eq('user_id',owner).eq('archived',false).limit(1)),missing:null}),

@@ -320,7 +320,7 @@ function InventorySession({actor,vertical}:{actor:string;vertical:ListingVertica
      <button type="button" className={secondary} disabled={!!editor||busy===item.id} onClick={()=>open({mode:'edit',id:item.id,item})}>{t('Editar','Edit')}<span className="sr-only">: {item.title}</span></button>
      {actionsFor(item).map(a=><button key={a.to} type="button" disabled={!!editor||busy===item.id||(a.to==='published'&&item.status==='draft'&&item.photoCount<MIN_PHOTOS_TO_PUBLISH)}
       className={a.to==='published'||a.to==='renew'?primary:secondary} onClick={()=>void changeStatus(item,a.to)} data-inventory-action={a.to}>{a.label}<span className="sr-only">: {item.title}</span></button>)}
-     {(item.status==='published'||item.status==='reserved')&&<a className={secondary} href={listingPath({vertical,title:item.title,code:item.code},locale)} target="_blank" rel="noopener">{t('Ver en público','View public page')}</a>}
+     {(item.status==='published'||item.status==='reserved')&&<a className={secondary} href={listingPath({vertical,title:item.title,code:item.code},locale)} >{t('Ver en público','View public page')}</a>}
     </div>
    </li>)}</ul>}
  </section>;

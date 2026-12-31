@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeft, Menu, Sparkles, X } from "lucide-react";
+import { ArrowLeft, Bell, Menu, Sparkles, X } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { ContrataCRMark } from "@/components/brand/brand-logo";
@@ -18,12 +18,11 @@ import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import { PanelBodyReady } from "@/components/ui/section-skeletons";
 import { EsqueletosSinEspera } from "@/components/ui/skeleton-continuity";
 import { cabeceraLlevaAsistente } from "@/lib/asistente/donde-se-muestra";
-import { documentoRecienAbierto, iniciarSeccionArriba } from "@/lib/ir-al-inicio";
+import { documentoRecienAbierto, iniciarSeccionArriba, noInsistirArriba } from "@/lib/ir-al-inicio";
 import { useDarkStatusBar } from "@/lib/native-status-bar";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { OPEN_IN_BUSINESS } from "@/lib/pro/business-tab";
 import { proHubItemActive } from "@/lib/pro/hub-sections";
-import { CAMBIO_DE_UNA_VEZ, alEstarLista, deUnaVez } from "@/lib/pro/cambio-de-una-vez";
 import { PRO_PATH_CHANGED, backPro, currentProPath, navigatePro, panelProTab, proMayLeave, proUp, proUpFromSection, pushProPath, setProNavigationAccount } from "@/lib/pro/navigation";
 import { useProPlaceHub } from "@/lib/pro/place-hub-client";
 import { PRO_MENU_HOME_ICON, panelProGroup, panelProTitle, proMenuGroups, proMenuHomeLabel, proMenuItemModule, proMenuStartLabel, type ProMenuGroup, type ProMenuItem } from "@/lib/pro/pro-menu";
@@ -35,14 +34,13 @@ import { regresoPorHistorial, salirDelPanel } from "@/lib/volver-por-historial";
 import { EnPanelDeNegocio } from "./en-panel-de-negocio";
 import { openProMenuItem } from "./management-shell";
 import { ProSectionLoading } from "./pro-section-loading";
-import { BarraDelNegocio } from "./barra-del-negocio";
 import { FirstSteps, HomeStepsBar } from "./home-guide";
 import { EsqueletoDeHoy } from "./esqueleto-de-seccion";
 import { TilesDelNegocio } from "./tiles-del-negocio";
 import { ProAccessConfirmed } from "./use-local-pro-access";
 import { NegocioDelMiembro } from "./use-cuenta-del-negocio";
 import { EnSuObjeto, hasRoute } from "./use-has-route";
-import { useIsProPhone } from "./use-is-pro-phone";
+import { useIsProDesktop, useIsProPhone } from "./use-is-pro-phone";
 import { useJobSeed } from "./job-opening";
 import { openJobOf, useProSearchParams } from "./use-pro-search-params";
 import { PRO_JOB_BACK } from "@/lib/pro/job-open";
@@ -53,7 +51,7 @@ import { jobSectionLabel } from "@/lib/pro/job-sections";
 const NegocioSecciones = dynamic(() => import("./negocio-secciones").then((m) => m.NegocioSecciones), { ssr: false, loading: () => <ProSectionLoading /> });
 
 // The bell only exists with a session, in the browser: loaded apart so the server bundle of the Pro Worker does not grow. Its place is kept.
-const NotificationBell = dynamic(() => import("@/components/notifications/notification-bell").then((m) => m.NotificationBell), { ssr: false });
+const NotificationBell = dynamic(() => import("@/components/notifications/notification-bell").then((m) => m.NotificationBell), { ssr: false, loading: () => <Bell aria-hidden className="h-5 w-5" /> });
 /** The sections of this panel; any other `tab` that belongs to the business (old ones) opens its home. */
 const SECCIONES = new Set(["pro_tools", "pro_company", "pro_projects", "pro_files", "pro_tasks", "pro_hours", "pro_notifications", "pro_leads", "pro_team", "pro_editions", "pro_estimates", "pro_reports", "pro_agenda", "pro_clients", "pro_inventory", "pro_expenses", "pro_payments", "pro_billing"]);
 /** The header slot some sections fill with their own «+» or «…». Only one per id: the header shown at this width has it. */
@@ -118,32 +116,18 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
   useEffect(() => { setProNavigationAccount(actor); return () => setProNavigationAccount(null); }, [actor]);
   useDarkStatusBar(true, true);
   const telefono = useIsProPhone();
+  // The phone header is hidden on a computer by CSS: its Mensajes and bell are there from the first paint, and leave once it is known.
+  const escritorio = useIsProDesktop();
+  const conCuenta = !!(user || cuenta);
   const hueco = pagina ? null : HUECOS[tab] ?? null;
   const conAsistente = useSiteFeatures().directorySections.length > 0 && cabeceraLlevaAsistente("/dashboard/pro", params.get("tab"));
 
   const pantalla = pagina ?? `${tab}|${grupo ?? ""}|${params.get("empresa") ?? ""}|${proyecto ?? ""}`;
-  // A tap on a row, a tile or the menu: the header and the body that are painted stay until the next section is ready, then change at once.
-  const clave = proyecto ? `job:${proyecto}` : tab;
-  const vista = { clave, pantalla, titulo, inicio, volverA, hueco };
-  const [pintada, setPintada] = useState(vista);
-  const [pedido, setPedido] = useState<string | null>(null);
-  const esperando = pedido !== null && pedido !== clave && !pagina;
-  if (!esperando && (pintada.pantalla !== pantalla || pintada.inicio !== inicio || pintada.hueco !== hueco || pintada.clave !== clave || (typeof titulo === "string" && pintada.titulo !== titulo))) setPintada(vista);
-  const cabeza = esperando ? pintada : vista;
-  useEffect(() => {
-    const alPedir = () => setPedido(clave);
-    window.addEventListener(CAMBIO_DE_UNA_VEZ, alPedir);
-    return () => window.removeEventListener(CAMBIO_DE_UNA_VEZ, alPedir);
-  }, [clave]);
-  useLayoutEffect(() => {
-    if (!esperando) return;
-    const raiz = document.documentElement;
-    raiz.dataset.proCambiando = "";
-    const parar = alEstarLista(() => setPedido(null));
-    return () => { parar(); delete raiz.dataset.proCambiando; };
-  }, [esperando]);
+  // The header names what was asked for at once; its body is pro-keep-alive.tsx's.
+  const cabeza = { pantalla, titulo, inicio, volverA, hueco };
 
-  // Every section opens at its top; coming back through the history keeps the place.
+  // Every section opens at its top; coming back through the history puts it where it was left (owner 2026-12-31). The browser cannot:
+  // it restores before the screen it goes back to is drawn.
   const primera = useRef(true);
   const arriba = cabeza.pantalla;
   useLayoutEffect(() => {
@@ -152,6 +136,21 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
     if (alAbrir && documentoRecienAbierto() || regresoPorHistorial()) return;
     iniciarSeccionArriba();
   }, [arriba]);
+  // The place of each address drawn here (a section, a filter, an open record). A scroll counts only while the address is still that one.
+  const lugarDibujado = `${arriba}?${params.toString()}`;
+  const alturas = useRef(new Map<string, number>());
+  const pantallaAnterior = useRef(arriba);
+  useLayoutEffect(() => {
+    const otraPantalla = pantallaAnterior.current !== arriba;
+    pantallaAnterior.current = arriba;
+    const direccionSuya = currentProPath();
+    const anotar = () => { if (currentProPath() === direccionSuya) alturas.current.set(lugarDibujado, window.scrollY); };
+    const altura = alturas.current.get(lugarDibujado) ?? (otraPantalla ? 0 : undefined);
+    // A return right after entering a section: that section's own «stay at the top» must not undo it.
+    if (regresoPorHistorial() && altura !== undefined) { noInsistirArriba(); window.scrollTo({ top: altura, behavior: "instant" }); }
+    window.addEventListener("scroll", anotar, { passive: true });
+    return () => window.removeEventListener("scroll", anotar);
+  }, [lugarDibujado, arriba]);
 
   /** Another address of this panel: the frame stays and only the content changes. The open editor is asked first. */
   const irDentro = useCallback((destino: string, enSuLugar = false) => {
@@ -195,6 +194,19 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
     if (proMayLeave(miPanel)) salirDelPanel(miPanel, (ruta) => /^\/dashboard\/pro(?:\/|$)/.test(ruta));
   }, [miPanel]);
 
+  // From the open menu: it stays painted until Mi panel arrives, so the screen changes once (owner 2026-12-31). Leaving takes its
+  // history entry with it (salirDelPanel). An editor with unsaved changes keeps the screen: the menu closes and shows its notice.
+  const salirConElMenu = useCallback(() => {
+    if (proMayLeave(miPanel)) salirDelPanel(miPanel, (ruta) => /^\/dashboard\/pro(?:\/|$)/.test(ruta));
+    else cerrarMenu();
+  }, [miPanel, cerrarMenu]);
+  // A page that comes back from the browser's memory does not come back with its menu open.
+  useEffect(() => {
+    const alVolver = (e: PageTransitionEvent) => { if (e.persisted) cerrarMenu(); };
+    window.addEventListener("pageshow", alVolver);
+    return () => window.removeEventListener("pageshow", alVolver);
+  }, [cerrarMenu]);
+
   /** «←»: a step open inside the section → the home (or the screen of a group, when it was opened there) → Mi panel. */
   function volver() {
     if (proyecto) {
@@ -220,10 +232,9 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
       if (destino !== currentProPath()) irDentro(destino);
       return;
     }
-    if (!item) { if (!inicio) { deUnaVez(); navigatePro("pro_tools"); } return; }
+    if (!item) { if (!inicio) navigatePro("pro_tools"); return; }
     // The row of the section that is open, with nothing else open inside, stays where it is.
     if (currentProPath() === direccion(item)) return;
-    if (!item.team) deUnaVez();
     openProMenuItem(item, en);
   };
   const alTocar = (item: ProMenuItem | null) => (e: MouseEvent) => {
@@ -276,7 +287,7 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
             <div data-pro-section-actions-slot className={cn("flex shrink-0", proyecto && "min-h-11 min-w-11")} />
           </div>
           {/* Mensajes and the bell, as on the home screens of the phone web. Also in the app: the bar of this panel has no Mensajes. */}
-          {user && cabeza.inicio && telefono && (
+          {conCuenta && cabeza.inicio && !escritorio && (
             <div data-negocio-avisos className="flex shrink-0 items-center gap-0.5 [&_a]:!text-white [&_button]:!text-white [&_a:hover]:!bg-white/10 [&_button:hover]:!bg-white/10">
               <NavMessagesIcon />
               <span className="grid min-h-10 min-w-10 place-items-center"><NotificationBell scope="all" /></span>
@@ -289,9 +300,8 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
           )}
         </div>
       </header>
-      {menu && <MenuDelTelefono titulo={proMenuHomeLabel(en)} cerrar={cerrarMenu} textoCerrar={t("closeMenu")} salir={t("exit")} rutaSalir={miPanel} alSalir={cerrarYAbrir(cerrarMenu, irAMiPanel)} nombre={inicial.nombre}>{lista}</MenuDelTelefono>}
+      {menu && <MenuDelTelefono titulo={proMenuHomeLabel(en)} cerrar={cerrarMenu} textoCerrar={t("closeMenu")} salir={t("exit")} rutaSalir={miPanel} alSalir={salirConElMenu} nombre={inicial.nombre}>{lista}</MenuDelTelefono>}
 
-      <BarraDelNegocio pantalla={pantalla} miembro={!!negocio} items={items} activo={activo} enInicio={enInicio} menuAbierto={menu} rutaInicio={`${base}/pro?tab=pro_tools`} direccion={direccion} alTocar={alTocar} abrirMenu={() => setMenu(true)} />
 
       <main id="contenido" className="min-w-0 flex-1 pb-24">
         <div className={cn(PANEL_LATERAL.contenido, "max-lg:pt-4")}>
@@ -304,7 +314,7 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
             <h1 data-panel-section-title className={cn(CABECERA_TITULO, "flex-1")}>{cabeza.titulo}</h1>
             {cabeza.hueco && !telefono && <div id={cabeza.hueco} className="h-11 w-11 shrink-0 empty:hidden" />}
             <div data-pro-section-actions-slot className={cn("flex shrink-0 items-center", proyecto && "min-h-11 min-w-11")} />
-            {user && !telefono && (
+            {conCuenta && escritorio && (
               <div data-negocio-avisos className="flex shrink-0 items-center gap-0.5">
                 <NavMessagesIcon />
                 <span className="grid min-h-10 min-w-10 place-items-center"><NotificationBell scope="all" /></span>
@@ -316,7 +326,7 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
               <EnSuObjeto.Provider value={inicial.enSuObjeto}><ProAccessConfirmed.Provider value={cuenta}><NegocioDelMiembro.Provider value={negocio}>
                 <FirstSteps.Provider value={inicial.pasos}><PanelBodyReady.Provider value={pagina ? <></> : accesoAlInicio}>
                   {/* Outside the lazy body: its own wait is in the first HTML too, and nothing goes blank when one skeleton relieves the other. */}
-                  <EsqueletosSinEspera><NegocioSecciones tab={pagina ? null : tab} urlTab={pagina ? null : params.get("tab")} nombre={inicial.nombre} slug={inicial.slug} profesional={inicial.profesional} retener={esperando} /></EsqueletosSinEspera>
+                  <EsqueletosSinEspera><NegocioSecciones tab={pagina ? null : tab} urlTab={pagina ? null : params.get("tab")} nombre={inicial.nombre} slug={inicial.slug} profesional={inicial.profesional} /></EsqueletosSinEspera>
                 </PanelBodyReady.Provider></FirstSteps.Provider>
                 <EnPanelDeNegocio.Provider value={true}>
                   {/* The restaurant's own links are in the menu. */}
@@ -386,6 +396,45 @@ function ListaDelPanel({ etiqueta, grupos, inicio, rutaInicio, textoInicio, acti
   );
 }
 
+/**
+ * A swipe to the left closes the menu, like the site menu (same 55 px and direction test), and the menu follows the finger
+ * (owner 2026-12-31). A mostly vertical drag stays the list's scroll.
+ */
+function useArrastreParaCerrar(caja: React.RefObject<HTMLDivElement | null>, cerrar: () => void) {
+  const gesto = useRef<{ x: number; y: number; eje?: "x" | "y" } | null>(null);
+  const reloj = useRef(0);
+  useEffect(() => () => window.clearTimeout(reloj.current), []);
+  const poner = (x: string, conTransicion: boolean) => {
+    const el = caja.current;
+    if (!el) return;
+    // The entrance animation holds the position: it steps aside for the finger.
+    el.style.animation = "none";
+    el.style.transition = conTransicion ? "transform 240ms var(--ease-ccr)" : "none";
+    el.style.transform = `translate3d(${x},0,0)`;
+  };
+  const mover = (e: React.TouchEvent) => {
+    const g = gesto.current;
+    if (!g) return null;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - g.x, dy = Math.abs(t.clientY - g.y);
+    if (!g.eje && Math.max(Math.abs(dx), dy) > 8) g.eje = -dx > dy * 1.5 ? "x" : "y";
+    return g.eje === "x" ? Math.min(0, dx) : null;
+  };
+  const soltar = (dx: number | null) => {
+    const arrastraba = gesto.current?.eje === "x";
+    gesto.current = null;
+    if (!arrastraba) return;
+    if (dx !== null && -dx > 55) { poner("-100%", true); reloj.current = window.setTimeout(cerrar, 240); }
+    else poner("0px", true);
+  };
+  return {
+    onTouchStart: (e: React.TouchEvent) => { gesto.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; },
+    onTouchMove: (e: React.TouchEvent) => { const dx = mover(e); if (dx !== null) poner(`${dx}px`, false); },
+    onTouchEnd: (e: React.TouchEvent) => soltar(mover(e)),
+    onTouchCancel: () => soltar(null),
+  };
+}
+
 /** The whole menu on a phone: the same column as on a computer, over the section. Back, Escape and the shade close it. */
 function MenuDelTelefono({ titulo, cerrar, textoCerrar, salir, rutaSalir, alSalir, nombre, children }: {
   titulo: string; cerrar: () => void; textoCerrar: string; salir: string; rutaSalir: string; alSalir: () => void; nombre: string; children: React.ReactNode;
@@ -393,6 +442,7 @@ function MenuDelTelefono({ titulo, cerrar, textoCerrar, salir, rutaSalir, alSali
   useCerrarConAtras(true, cerrar);
   const boton = useRef<HTMLButtonElement>(null);
   const caja = useRef<HTMLDivElement>(null);
+  const arrastre = useArrastreParaCerrar(caja, cerrar);
   useEffect(() => {
     const antes = document.activeElement as HTMLElement | null;
     boton.current?.focus({ preventScroll: true });
@@ -416,7 +466,7 @@ function MenuDelTelefono({ titulo, cerrar, textoCerrar, salir, rutaSalir, alSali
     <AlCuerpo>
       <div className="fixed inset-0 z-[120] lg:hidden">
         <button type="button" tabIndex={-1} aria-hidden onClick={cerrar} className="absolute inset-0 bg-black/50" />
-        <div ref={caja} role="dialog" aria-modal="true" aria-label={titulo} data-negocio-menu-abierto className="ccr-tope-seguro ccr-negocio-cajon absolute inset-y-0 left-0 flex w-full flex-col bg-[#0f172a] pb-[env(safe-area-inset-bottom)] text-white shadow-2xl">
+        <div ref={caja} role="dialog" aria-modal="true" aria-label={titulo} data-negocio-menu-abierto {...arrastre} className="touch-pan-y ccr-tope-seguro ccr-negocio-cajon absolute inset-y-0 left-0 flex w-full flex-col bg-[#0f172a] pb-[env(safe-area-inset-bottom)] text-white shadow-2xl">
           {/* The same row as the closed header: the ✕ where the ☰ was and the logo without moving. */}
           <div className="shrink-0">
             <div className="flex min-h-16 items-center px-1.5">

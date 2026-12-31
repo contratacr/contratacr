@@ -1,11 +1,9 @@
 'use client';
 /**
- * «Mi negocio» changes screens in one go (owner 2026-12-31: «hay como doble parpadeo»). A row of «Para hoy», a tile or a row of the
- * menu says so before it moves; the panel then keeps the screen that is painted until the next one has its data, and swaps once.
+ * «Mi negocio» changes screens in one go (owner 2026-12-31). The section asked for paints its title and its skeleton at once, whatever it
+ * is reached from, and is drawn out of sight until it has its data (pro-keep-alive.tsx).
  */
-export const CAMBIO_DE_UNA_VEZ='ccr:pro-cambio-de-una-vez';
-export function deUnaVez(){window.dispatchEvent(new Event(CAMBIO_DE_UNA_VEZ));}
-/** A slow answer does not keep the old screen longer than this: from there the next one shows its skeleton. */
+/** A slow answer does not keep the skeleton longer than this: from there the section shows as it is. */
 export const ESPERA_MAXIMA=2500;
 const OCUPADO='[data-panel-loading],[data-pro-section-loading],.ccr-skeleton-shimmer,[aria-busy="true"]';
 /** Calls `listo` once the screen that is being drawn (and its windows) has no skeleton and stopped changing. */
