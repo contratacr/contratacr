@@ -2832,6 +2832,9 @@ body.ccr-native-app main.ccr-authentication-screen[data-authentication-screen]:h
    a form with its button fixed at the foot); the keyboard does not count, so nothing moves while writing. */
 @media (max-width: 639px) { html.ccr-native-app body:has([data-barra-negocio]):not(.ccr-con-barra-accion):not(.contratacr-chat-thread-open) [data-negocio-menu] { display: none; } }
 @media (min-width: 640px) and (max-width: 1023px) { html.ccr-native-app body:has([data-barra-negocio]):not(.contratacr-chat-thread-open) [data-negocio-menu] { display: none; } }
+/* Where the header has no ☰ (the app), the ✕ goes to the right so the logo of the open menu stays where it was. */
+@media (max-width: 639px) { html.ccr-native-app body:has([data-barra-negocio]):not(.ccr-con-barra-accion):not(.contratacr-chat-thread-open) [data-negocio-cerrar] { order: 1; } }
+@media (min-width: 640px) and (max-width: 1023px) { html.ccr-native-app body:has([data-barra-negocio]):not(.contratacr-chat-thread-open) [data-negocio-cerrar] { order: 1; } }
 /* A form with its button fixed at the foot (only below 640 px) owns that edge. */
 @media (max-width: 639px) {
  body.ccr-con-barra-accion [data-barra-negocio] { display: none; }

@@ -366,10 +366,12 @@ function MenuDelTelefono({ titulo, cerrar, textoCerrar, salir, rutaSalir, alSali
       <div className="fixed inset-0 z-[120] lg:hidden">
         <button type="button" tabIndex={-1} aria-hidden onClick={cerrar} className="absolute inset-0 bg-black/50" />
         <div ref={caja} role="dialog" aria-modal="true" aria-label={titulo} data-negocio-menu-abierto className="ccr-tope-seguro ccr-negocio-cajon absolute inset-y-0 left-0 flex w-full flex-col bg-[#0f172a] pb-[env(safe-area-inset-bottom)] text-white shadow-2xl">
-          <div className="shrink-0 px-5 py-3">
-            <div className="flex items-center gap-2">
-              <button ref={boton} type="button" data-native-back="menu" aria-label={textoCerrar} onClick={cerrar} className={cn(CABECERA_BOTON, "-ml-2.5 text-white hover:bg-white/10")}><X className="h-6 w-6" /></button>
-              <div className="flex min-w-0 flex-1 items-center gap-0"><Marca /><p className={cn(CABECERA_TITULO, "text-white")}>{titulo}</p></div>
+          {/* The same row as the closed header: the ✕ where the ☰ was and the logo without moving. */}
+          <div className="shrink-0">
+            <div className="flex min-h-16 items-center px-1.5">
+              <button ref={boton} type="button" data-native-back="menu" data-negocio-cerrar aria-label={textoCerrar} onClick={cerrar} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}><X className="h-6 w-6" /></button>
+              <Marca className="ml-1.5" />
+              <p className={cn(CABECERA_TITULO, "min-w-0 flex-1 text-white")}>{titulo}</p>
             </div>
           </div>
           {children}
