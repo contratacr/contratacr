@@ -3,7 +3,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {ProModal as Modal} from '@/components/pro/modal';
-import {CalendarDays,FileText} from 'lucide-react';
+import {CalendarDays,FileSignature} from 'lucide-react';
 import {ProRecordCard} from './record-card';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {businessSchema,type Business} from '@/lib/pro/business';
@@ -48,7 +48,7 @@ export function ClientHistory({clientId,onQuote,onWork}:{clientId:string;onQuote
  return <section className="space-y-3" aria-label={copy.heading} data-client-history="">
   <h3 className="text-[17px] font-extrabold text-[#162543]">{copy.heading}</h3>
   {loading&&!rows.length?<PanelListSkeleton rows={3} compacto/>:!error&&!rows.length?<p className="rounded-2xl border border-[#e5e7eb] bg-white p-4 text-sm text-[#52627a]">{copy.empty}</p>:null}
-  {rows.map(row=><div key={row.key} data-client-work={row.kind==='work'?row.id:undefined}><ProRecordCard icon={row.kind==='quote'?FileText:CalendarDays} title={row.title} subtitle={<>{row.kind==='quote'?copy.quote:undated(row)?copy.job:copy.work} · {undated(row)&&row.status==='new'?copy.jobNew:status(row.status)}{row.total!==null?' · '+proMoney(row.total):''}</>} meta={undated(row)?copy.unscheduled:row.at?date(row.at):undefined} openLabel={copy.open} disabled={loading||changed||error} onOpen={()=>void open(row)}/></div>)}
+  {rows.map(row=><div key={row.key} data-client-work={row.kind==='work'?row.id:undefined}><ProRecordCard icon={row.kind==='quote'?FileSignature:CalendarDays} title={row.title} subtitle={<>{row.kind==='quote'?copy.quote:undated(row)?copy.job:copy.work} · {undated(row)&&row.status==='new'?copy.jobNew:status(row.status)}{row.total!==null?' · '+proMoney(row.total):''}</>} meta={undated(row)?copy.unscheduled:row.at?date(row.at):undefined} openLabel={copy.open} disabled={loading||changed||error} onOpen={()=>void open(row)}/></div>)}
   {error&&<p role="alert" className="text-sm text-red-700">{copy.failed}</p>}
   {changed&&<p role="status" className="text-sm text-[#52627a]">{copy.changed}</p>}
   {changed?<Button variant="secondary" disabled={loading} onClick={()=>void load()}>{copy.refresh}</Button>:error?<Button variant="secondary" disabled={loading} onClick={()=>void load(rows.length?cursor??'':'')}>{copy.retry}</Button>:cursor?<Button variant="secondary" disabled={loading} onClick={()=>void load(cursor)}>{copy.more}</Button>:null}

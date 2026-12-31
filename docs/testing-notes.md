@@ -8015,3 +8015,8 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 - [ ] Archivar una conversación lo muestra al momento (con su número); desarchivar la última deja «No hay conversaciones archivadas» con la flecha de vuelta, y al volver el enlace ya no está.
 - [ ] Al recargar con algo archivado, el enlace no aparece y desaparece.
 - Prueba: `tests/e2e/mensajes-sin-parpadeo.spec.ts`.
+
+## 2026-12-31 · Icono mejorado en estados vacíos y Cotizaciones
+- [ ] Mi negocio y Mi panel: el icono de un estado vacío vuelve a ir en su círculo (excepción a «Todo plano»; filas, listas, menús y herramientas siguen planos).
+- [ ] Cotizaciones usa el mismo icono (hoja con firma) en la lista, el vacío y el filtro sin resultados, historial del cliente, opciones y estimaciones de un proyecto.
+- [ ] /dashboard/cotizaciones sin nada recibido: icono, título y una línea (antes solo texto).

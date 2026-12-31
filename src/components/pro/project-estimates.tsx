@@ -1,5 +1,5 @@
 'use client';
-import {FileText} from 'lucide-react';
+import {FileSignature} from 'lucide-react';
 import {PanelEmptyState,PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
@@ -104,7 +104,7 @@ function Estimates({actor,workId,clientId,cancelled,blocked=false}:Props){
    <h4 className="text-sm font-bold uppercase tracking-wide text-[#52627a]">{scope==='project'?c.project:c.client}{page?` (${page.counts[scope]})`:''}</h4>
    {error&&<div role="alert" className="space-y-2"><p className="text-sm text-red-700">{c.error}</p><Button type="button" variant="secondary" data-project-estimates-retry disabled={loading} onClick={retry}>{c.retry}</Button></div>}
    {!page&&loading&&<PanelListSkeleton compacto rows={3} />}
-   {page&&!page.items.length&&scope==='project'&&<div data-project-estimates-empty><PanelEmptyState tamano="compacto" icon={FileText} title={c.emptyProject} description={c.emptyProjectHelp}/></div>}
+   {page&&!page.items.length&&scope==='project'&&<div data-project-estimates-empty><PanelEmptyState tamano="compacto" icon={FileSignature} title={c.emptyProject} description={c.emptyProjectHelp}/></div>}
    {page&&scope==='project'&&page.items.length>0&&(()=>{
     const sum=summarizeEstimates(page.items),money=(cents:number,currency:string)=>privateEstimateMoney(cents,currency as 'CRC'|'USD',en),shown=filterEstimates(page.items,filter,query);
     return <>

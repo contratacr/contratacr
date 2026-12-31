@@ -3454,6 +3454,11 @@ html[data-pro-cambiando] [data-negocio-cabecera]::after { content: ""; position:
 :is([data-negocio-panel], [data-mi-panel] .dashboard-section-content, body:has([data-negocio-panel], [data-mi-panel]) > .fixed [role="dialog"]) .rounded-full:is(.ccr-caja-icono, .ccr-caja-icono-plana) {
   background: transparent; box-shadow: none;
 }
+/* The one exception (owner 2026-12-31, «en Cotizaciones no hay»): the icon of an empty state keeps the circle of the improved icon.
+   It stands alone for its section there; rows, menus and tools stay flat. */
+:is([data-negocio-panel], [data-mi-panel] .dashboard-section-content, body:has([data-negocio-panel], [data-mi-panel]) > .fixed [role="dialog"]) .ccr-empty-state .rounded-full.ccr-caja-icono {
+  background: var(--ccr-tono-hielo); box-shadow: 0 10px 22px -16px rgba(15, 23, 42, 0.55);
+}
 :is([data-independent-pro], [data-pro-panel]) :is([data-pro-lead], [data-project-card], [data-task-center-item])[data-pro-row] { padding-left: 2.25rem; }
 :is([data-independent-pro], [data-pro-panel]) :is([data-pro-lead], [data-project-card], [data-task-center-item])[data-pro-row] > :is([data-lead-icon], [data-record-icon]) { left: -0.5rem; }
 :is([data-independent-pro], [data-pro-panel]) :is([data-pro-lead], [data-project-card], [data-task-center-item])[data-pro-row]:not([data-pro-row-open]) { padding-right: 3rem; }
