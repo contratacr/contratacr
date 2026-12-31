@@ -25,7 +25,7 @@ const SalesWorkspace = dynamic(() => reconnectingImport(() => import("./sales-wo
 const DEL_NEGOCIO = { pro_agenda: "Agenda", pro_clients: "Clientes", pro_inventory: "Inventario", pro_expenses: "Gastos" } as const;
 
 /** The body of the panel of «Mi negocio»: the open section, with the ones already visited kept mounted (pro-keep-alive.tsx). */
-export function NegocioSecciones({ tab, urlTab, nombre, slug, profesional }: { /** null: a page with its own address is on screen; the visited sections wait hidden. */ tab: string | null; urlTab: string | null; nombre: string; slug: string | null; profesional: boolean }) {
+export function NegocioSecciones({ tab, urlTab, nombre, slug, profesional, retener }: { retener?: boolean; /** null: a page with its own address is on screen; the visited sections wait hidden. */ tab: string | null; urlTab: string | null; nombre: string; slug: string | null; profesional: boolean }) {
   const t = useTranslations("proPanel");
   const pc = useTranslations("ProPanelCopy");
   const locale = useLocale();
@@ -68,7 +68,7 @@ export function NegocioSecciones({ tab, urlTab, nombre, slug, profesional }: { /
       <EsqueletosSinEspera>
         <Suspense fallback={<ProSectionLoading />}>
           <PanelProExtras />
-          <ProKeepAlive current={job ? JOB_ITEM + job : tab} urlTab={job ? PRO_JOB_SECTION : urlTab} owner={user.id} render={dibujar} />
+          <ProKeepAlive current={job ? JOB_ITEM + job : tab} urlTab={job ? PRO_JOB_SECTION : urlTab} owner={user.id} retener={retener} render={dibujar} />
         </Suspense>
       </EsqueletosSinEspera>
     </SectionBoundary>

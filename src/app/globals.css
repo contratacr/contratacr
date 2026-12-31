@@ -3451,3 +3451,55 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
 
 /* The unfold mark of «Ayuda y soporte» in the phone menu: same quiet tone as the arrow of the account block. */
 .ccr-menu-completo .ccr-menu-flecha-ayuda { color: #9aa5b5 !important; width: 20px !important; height: 20px !important; stroke-width: 1.8; }
+
+/* «Mi negocio» changes screens in one go (lib/pro/cambio-de-una-vez.ts): a window the next section opens waits with it, and so do the
+   actions it puts in the header. */
+html[data-pro-cambiando] body > .fixed:has([role="dialog"]):not(:has([data-negocio-menu-abierto])),
+html[data-pro-cambiando] [data-negocio-panel] [data-pro-section-actions-slot] { visibility: hidden; }
+/* Only when it takes a moment: a thin line under the header says the tap was taken. */
+html[data-pro-cambiando] [data-negocio-cabecera]::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: #009fd9; transform-origin: left; animation: ccr-pro-cambio 2.1s ease-out 400ms both; }
+@keyframes ccr-pro-cambio { from { transform: scaleX(0); } to { transform: scaleX(0.9); } }
+
+/* ── «Todo plano» (owner 2026-12-31): Mi panel and Mi negocio, every section, form and detail ────────────────────────────────────
+   No boxes and no light-blue circles: flat rows split by a thin line, a grey band of 10px between groups. It is matched by the
+   Tailwind classes the boxes are written with, so a new section is flat without doing anything. Cards stay for content with a photo.
+   Fields, buttons, menus, chips and alerts keep their own shape. */
+:is([data-negocio-panel], [data-mi-panel] .dashboard-section-content, body:has([data-negocio-panel], [data-mi-panel]) > .fixed [role="dialog"])
+  :is(div, section, article, li, fieldset, details, form, aside, dl, ul, ol, button, a, label)[class*="rounded-"]:is([class*="border-[#d7e1ea]"], [class*="border-[#e5e7eb]"], [class*="border-[#e3e"], [class*="border-[#eef2f6]"], [class*="border-[#e5ebf1]"], [class*="border-[#e2e8f0]"], [class*="border-[#e8edf3]"]):not(
+    [role="dialog"], [role="menu"], [role="listbox"], [role="alert"], [role="switch"], [role="radio"], [role="tab"], [aria-haspopup], .ccr-perfil-plano *,
+    [class*="shadow-lg"], [class*="shadow-xl"], [class*="shadow-2xl"], [class*="absolute"], [class*="rounded-full"], [class*="overflow-x-"],
+    button:not([class*="text-left"]), a:not([class*="w-full"], [class*="text-left"], [class*="min-h-[6"], [class*="min-h-[7"]), label:not([class*="w-full"], [class*="min-w-0"], :has(input[type="checkbox"]), [data-edition-option]),
+    :has(img[class*="aspect-"], img[class*="w-full"], video, canvas, iframe)
+  ) {
+  border-width: 0 0 1px; border-style: solid; border-color: #eceef1; border-radius: 0; box-shadow: none; background-color: transparent;
+}
+:is([data-negocio-panel], [data-mi-panel] .dashboard-section-content, body:has([data-negocio-panel], [data-mi-panel]) > .fixed [role="dialog"])
+  :is(div, section, article, li, fieldset, details, form, aside, dl, ul, ol, button, a, label)[class*="rounded-"]:is([class*="border-[#d7e1ea]"], [class*="border-[#e5e7eb]"], [class*="border-[#e3e"], [class*="border-[#eef2f6]"], [class*="border-[#e5ebf1]"], [class*="border-[#e2e8f0]"], [class*="border-[#e8edf3]"]):not(
+    [role="dialog"], [role="menu"], [role="listbox"], [role="alert"], [role="switch"], [role="radio"], [role="tab"], [aria-haspopup], .ccr-perfil-plano *,
+    [class*="shadow-lg"], [class*="shadow-xl"], [class*="shadow-2xl"], [class*="absolute"], [class*="rounded-full"], [class*="overflow-x-"],
+    button:not([class*="text-left"]), a:not([class*="w-full"], [class*="text-left"], [class*="min-h-[6"], [class*="min-h-[7"]), label:not([class*="w-full"], [class*="min-w-0"], :has(input[type="checkbox"]), [data-edition-option]),
+    :has(img[class*="aspect-"], img[class*="w-full"], video, canvas, iframe)
+  ):not([data-pro-row]) { padding-inline: 0; }
+:is([data-negocio-panel], [data-mi-panel] .dashboard-section-content, body:has([data-negocio-panel], [data-mi-panel]) > .fixed [role="dialog"]) .rounded-full:is(.ccr-caja-icono, .ccr-caja-icono-plana) {
+  background: transparent; box-shadow: none;
+}
+:is([data-independent-pro], [data-pro-panel]) :is([data-pro-lead], [data-project-card], [data-task-center-item])[data-pro-row] { padding-left: 2.25rem; }
+:is([data-independent-pro], [data-pro-panel]) :is([data-pro-lead], [data-project-card], [data-task-center-item])[data-pro-row] > :is([data-lead-icon], [data-record-icon]) { left: -0.5rem; }
+:is([data-independent-pro], [data-pro-panel]) :is([data-pro-lead], [data-project-card], [data-task-center-item])[data-pro-row]:not([data-pro-row-open]) { padding-right: 3rem; }
+/* Rows of one list touch: the line between them is what separates them. */
+:is([data-negocio-panel], [data-mi-panel] .dashboard-section-content) :is(div, ul, ol, section):has(> :is(div, article, li, a, button[class*="text-left"])[class*="rounded-"]:is([class*="border-[#d7e1ea]"], [class*="border-[#e5e7eb]"]) + :is(div, article, li, a, button[class*="text-left"])[class*="rounded-"]:is([class*="border-[#d7e1ea]"], [class*="border-[#e5e7eb]"])) { row-gap: 0; }
+:is([data-negocio-panel], [data-mi-panel] .dashboard-section-content) :is(div, article, li, a, button[class*="text-left"])[class*="rounded-"]:is([class*="border-[#d7e1ea]"], [class*="border-[#e5e7eb]"]) + :is(div, article, li, a, button[class*="text-left"])[class*="rounded-"]:is([class*="border-[#d7e1ea]"], [class*="border-[#e5e7eb]"]) { margin-top: 0; }
+:is([data-negocio-panel], [data-mi-panel] .dashboard-section-content) :is(li, article)[class*="rounded-"][class*="bg-[#f7f9fc]"] { border-radius: 0; border-bottom: 1px solid #eceef1; background: transparent; padding-inline: 0; }
+:is([data-independent-pro], [data-pro-panel]) :is([data-expense-kpis], [data-finance-summary]) > div { border-color: #eceef1; }
+[data-mi-panel] [data-completion-step] span[class*="rounded-full"]:has(> svg) { background: transparent; }
+/* The column of Mi panel on a computer: its icons without the light-blue circle; the chosen one is told by its blue. */
+[data-mi-panel] aside nav span[class*="rounded-full"]:has(> svg) { background: transparent; box-shadow: none; }
+[data-mi-panel] aside nav span[class*="rounded-full"][class*="linear-gradient"]:has(> svg) { color: #008bb5; }
+/* The grey band of 10px between the groups of Mi negocio on a phone. Groups, never rows. A pseudo-element, so the
+   padding of the group does not move it. */
+@media (max-width: 639px) {
+  [data-negocio-panel] .dashboard-section-content :is(* + section:has(h2, h3), section[data-lead-followup-summary] + div)::before {
+    content: ""; display: block; height: 10px; margin: 0 -1rem 1.25rem; background: #f2f3f5;
+  }
+}
+[data-mi-panel] .dashboard-section-content ul:has(> li > a[class*="min-h-[7"]) { row-gap: 0; }

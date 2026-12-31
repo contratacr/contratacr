@@ -72,7 +72,8 @@ for(const language of ['es','en'] as const)test(`File bulk operations, permanent
   // ---- UI: library selection bar, ES/EN ----
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_files`);const library=page.locator('[data-company-files]');
   await library.getByRole('button',{name:en?'Open folder':'Abrir carpeta'}).click({timeout:60000});
-  const boxes=library.locator('[data-bulk-select]');await expect(boxes.first()).toBeVisible({timeout:60000});
+  // No boxes until «Seleccionar».
+  const boxes=library.locator('[data-bulk-select]'),start=library.locator('[data-file-bulk-start]');await expect(start).toBeVisible({timeout:60000});await expect(boxes).toHaveCount(0);await start.click();await expect(boxes.first()).toBeVisible();
   await boxes.first().check();
   const bar=library.locator('[data-file-bulk="company"]');await expect(bar.locator('[data-file-bulk-count]')).toContainText(en?'1 selected':'1 archivo seleccionado');
   await bar.getByRole('button',{name:en?'Remove favorite':'Quitar favoritos'}).click();

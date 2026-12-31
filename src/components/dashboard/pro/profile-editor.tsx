@@ -812,12 +812,8 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
       {/* ONE cohesive settings card (instead of 6 separate boxes) — the sections are
           divider-separated rows; each expands inline into a soft inset field panel. */}
       {/* Cerrada, la lista son filas sueltas, como el menú del panel; abierta,
-          la sección va en su tarjeta. Igual en el teléfono y en la computadora. */}
-      <div className={cn(
-        mobileSectionFocused
-          ? "overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-[0_10px_28px_-24px_rgba(15,23,42,0.65)]"
-          : "bg-transparent",
-      )}>
+          la sección va plana, sin tarjeta (2026-12-31). */}
+      <div>
       <div className={cn(!mobileSectionFocused && "ccr-perfil-plano flex flex-col")}>
       {!mobileSectionFocused && (
         <h2 className="hidden pb-1.5 text-[19px] font-extrabold leading-6 text-[#162543] lg:block">{locale === "en" ? "My profile" : "Mi perfil"}</h2>

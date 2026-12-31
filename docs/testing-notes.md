@@ -7665,3 +7665,23 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - [ ] Debajo, una sola lista «Para hoy»: citas de hoy, seguimientos de hoy o atrasados, solicitudes sin responder, cotizaciones sin respuesta, cobros, órdenes abiertas y sugerencias (con su "✕"). Ocho filas y «Ver todo». Sin nada: "Hoy no tiene pendientes". Reemplaza las notas anteriores sobre el inicio; las citas de otros días quedan en Citas.
 - [ ] Clientes muestra arriba los Seguimientos; Proyectos muestra debajo las Órdenes abiertas (totales y filtros).
 - Probado con la pantalla suelta y datos de mentira (mi-negocio-inicio-unit, teléfono y computadora). Se actualizaron los selectores de pro-home-guide, pro-barra-y-menu, pro-panel-aparte y pro-tools-profile-menu, sin correrlas (piden la base local). Falta: aplicación real y app iPhone/Android. Las órdenes abiertas cuentan como máximo 50 (límite del servidor).
+
+## Menú del teléfono: la cuenta es una fila más (31-dic)
+- Con sesión, la primera fila es «Mi panel» con la foto en el lugar del icono, sin flecha. Las flechas quedan solo en las filas que se despliegan.
+- En «Ayuda y soporte», «Escribir a soporte» va de primero.
+- Dentro de «Mensajes» ya no sale el icono de mensajes en la barra de arriba.
+
+## Mi negocio: «Para hoy», un solo cambio de pantalla, «Fijar» y «Seleccionar» (31-dic)
+
+- [ ] «Para hoy»: cada fila dice arriba su sección (Citas, Seguimientos, Solicitudes, Cotizaciones, Cobros, Órdenes; en las sugerencias, Clientes, Catálogo, Gastos o Equipo).
+- [ ] Tocar una fila de «Para hoy», una casilla de la cuadrícula o una fila del menú: la pantalla no cambia hasta que la sección está lista y entonces cambia una sola vez, sin pasar por cargas intermedias. Si tarda, sale una línea fina bajo la barra; a los 2,5 s entra con su esqueleto. Probar con datos lentos en teléfono real.
+- [ ] Proyectos: el menú «…» dice «Fijar proyecto» y «Desfijar proyecto» (antes «Anclar»).
+- [ ] Sin casillas a la vista en Archivos del negocio, archivos de un proyecto, Solicitudes en tabla (computadora) y Selecciones: aparecen al tocar «Seleccionar» y «Cancelar» las quita. Las casillas de formularios no cambian.
+
+## «Todo plano» en Mi panel y Mi negocio (31-dic)
+
+- [ ] Teléfono y computadora: listas, herramientas, formularios y detalles sin cuadros ni círculos celestes; filas con línea fina. Mi panel conserva la franja gris entre grupos del menú y de Mi perfil.
+- [ ] La cuadrícula de Inicio de Mi negocio va sin cuadros, separada por líneas finas.
+- [ ] Siguen con borde a propósito: campos, botones, avisos de color, opciones de color de documentos, vista previa de documentos y el resumen «Siguiente paso».
+- [ ] En computadora, Mi panel conserva el marco de la columna y de la sección.
+- Cómo está hecho: regla «Todo plano» al final de src/app/globals.css (alcance: [data-negocio-panel], [data-mi-panel] y sus diálogos). Una sección nueva sale plana sola.

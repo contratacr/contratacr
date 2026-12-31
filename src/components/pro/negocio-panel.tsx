@@ -23,6 +23,7 @@ import { useDarkStatusBar } from "@/lib/native-status-bar";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { OPEN_IN_BUSINESS } from "@/lib/pro/business-tab";
 import { proHubItemActive } from "@/lib/pro/hub-sections";
+import { CAMBIO_DE_UNA_VEZ, alEstarLista, deUnaVez } from "@/lib/pro/cambio-de-una-vez";
 import { PRO_PATH_CHANGED, backPro, currentProPath, navigatePro, panelProTab, proMayLeave, proUp, proUpFromSection, pushProPath, setProNavigationAccount } from "@/lib/pro/navigation";
 import { useProPlaceHub } from "@/lib/pro/place-hub-client";
 import { PRO_MENU_HOME_ICON, panelProGroup, panelProTitle, proMenuGroups, proMenuHomeLabel, proMenuItemModule, proMenuStartLabel, type ProMenuGroup, type ProMenuItem } from "@/lib/pro/pro-menu";
@@ -120,15 +121,37 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
   const hueco = pagina ? null : HUECOS[tab] ?? null;
   const conAsistente = useSiteFeatures().directorySections.length > 0 && cabeceraLlevaAsistente("/dashboard/pro", params.get("tab"));
 
-  // Every section opens at its top; coming back through the history keeps the place.
   const pantalla = pagina ?? `${tab}|${grupo ?? ""}|${params.get("empresa") ?? ""}|${proyecto ?? ""}`;
-  const primera = useRef(true);
+  // A tap on a row, a tile or the menu: the header and the body that are painted stay until the next section is ready, then change at once.
+  const clave = proyecto ? `job:${proyecto}` : tab;
+  const vista = { clave, pantalla, titulo, inicio, volverA, hueco };
+  const [pintada, setPintada] = useState(vista);
+  const [pedido, setPedido] = useState<string | null>(null);
+  const esperando = pedido !== null && pedido !== clave && !pagina;
+  if (!esperando && (pintada.pantalla !== pantalla || pintada.inicio !== inicio || pintada.hueco !== hueco || pintada.clave !== clave || (typeof titulo === "string" && pintada.titulo !== titulo))) setPintada(vista);
+  const cabeza = esperando ? pintada : vista;
   useEffect(() => {
+    const alPedir = () => setPedido(clave);
+    window.addEventListener(CAMBIO_DE_UNA_VEZ, alPedir);
+    return () => window.removeEventListener(CAMBIO_DE_UNA_VEZ, alPedir);
+  }, [clave]);
+  useLayoutEffect(() => {
+    if (!esperando) return;
+    const raiz = document.documentElement;
+    raiz.dataset.proCambiando = "";
+    const parar = alEstarLista(() => setPedido(null));
+    return () => { parar(); delete raiz.dataset.proCambiando; };
+  }, [esperando]);
+
+  // Every section opens at its top; coming back through the history keeps the place.
+  const primera = useRef(true);
+  const arriba = cabeza.pantalla;
+  useLayoutEffect(() => {
     const alAbrir = primera.current;
     primera.current = false;
     if (alAbrir && documentoRecienAbierto() || regresoPorHistorial()) return;
     iniciarSeccionArriba();
-  }, [pantalla]);
+  }, [arriba]);
 
   /** Another address of this panel: the frame stays and only the content changes. The open editor is asked first. */
   const irDentro = useCallback((destino: string, enSuLugar = false) => {
@@ -197,9 +220,10 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
       if (destino !== currentProPath()) irDentro(destino);
       return;
     }
-    if (!item) { if (!inicio) navigatePro("pro_tools"); return; }
+    if (!item) { if (!inicio) { deUnaVez(); navigatePro("pro_tools"); } return; }
     // The row of the section that is open, with nothing else open inside, stays where it is.
     if (currentProPath() === direccion(item)) return;
+    if (!item.team) deUnaVez();
     openProMenuItem(item, en);
   };
   const alTocar = (item: ProMenuItem | null) => (e: MouseEvent) => {
@@ -236,23 +260,23 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
       </aside>
 
       <header data-negocio-cabecera className={cn(PANEL_LATERAL.cabecera, "sticky top-0 z-40")}>
-        <div className={cn("flex min-h-16 items-center px-1.5", !inicio && "gap-1")}>
+        <div className={cn("flex min-h-16 items-center px-1.5", !cabeza.inicio && "gap-1")}>
           <button type="button" data-negocio-menu aria-label={t("openMenu")} aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10 lg:hidden")}>
             <Menu aria-hidden className="h-6 w-6" />
           </button>
-          {inicio ? <Marca className="ml-1.5" /> : (
-            <button type="button" data-native-back="dashboard-section" aria-label={volverA} onClick={volver} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}>
+          {cabeza.inicio ? <Marca className="ml-1.5" /> : (
+            <button type="button" data-native-back="dashboard-section" aria-label={cabeza.volverA} onClick={volver} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}>
               <ArrowLeft className={CABECERA_GLIFO} />
             </button>
           )}
-          <h1 data-panel-section-title className={cn(CABECERA_TITULO, "flex-1 text-white")}>{titulo}</h1>
+          <h1 data-panel-section-title className={cn(CABECERA_TITULO, "flex-1 text-white")}>{cabeza.titulo}</h1>
           {/* The section's own «…» is drawn for a white header. */}
           <div className="flex shrink-0 items-center [&_[aria-haspopup]]:!bg-transparent [&_[aria-haspopup]]:!text-white">
-            {hueco && telefono && <div id={hueco} className="h-11 w-11 shrink-0 empty:hidden" />}
+            {cabeza.hueco && telefono && <div id={cabeza.hueco} className="h-11 w-11 shrink-0 empty:hidden" />}
             <div data-pro-section-actions-slot className={cn("flex shrink-0", proyecto && "min-h-11 min-w-11")} />
           </div>
           {/* Mensajes and the bell, as on the home screens of the phone web. Also in the app: the bar of this panel has no Mensajes. */}
-          {user && inicio && telefono && (
+          {user && cabeza.inicio && telefono && (
             <div data-negocio-avisos className="flex shrink-0 items-center gap-0.5 [&_a]:!text-white [&_button]:!text-white [&_a:hover]:!bg-white/10 [&_button:hover]:!bg-white/10">
               <NavMessagesIcon />
               <span className="grid min-h-10 min-w-10 place-items-center"><NotificationBell scope="all" /></span>
@@ -272,13 +296,13 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
       <main id="contenido" className="min-w-0 flex-1 pb-24">
         <div className={cn(PANEL_LATERAL.contenido, "max-lg:pt-4")}>
           <div className={"mb-5 hidden min-h-11 items-center gap-2 lg:flex"}>
-            {!inicio && (
-              <button type="button" data-panel-desktop-back data-ccr-section-back aria-label={volverA} onClick={volver} className={cn(CABECERA_BOTON, "-ml-2")}>
+            {!cabeza.inicio && (
+              <button type="button" data-panel-desktop-back data-ccr-section-back aria-label={cabeza.volverA} onClick={volver} className={cn(CABECERA_BOTON, "-ml-2")}>
                 <ArrowLeft className={CABECERA_GLIFO} />
               </button>
             )}
-            <h1 data-panel-section-title className={cn(CABECERA_TITULO, "flex-1")}>{titulo}</h1>
-            {hueco && !telefono && <div id={hueco} className="h-11 w-11 shrink-0 empty:hidden" />}
+            <h1 data-panel-section-title className={cn(CABECERA_TITULO, "flex-1")}>{cabeza.titulo}</h1>
+            {cabeza.hueco && !telefono && <div id={cabeza.hueco} className="h-11 w-11 shrink-0 empty:hidden" />}
             <div data-pro-section-actions-slot className={cn("flex shrink-0 items-center", proyecto && "min-h-11 min-w-11")} />
             {user && !telefono && (
               <div data-negocio-avisos className="flex shrink-0 items-center gap-0.5">
@@ -288,11 +312,11 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
             )}
           </div>
           <SaveStatusProvider>
-            <div data-dashboard-current={pagina ? pagina.split("/")[0] : tab} className="dashboard-section-content min-w-0">
+            <div data-dashboard-current={pagina ? pagina.split("/")[0] : tab} className="dashboard-section-content relative min-w-0">
               <EnSuObjeto.Provider value={inicial.enSuObjeto}><ProAccessConfirmed.Provider value={cuenta}><NegocioDelMiembro.Provider value={negocio}>
                 <FirstSteps.Provider value={inicial.pasos}><PanelBodyReady.Provider value={pagina ? <></> : accesoAlInicio}>
                   {/* Outside the lazy body: its own wait is in the first HTML too, and nothing goes blank when one skeleton relieves the other. */}
-                  <EsqueletosSinEspera><NegocioSecciones tab={pagina ? null : tab} urlTab={pagina ? null : params.get("tab")} nombre={inicial.nombre} slug={inicial.slug} profesional={inicial.profesional} /></EsqueletosSinEspera>
+                  <EsqueletosSinEspera><NegocioSecciones tab={pagina ? null : tab} urlTab={pagina ? null : params.get("tab")} nombre={inicial.nombre} slug={inicial.slug} profesional={inicial.profesional} retener={esperando} /></EsqueletosSinEspera>
                 </PanelBodyReady.Provider></FirstSteps.Provider>
                 <EnPanelDeNegocio.Provider value={true}>
                   {/* The restaurant's own links are in the menu. */}
