@@ -318,55 +318,32 @@ export function PhotoGallery({ professionalId, initialUrls = [], initialItems, p
         />
       )}
 
-      {/* One-per-row case cards: outcome summary + small proof photo stack. */}
+      {/* One flat row per case (owner 2026-12-31): miniature, title and date. The card with the photo stays in the public profile. */}
       {shownCases.length > 0 && (
-        <div className="grid grid-cols-1 gap-4">
+        <ul data-case-rows className="flex flex-col">
           {shownCases.map((c) => (
-            <div key={c.id} className="overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-sm">
-              <div className="p-4">
-                <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
-                  <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0089bb]">{label(c.profession)}</p>
-                  {c.title && <p className="mt-1 text-[16px] font-bold leading-snug text-[#162543] [overflow-wrap:anywhere]">{c.title}</p>}
-                  {c.description && <p className="mt-1.5 text-[13px] leading-relaxed text-[#6b7280] [overflow-wrap:anywhere]">{c.description}</p>}
-                  {c.recipient && (
-                    <p className="mt-2 text-xs font-medium text-[#374151] [overflow-wrap:anywhere]">{c.recipient}</p>
-                  )}
-                  </div>
-
-                  {c.photos.length > 0 && (
-                    <div className="flex shrink-0 -space-x-3 pt-1 sm:self-auto">
-                      {c.photos.slice(0, MAX_PHOTOS_PER_CASE).map((url) => (
-                      <div
-                        key={`${c.id}-${url}`}
-                        className="relative h-14 w-14 overflow-hidden rounded-xl border-2 border-white bg-white shadow-sm sm:h-16 sm:w-16"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={r2Thumb(url, 220)} alt={c.title ?? ""} className="h-full w-full object-cover" />
-                      </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="mt-3 flex items-center justify-between gap-2 pt-3">
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-[#68778d]">
-                    {c.photos.length > 0 && <span className="inline-flex items-center gap-1"><Images className="h-3 w-3 text-[#374151]" /> {t("photosCount", { count: c.photos.length })}</span>}
-                    {c.date && <span className="inline-flex items-center gap-1"><CalendarDays className="h-3 w-3 text-[#374151]" /> {c.date}</span>}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-0.5">
-                    <AppTooltip label={t("edit")}>
-                      <button onClick={() => openEdit(c)} className="flex h-8 w-8 items-center justify-center rounded-lg text-[#6b7280] hover:bg-[#EBF5FB] hover:text-[#009FD9] transition-colors" aria-label={t("edit")}><Pencil className="h-3.5 w-3.5" /></button>
-                    </AppTooltip>
-                    <AppTooltip label={t("remove")}>
-                      <button onClick={() => void deleteCase(c.id)} className="flex h-8 w-8 items-center justify-center rounded-lg text-[#6b7280] hover:bg-red-50 hover:text-red-500 transition-colors" aria-label={t("remove")}><Trash2 className="h-3.5 w-3.5" /></button>
-                    </AppTooltip>
-                  </div>
-                </div>
+            <li key={c.id} data-case-row className="flex min-h-[72px] items-center gap-3 border-b border-[#eceef1] py-3 max-sm:last:border-b-0">
+              {c.photos[0] ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={r2Thumb(c.photos[0], 220)} alt={c.title ?? ""} className="size-14 shrink-0 rounded-xl bg-[#eef2f6] object-cover" />
+              ) : (
+                <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-xl bg-[#eef2f6] text-[#68778d]"><Images className="h-5 w-5" /></span>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-bold leading-snug text-[#162543] [overflow-wrap:anywhere]">{c.title || label(c.profession)}</p>
+                {c.date && <p className="mt-0.5 flex items-center gap-1 text-[12px] text-[#68778d]"><CalendarDays className="h-3 w-3 shrink-0" aria-hidden />{c.date}</p>}
               </div>
-            </div>
+              <div className="flex shrink-0 items-center gap-0.5">
+                <AppTooltip label={t("edit")}>
+                  <button onClick={() => openEdit(c)} className="flex h-11 w-11 items-center justify-center rounded-lg text-[#6b7280] hover:bg-[#EBF5FB] hover:text-[#009FD9] transition-colors" aria-label={t("edit")}><Pencil className="h-4 w-4" /></button>
+                </AppTooltip>
+                <AppTooltip label={t("remove")}>
+                  <button onClick={() => void deleteCase(c.id)} className="flex h-11 w-11 items-center justify-center rounded-lg text-[#6b7280] hover:bg-red-50 hover:text-red-500 transition-colors" aria-label={t("remove")}><Trash2 className="h-4 w-4" /></button>
+                </AppTooltip>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
       {/* El MISMO vacío que el resto del panel: tarjeta blanca de borde continuo,
