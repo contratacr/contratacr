@@ -62,6 +62,10 @@ Cada ambiente tiene su propio depósito **privado**, sin dominio público: `cont
 
 Falta solo configuración: no lleva SQL ni D1 y no depende de las demás áreas. **"Agente"** es lo que puede hacer un agente con permiso para test; **"secreto"** es lo que guarda un secreto en un Worker o usa una llave, y necesita que el dueño lo haga o lo autorice. Los dos secretos solo llevan nombres de depósitos, no claves.
 
+**Estado en test (31 de diciembre de 2026): preparado y apagado.** El paso 1 está hecho (`contratacr-archivos-test`, sin `r2.dev` ni dominio) y el 2 también (`FILES_R2=1` en `D1_SWITCHES`). Ningún Worker tiene `FILES_R2_WRITE` ni `FILES_R2_READ`, así que todo sigue en Supabase. Faltan del 3 al 7, que necesitan el sí del dueño. En el depósito hay una muestra de 5 logos (28 KB), subida y bajada con `wrangler`: mismo SHA-256 en los dos lados. No reemplaza el paso 5.
+
+El paso 4 pide `SUPABASE_SERVICE_ROLE_KEY` de test y `CLOUDFLARE_API_TOKEN`. La primera está en el `.env.test` de test; el token solo está como secreto de GitHub, que no se puede leer: lo pone el dueño en la terminal, o una llave de R2 limitada a ese depósito. Para una muestra, `--buckets` sin `dir-logos` son unos 64 archivos (1,4 MB); con `READ` encendido, lo que no se copió sale de Supabase.
+
 | # | Quién | Qué | Cómo se sabe que quedó |
 |---|---|---|---|
 | 1 | Agente | `npx wrangler r2 bucket create contratacr-archivos-test`, privado: sin `r2.dev` ni dominio | sale en `npx wrangler r2 bucket list` |
@@ -151,4 +155,4 @@ Logos, casos de soporte, CV y la foto del anuncio son inventados, porque la base
 
 **Repetido el 2026-12-30** con el código y el SQL de ese día (hasta la 980): 19 depósitos y 1.991 archivos copiados con las mismas huellas, 0 diferencias; leyendo de R2, 53 subidos, 226 vistos, 544 negados y 16 borrados con las dos cuentas, otra y sin sesión; y el regreso a Supabase. Ahora incluye las notas de voz: las oyen las dos personas del chat y nadie más. Es `scripts/cambio/ensayo.mjs`; si la base local ya tiene SQL aplicado a mano, se le dice con `--applied=936,937,938`.
 
-**Sin comprobar:** R2 de verdad (no existe el depósito), en particular que su MD5 coincida con el de Supabase; las pantallas en un navegador y en la app; el tamaño final de los Workers. De Pro, las pantallas.
+**Sin comprobar:** con R2 de verdad, que el MD5 que R2 da al listar coincida con el de Supabase (en la muestra de 5 logos, el de Supabase es el MD5 de los bytes); las pantallas en un navegador y en la app; el tamaño final de los Workers. De Pro, las pantallas.

@@ -925,6 +925,8 @@ Sin el SQL 940 todo sigue como antes y la opción no aparece.
 
 ## 27 dic: archivos desde R2 en test (`docs/infra/archivos-r2.md`, sección 4)
 
+31 de diciembre: depósito y enlace puestos en test, apagado (sin los dos secretos). Estas pruebas van cuando se encienda; hoy adjuntos, logos y CV deben verse igual que antes.
+
 - [ ] Con `FILES_R2_READ` en `todos`: abrir una foto, un PDF y una nota de voz en Mensajes y Soporte, en web y en el app. Se ven igual que antes.
 - [ ] Lo mismo con un caso de soporte recién abierto: quien lo abrió ve su adjunto; con otra cuenta, la misma dirección no abre.
 - [ ] Copiar la dirección de un adjunto y abrirla con otra cuenta y sin cuenta: no abre.
