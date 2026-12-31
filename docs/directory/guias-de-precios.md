@@ -150,11 +150,11 @@ Se buscó la página de condiciones de cada fuente publicada (enlaces de la port
 | camarasseguridad.net | Su `robots.txt` excluye a los lectores de IA. |
 | iaconcr.com, serviciotecnicomyf.com, multiservicioscascante.com, serviciotecnicoesquivel.com | Cortan la conexión con un lector identificado; sus condiciones no se pueden leer. |
 
-### Ronda 144: 31 de diciembre de 2026, de 14:55 a 15:23
+### Ronda 144: 31 de diciembre de 2026, de 14:55 a 15:21
 
 Copia previa: `observaciones-servicios.antes-2026-12-31-ronda-144.json`. No se leyó nada de HuliHealth ni de AgendaPro. 36 precios anotados (`o762` a `o797`), 27 publicados.
 
-**Depilación o perfilado de cejas** (₡5.000 / ₡6.000 / ₡7.000) y **uñas Gel X** (₡16.000 / ₡17.000 / ₡21.500) ya no dependen de esas dos fuentes: tienen 5 o más propias. De los 52 trabajos con precio típico, dependen de ellas 34 (antes 36).
+**Depilación o perfilado de cejas** (₡5.000 / ₡6.000 / ₡7.300) y **uñas Gel X** (₡16.000 / ₡17.000 / ₡21.500) ya no dependen de esas dos fuentes: tienen 5 o más propias. De los 52 trabajos con precio típico, dependen de ellas 34 (antes 36).
 
 Les faltan fuentes propias (5 para el típico): resina dental y drenaje linfático, 4; uñas acrílicas, manicure sin gel y axilas, 3; laminado de cejas y pestañas clásicas, 2; limpieza dental, 1.
 
