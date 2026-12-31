@@ -70,16 +70,16 @@ export function SearchFilters({vertical,values,facets,locale,action,sorts,panel=
  const activeFilters=Object.entries(values).filter(([k,v])=>!!v&&!['q','sort','cursor','page','lat','lng','bbox'].includes(k)).length;
  const grid=panel?'grid grid-cols-1 gap-3':'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1';
  const kinds=placeSection(vertical)?.kinds??[],example=PRODUCT_EXAMPLE[vertical]??PRODUCT_EXAMPLE.supermercados!;
- return <form method="get" action={action} role="search" aria-label={t('Buscar y filtrar','Search and filter')} className={`space-y-4 text-[#162543] ${panel?'':'rounded-2xl border border-slate-200 bg-white p-4'}`} data-search-filters={vertical}>
+ return <form method="get" action={action} role="search" aria-label={t('Buscar y filtrar','Search and filter')} className={`space-y-4 text-[#162543] ${panel?'':'lg:rounded-2xl lg:border lg:border-slate-200 lg:bg-white lg:p-4'}`} data-search-filters={vertical}>
   {/* 2026-11-27: the section chips (cuisine, brand, soda, ATM, CCSS/MEP, reservations) have no field here; kept as they are. */}
   {sectionExtraFilters(vertical).map(k=>values[k]?<input key={k} type="hidden" name={k} value={values[k]}/>:null)}
   {/* 2026-11-29 (602): minimum rating, price level and offers are chips too; kept the same way. */}
   {!listing&&(['ratingMin','priceLevel','offers'] as const).map(k=>values[k]?<input key={k} type="hidden" name={k} value={values[k]}/>:null)}
   {/* «Buscar en esta zona» (2026-12-09): the map area stays while other filters change. */}
   {!listing&&values.bbox&&<input type="hidden" name="bbox" value={values.bbox}/>}
-  <label className={field}>{t('¿Qué busca?','What are you looking for?')}
-   <input type="search" name="q" maxLength={100} defaultValue={values.q??''} className={input} enterKeyHint="search"/></label>
-  {(()=>{const fields=<>
+  {(()=>{const search=<label className={field}>{t('¿Qué busca?','What are you looking for?')}
+   <input type="search" name="q" maxLength={100} defaultValue={values.q??''} className={`${input} w-full min-w-0`} enterKeyHint="search"/></label>;
+  const fields=<>
   <fieldset className={grid}>
    <legend className="mb-2 text-base font-bold lg:text-sm">{t('Ubicación','Location')}</legend>
    <Text name="province" label={t('Provincia','Province')} values={values} list="dir-provinces" placeholder={t('Todas las provincias','All provinces')}/>
@@ -150,15 +150,10 @@ export function SearchFilters({vertical,values,facets,locale,action,sorts,panel=
    <select name="sort" defaultValue={values.sort??'relevance'} className={input}>
     {sortOptions.map(s=><option key={s} value={s} disabled={s==='distance'&&!values.lat}>{sortLabel(s,en)}{s==='distance'&&!values.lat?t(' (requiere su ubicación)',' (needs your location)'):''}</option>)}
    </select></label>
-  </>;return panel?<div className="space-y-4">{fields}</div>:<FiltersDisclosure en={en} active={activeFilters}>{fields}</FiltersDisclosure>;})()}
-  {panel
-   ?<div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-[#eef2f6] bg-white px-4 pb-1 pt-3">
+  </>;return panel?<div className="space-y-4">{search}{fields}</div>:<FiltersDisclosure en={en} active={activeFilters} search={search} clearHref={action}>{fields}</FiltersDisclosure>;})()}
+  {panel&&<div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-[#eef2f6] bg-white px-4 pb-1 pt-3">
     <a href={action} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Limpiar','Clear')}</a>
     <button type="submit" className="inline-flex min-h-11 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white hover:bg-[#0089bb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#162543]">{t('Aplicar filtros','Apply filters')}</button>
-   </div>
-   :<div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
-   <button type="submit" className="min-h-11 rounded-xl bg-[#162543] px-5 font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b7fab]">{t('Aplicar filtros','Apply filters')}</button>
-   <a href={action} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 px-5 font-semibold">{t('Limpiar','Clear')}</a>
-  </div>}
+   </div>}
  </form>;
 }
