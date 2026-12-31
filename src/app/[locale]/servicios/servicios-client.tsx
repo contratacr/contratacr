@@ -348,13 +348,13 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
             // Same rows as production (owner 2026-12-07: no photo tiles). A place category (restaurants,
             // pharmacies...) is one more row and opens its own page.
             mobileGroup.ids.length === 0 ? (
-              <PanelEmptyState plano tamano="compacto" icon={mobileGroup.Icon} title={tp("emptyHeading")} className="mx-4 mt-3 min-h-[9rem] rounded border border-[#d7e1ea] bg-white" />
+              <PanelEmptyState plano tamano="compacto" icon={mobileGroup.Icon} title={tp("emptyHeading")} className="mx-4 mt-3 min-h-[9rem]" />
             ) : (
-            <section data-group-service-rows data-iris={iris ? "" : undefined} style={iris ? { transformOrigin: `${iris.x}px ${iris.y}px` } : undefined} className="mx-4 mt-3 overflow-hidden rounded border border-[#d7e1ea] bg-white">
+            <section data-group-service-rows data-iris={iris ? "" : undefined} style={iris ? { transformOrigin: `${iris.x}px ${iris.y}px` } : undefined} className="mt-3 bg-white">
               {filasDe(mobileGroup).map((id) => {
                 const IconoFila = dirOn ? icono(id) : null;
                 return (
-                <Link key={id} href={enlace(id)} data-group-service-row={id} className="flex min-h-[62px] items-center gap-3 border-b border-[#d7e1ea] px-4 py-3 last:border-b-0">
+                <Link key={id} href={enlace(id)} data-group-service-row={id} className="flex min-h-[62px] items-center gap-3 border-b border-[#eceef1] px-4 py-3 last:border-b-0">
                   {IconoFila && (
                     <span className={ROW_ICON_SM}>
                       <IconoFila className="h-[18px] w-[18px]" aria-hidden />
@@ -369,7 +369,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
             </section>
             )
           ) : (
-              <section data-services-groups className="mx-4 mt-3 overflow-hidden rounded border border-[#d7e1ea] bg-white">
+              <section data-services-groups className="mt-3 bg-white">
                 {mobileGroups.map((group) => {
                   const IconoGrupo = group.Icon;
                   return (
@@ -378,7 +378,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                       type="button"
                       data-testid="services-mobile-group-option"
                       onClick={(event) => selectGroup(group.key, true, event.currentTarget)}
-                      className="flex min-h-[62px] w-full items-center justify-between gap-3 border-b border-[#d7e1ea] bg-white px-4 py-3 text-left last:border-b-0"
+                      className="flex min-h-[62px] w-full items-center justify-between gap-3 border-b border-[#eceef1] bg-white px-4 py-3 text-left last:border-b-0"
                     >
                       <span className={rowIconTono("hielo", "sm")}>
                         <IconoGrupo className="h-[18px] w-[18px]" />
