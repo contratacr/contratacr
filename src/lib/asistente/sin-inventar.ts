@@ -48,7 +48,7 @@ export function cifrasNuevas(antes:readonly string[],texto:string,previo=''):num
 /* «Ahora para Luis»: another client keeps the tool. */export const otroCliente=(antes:readonly string[],texto:string):boolean=>[...antes.slice(-6),texto].some(x=>/otr[oa] client|(?:another|new) (?:client|customer)|ahora (?:para|a)\b|now for\b/.test(plegado(x)));
 const totalDe=(x:string)=>((y?:string)=>y?Number(y.replace(/[.,](?=\d{3}(?!\d))/g,'').replace(',','.')):undefined)((x.match(/(?:total[^\d\n]{0,20}|= ?)[₡$]? ?\d[\d.,]*/gi)??x.match(/\d[\d.,]*/g))?.at(-1)?.match(/\d[\d.,]*\d|\d/g)?.at(-1)),renglones=(x:string):string[]=>x.replace(/[₡$]/g,'').match(/\d+ × \d[\d.,]*\d/g)??[];
 /** After a change (round 137): the total of before is not shown again, and one thing taken off does not take two lines. */
-export const esCambio=(texto:string):boolean=>(t=>/\d|mitad|half|quit|remove|take (?:off|out)|without|\bsin\b|ya no/.test(t)&&(CAMBIA.test(t)||/\b(?:agreg\w*|add|se me olvid\w*|falt[oó] contar|forgot)\b/.test(t)))(plegado(texto));
+/* A count in words is one too: «twice not three times» (round 143). */export const esCambio=(texto:string):boolean=>(t=>/\d|mitad|half|quit|remove|take (?:off|out)|without|\bsin\b|ya no|\b(?:once|twice|(?:una|dos|tres|cuatro|cinco|seis) (?:vez|veces))\b/.test(t)&&(CAMBIA.test(t)||/\b(?:agreg\w*|add|se me olvid\w*|falt[oó] contar|forgot)\b/.test(t)))(plegado(texto));
 export function cambioMalHecho(texto:string,dichos:readonly string[],previo:string,nuevo:string):boolean{
  if(!esCambio(texto))return false;const t=plegado(texto);
  const a=totalDe(previo),sabe=[...dichos,previo].flatMap(x=>numerosDichos(x).flatMap(n=>n.valores));/* In a change of how many they are the total repeats, and the share is new. */return a!==undefined&&totalDe(nuevo)===a&&numerosDichos(nuevo).every(n=>n.valores.some(v=>sabe.includes(v)))||/\b(?:quit[ea]\w*|remove|take (?:off|out)) (?:un|una|one|a) /.test(t)&&!/ (?:y|and) /.test(t)&&renglones(previo).filter(x=>!renglones(nuevo).includes(x)).length>1;
@@ -99,4 +99,60 @@ export function servicioEIva(texto:string,l:L):string|null{
  if(base.length!==1||todos.some(v=>v!==base[0]&&v!==1&&v!==10&&v!==13&&v!==n))return null;
  const b=base[0]!,red=(v:number)=>$?Math.round(v*100)/100:Math.round(v),d=(v:number)=>`${$?'$':'₡'}${cifra(v,l)}`,s=red(b*.1),i=red(b*.13),total=red(b+s+i),es=l==='es',cada=n>1?red(total/n):0;
  return `${d(b)} + ${es?'10 % de servicio':'10% service'} (${d(s)}) + ${es?'13 % de IVA':'13% VAT'} (${d(i)}) = ${d(total)} ${es?'en total':'in total'}.`+(cada?`\n${es?'Entre':'Split by'} ${n}: ${d(cada)} ${es?'cada uno':'each'}${Math.abs(cada*n-total)<.001?'':es?', redondeado':', rounded'}.`:'')+`\n${es?'El IVA se calcula sobre el consumo, no sobre el servicio.':'The VAT is charged on the food and drink, not on the service charge.'}`;
+}
+
+const vale=(n:string)=>Number(n.replace(/[.,]+$/,'').replace(/[.,](?=\d{3}(?!\d))/g,'').replace(',','.'));
+/**
+ * «Si me sobran 12 que no vendí», after cost, price and how many (round 143): the unsold bring nothing in and were paid for. A model gave the profit of
+ * the sold ones only.
+ */
+export function sinVender(texto:string,antes:readonly string[],l:L):string|null{
+ const t=plegado(texto).replace(/['’]/g,'');
+ const n=/\b(?:me )?(?:sobr(?:an|aron|a|o)|qued(?:an|aron|a|o)) (\d{1,4})(?: \p{L}+)? (?:que no (?:(?:las?|los?) )?vend\p{L}+|sin vender)\b|\bno (?:logro vender|logre vender|vendo|vendi) (\d{1,4})\b|\b(\d{1,4})(?: of them)?(?: (?:are|were|is))? (?:unsold|left (?:over )?unsold|dont sell|didnt sell|do not sell|did not sell)\b|\bi (?:dont|didnt|cant|couldnt) sell (\d{1,4})\b/u.exec(t);
+ if(!n||(t.match(/\d+(?:[.,]\d+)*/g)??[]).length!==1||/\b(?:rebaj|descuent|mitad|regal|despues|manana|discount|half|later|tomorrow|reduced)\p{L}*/u.test(t))return null;
+ const sobran=Number(n[1]??n[2]??n[3]??n[4]),dichos=antes.slice(-3).map(x=>plegado(x).replace(/['’]/g,'')),x=dichos.join(' . ');
+ const uno=(re:RegExp)=>{const v=[...new Set([...x.matchAll(re)].map(m=>vale(m[1]!)))];return v.length===1?v[0]!:null;};
+ const costo=uno(/\b(?:cuestan?(?: hacer(?:l[oa]s?)?)?(?: cada un[oa])?|costo (?:de )?cada un[oa](?: es)?(?: de)?|costs? me|cost(?:s)? (?:to make )?each(?: is)?) [₡$]? ?(\d[\d.,]*\d|\d)/g),
+  precio=uno(/\b(?:vendo(?: \p{L}+){0,3}? (?:a|en)|sell(?: (?:them|each|it))? (?:for|at)) [₡$]? ?(\d[\d.,]*\d|\d)/gu),
+  hechas=uno(/\b(?:si vendo|vendo|hago|hice|if i sell|i sell|i make|i made) (\d{1,4})(?![\d.,]| mil\b| colones\b)/g);
+ if(costo===null||precio===null||hechas===null||!(sobran>0&&sobran<hechas))return null;
+ const s=/\$|\b(?:dolar\p{L}*|dollars?)\b/u.test(x)?'$':'₡',d=(v:number)=>`${s}${cifra(Math.round(v*100)/100,l)}`,v=hechas-sobran,g=v*precio-hechas*costo,es=l==='es';
+ return `${es?'Vendidas':'Sold'}: ${v} × ${d(precio)} = ${d(v*precio)}.\n${es?`Hacer las ${hechas} le costó`:`Making all ${hechas} cost you`}: ${hechas} × ${d(costo)} = ${d(hechas*costo)}.\n${g>=0?es?'Gana':'You make':es?'Pierde':'You lose'} ${d(Math.abs(g))}.\n${es?`Las ${sobran} sin vender ya van en el costo; si las vende después, súmelo.`:`The ${sobran} unsold are already in the cost; if you sell them later, add that.`}`;
+}
+
+/** A payment shared by the days (or hours) each one worked, all said in one message (round 143). */
+export function porLoTrabajado(texto:string,l:L):string|null{
+ const t=plegado(texto);
+ if(!/\b(?:repart\p{L}*|divid\p{L}*|split|cuanto (?:le )?(?:toca|va)|how much (?:each|does each)|fair\p{L}*|justo)\b/u.test(t)||/\b(?:por dia|al dia|por hora|la hora|cada dia|per (?:day|hour)|a day|an hour|gast\p{L}+|material\p{L}*|adelant\p{L}+|aparte|expenses?|advance|ademas|extra)\b/u.test(t))return null;
+ const gente:{quien:string;n:number}[]=[];let unidad='';const resto:string[]=[];
+ for(const trozo of texto.split(/[,;:?!]|\.(?!\d)|\s(?:y|and|e)\s/iu)){
+  const m=/^\s*(?:(?:y|and)\s+)?((?:(?:mi|my)\s+)?\p{L}{1,20})\s+(?:(?:trabaj[eéoóa]|estuve|estuvo|hice|hizo|fui|fue|worked|did)\s+)?(\d{1,3})(?:\s+(d[ií]as?|horas?|days?|hours?))?\s*$/iu.exec(trozo);
+  if(!m||/^(?:entre|somos|por|de|son|between|for|we|by)$/i.test(m[1]!)){resto.push(trozo);continue;}
+  gente.push({quien:m[1]!,n:Number(m[2])});const u=m[3]?plegado(m[3])[0]!:'';if(u){const x=u==='h'?'h':'d';if(unidad&&unidad!==x)return null;unidad=x;}
+ }
+ if(gente.length<2||!unidad||gente.some(g=>!g.n))return null;
+ const otros=numerosDichos(resto.join(' . ')).map(x=>x.valores[0]!),monto=otros.filter(v=>v>=(/\$|dollar|dolar/.test(t)?20:1000));
+ if(monto.length!==1||otros.some(v=>v!==monto[0]&&v!==gente.length&&v!==1))return null;
+ const k=/\b(?:entre|somos|between) (?:los |las )?(\d{1,2})\b/.exec(t);if(k&&Number(k[1])!==gente.length)return null;
+ const $=/\$|dollar|dolar/.test(t),f=$?100:1,T=monto[0]!,suma=gente.reduce((a,g)=>a+g.n,0),es=l==='es';
+ /* Whole colones that add up to what was paid: the ones left over go to the largest remainders. */
+ const exacto=gente.map(g=>T*f*g.n/suma),partes=exacto.map(Math.floor),orden=exacto.map((v,i)=>[v-partes[i]!,i] as const).sort((a,b)=>b[0]-a[0]);
+ for(let i=0,falta=Math.round(T*f)-partes.reduce((a,b)=>a+b,0);i<falta;i++)partes[orden[i]![1]]!++;
+ const d=(v:number)=>`${$?'$':'₡'}${cifra(v,l)}`,cual=unidad==='h'?es?'horas':'hours':es?'días':'days';
+ const nombre=(q:string)=>/^(?:yo|i|me)$/i.test(q)?es?'Usted':'You':q[0]!.toUpperCase()+q.slice(1).replace(/^i /,'');
+ return `${es?'Según lo que trabajó cada uno':'By what each one worked'}: ${d(T)} ÷ ${suma} ${cual} = ${d(Math.round(T/suma*100)/100)} ${es?unidad==='h'?'por hora':'por día':unidad==='h'?'per hour':'per day'}.\n`
+  +gente.map((g,i)=>`${nombre(g.quien)}: ${g.n} ${cual} = ${d(partes[i]!/f)}`).join('\n')+(exacto.some(v=>v%1)?`\n${es?'Redondeado para que sume justo.':'Rounded so that it adds up exactly.'}`:'');
+}
+
+const VECES:Record<string,number>={once:1,twice:2,one:1,two:2,three:3,four:4,five:5,six:6,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6},CUANTAS=`(once|twice|one|two|three|four|five|six|una|dos|tres|cuatro|cinco|seis|[1-7])(?: (?:times?|vez|veces))?`;
+/** «Actually she comes twice, not three times», after times a week, hours each, the hourly rate and the weeks (round 143): a model gave one week as four. */
+export function vecesPorSemana(texto:string,antes:readonly string[],l:L):string|null{
+ const t=plegado(texto),c=new RegExp(`\\b${CUANTAS}(?: (?:a|per|por) (?:week|semana))?,? (?:not|no|instead of|en vez de) ${CUANTAS}\\b`).exec(t);
+ if(!c||!/\b(?:once|twice|times?|vez|veces)\b/.test(c[0])||/\d/.test(t.replace(c[0],'')))return null;
+ const x=plegado(antes.at(-1)??''),de=(re:RegExp)=>{const m=[...x.matchAll(re)];return m.length===1?vale(m[0]![1]!):null;},
+  veces=de(/\b([1-7])(?:x| times| veces) (?:a |per |por |a la )(?:week|semana)\b/g),horas=de(/\b(\d{1,2}) ?(?:hrs?|hours?|horas?)\b/g),precio=de(/(\d[\d.,]*\d)(?: colones)? (?:an hour|per hour|la hora|por hora)\b/g),semanas=de(/\b(\d{1,2}) (?:weeks?|semanas?)\b/g);
+ const nuevas=VECES[c[1]!]??Number(c[1]),viejas=VECES[c[2]!]??Number(c[2]);
+ if(veces===null||horas===null||precio===null||semanas===null||viejas!==veces)return null;
+ const s=/\$|\b(?:dolar\w*|dollars?)\b/.test(x)?'$':'₡',d=(v:number)=>`${s}${cifra(Math.round(v*100)/100,l)}`,semana=nuevas*horas*precio,es=l==='es';
+ return `${nuevas} ${es?nuevas===1?'vez':'veces':nuevas===1?'time':'times'} × ${horas} ${es?'horas':'hours'} × ${d(precio)} = ${d(semana)} ${es?'por semana':'a week'}.\n${es?'En':'For'} ${semanas} ${es?'semanas':'weeks'}: ${d(semana*semanas)}.`;
 }

@@ -118,7 +118,7 @@ import {aLaVista,AHORA_NO,frenteALoDicho,loYaDicho} from '@/lib/asistente/sin-cu
 import {sinLetrasAjenas} from '@/lib/asistente/letras-ajenas';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {enColones} from '@/lib/asistente/jerga';
-import {cambioMalHecho,cifrasNuevas,dosMonedas,esCambio,mitadMasMateriales,otroCliente,sinFechaInventada,soloLaMitad,unoPuso,servicioEIva} from '@/lib/asistente/sin-inventar';
+import {cambioMalHecho,cifrasNuevas,dosMonedas,esCambio,mitadMasMateriales,otroCliente,sinFechaInventada,soloLaMitad,unoPuso,servicioEIva,sinVender,porLoTrabajado,vecesPorSemana} from '@/lib/asistente/sin-inventar';
 import {noTodavia} from '@/lib/asistente/antes-de-volver';
 import {preguntaConHilo} from '@/lib/asistente/pregunta-con-hilo';
 import {olorDeDesague} from '@/lib/asistente/olor-de-desague';
@@ -746,7 +746,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    return k?sale(k.que,k.herramienta?conCotizaciones(k.texto,locale):{kind:'answer',text:k.texto,followUps:masOpciones(copia)}):null;
   };
   if(plata){
-   /* Two currencies with no rate, and half plus the materials: said by code, model or not (sin-inventar.ts, round 135). */const antes=dicho.todo??anteriores,fija=(modeloPrimero()?dosMonedas(String(raw.text??''),antes,locale):null)??mitadMasMateriales(String(raw.text??''),antes,locale)??(modeloPrimero()?unoPuso(String(raw.text??''),antes,locale):null)??soloLaMitad(String(raw.text??''),larga.findLast(h=>h.role==='assistant')?.content??'',locale)??servicioEIva(String(raw.text??''),locale);
+   /* Two currencies with no rate, and half plus the materials: said by code, model or not (sin-inventar.ts, round 135). */const antes=dicho.todo??anteriores,fija=(modeloPrimero()?dosMonedas(String(raw.text??''),antes,locale):null)??mitadMasMateriales(String(raw.text??''),antes,locale)??(modeloPrimero()?unoPuso(String(raw.text??''),antes,locale):null)??soloLaMitad(String(raw.text??''),larga.findLast(h=>h.role==='assistant')?.content??'',locale)??servicioEIva(String(raw.text??''),locale)??sinVender(String(raw.text??''),antes,locale)??porLoTrabajado(String(raw.text??''),locale)??vecesPorSemana(String(raw.text??''),antes,locale);
    if(fija){dicho.sigue=dicho.fuente=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'de_plata',que:'sin_inventar'}));return Response.json({replies:[{kind:'answer',text:fija,followUps:masOpciones(copia)}],group:'general'},{headers});}
    const r=await dePlataAqui('antes');if(r)return r;}
   // A blank of the text on screen, told afterwards, and what an official paper costs: by code, model or not (round 117).

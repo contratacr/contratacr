@@ -7864,3 +7864,9 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 - Ningún aviso vacío, grupo con título ni última fila de una lista termina en una raya; entre filas la raya se queda. Pagos ya no empieza con una franja gris.
 - «Cobros / Pagos» y «Gastos / Proveedores» (Modo sencillo) se quedan pegadas bajo el encabezado al desplazar. Los filtros (Activos/Archivados, etc.) se desplazan como antes.
 - Revisar en iPhone (en la app, con la barra de estado): que las pestañas queden justo debajo del encabezado.
+
+## Asistente, ronda 143 (31 dic, rama asistente-borde, no está en test)
+
+- [ ] "vendo empanadas, me cuesta hacer cada una 320 y las vendo a 750. si vendo 90 cuanto me gano" y luego "y si me sobran 12 que no vendi": gana ₡29.700.
+- [ ] "hicimos un brete entre 3 por 180000, Josue trabajo 5 dias, Andres 3 y yo 4. como lo repartimos justo": ₡75.000, ₡45.000 y ₡60.000.
+- [ ] "my cleaner comes 3x a week 4 hrs each, 2500 colones an hour. how much for 4 weeks" y luego "actually she comes twice not three times": 80,000 en las 4 semanas.
