@@ -7920,6 +7920,16 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 - Cómo está hecho: regla «Fields are always seen» al final de src/app/globals.css. La cuida tests/e2e/campos-visibles.spec.ts.
 - Probado en local, en Chromium a 390 y 1366 px. Falta: iPhone real.
 
+## Contenedores y filtros (31-dic)
+- [ ] Listas planas, sin recuadro alrededor: herramientas (/herramientas sin sesión), promociones y empleos del panel, /servicios en teléfono, casos de éxito. En teléfono, sin recuadro en el formulario de soporte ni en los estados vacíos.
+- [ ] Favoritos y Estadísticas usan pestañas con línea; Cotizaciones, chips; en Estadísticas de Mi negocio el período es una lista desplegable.
+- [ ] Filtros de Mi negocio (todas las listas): buscador y botón con el número; abre una hoja (ventana en computadora) con «Limpiar» y «Ver resultados». Cada toque aplica; el gesto de atrás solo cierra la hoja. En Proyectos, el estado aplica al marcar.
+- [ ] Comparar precios: buscador y un solo botón de filtros (tipo, provincia y rango de precio).
+- [ ] Vehículos e Inmuebles en teléfono: buscador y botón; la hoja se aplica con «Ver resultados». En computadora queda la columna.
+- [ ] Archivos de Mi negocio: solo «Subir archivo»; lo demás en «…». Probar «Subir varios» en iPhone.
+- [ ] Una solicitud abierta sin sesión muestra un solo «Enviar propuesta».
+- Revisar en iPhone: la hoja de filtros (arrastrar para cerrar) y el menú de archivos.
+
 ## «Complete su perfil»: cinco pasos (31-dic)
 - [ ] Solo foto, WhatsApp, zona donde atiende, servicios y descripción. Se listan los pendientes con el avance («2 de 5 listos»); al terminar desaparecen la barra y la lista.
 - [ ] Al guardar un paso se vuelve a la lista (flecha y gesto de atrás también); atrás después de guardar no reabre el formulario. El paso de servicios vuelve a la lista al cerrar el selector sin elegir.

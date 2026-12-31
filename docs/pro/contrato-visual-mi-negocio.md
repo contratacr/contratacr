@@ -30,21 +30,23 @@ Documentos hermanos: inventario y plan en `docs/pro/auditoria-mi-negocio-2026-12
 Orden fijo, de arriba hacia abajo:
 
 1. **Acción principal**: una sola por pantalla. `Button` con `size="crear"` (44 px, píldora, azul `#009FD9`), ancho completo en teléfono y a la derecha en computadora, dentro de `SectionHeadline` (`src/components/dashboard/section-headline.tsx`). Las demás acciones van en el menú `…` del encabezado. La acción, el filtro y el buscador se arman con `BarraDeLista` (`src/components/ui/barra-de-lista.tsx`), que los pone en este orden.
-2. **Filtros**: `StatusFilterTabs` (`src/components/dashboard/status-filter-tabs.tsx`). Etapas con 5 elementos o menos no muestran pestañas (`sinFiltros`). No se arman pestañas con botones sueltos. **[candado: filtro-propio]**
+2. **Filtros**: `StatusFilterTabs` (`src/components/dashboard/status-filter-tabs.tsx`). Etapas con 5 elementos o menos no muestran pestañas (`sinFiltros`). No se arman pestañas con botones sueltos. **[candado: filtro-propio]** Qué control va según el caso: vista = pestañas con línea (`vistas`); estado de 2 o 3 = segmentado, de 4 o más = chips; período o informe = lista desplegable; dos o más criterios = el botón de filtros de abajo.
 3. **Buscador**: solo si la lista puede pasar de una pantalla. `Input` con lupa a la izquierda.
-4. **Lista**: filas separadas, una debajo de otra, con `space-y-2`.
+4. **Lista**: filas planas separadas por una línea (regla de contenedores, 2026-12-31). Sin recuadro alrededor de la lista ni del estado vacío en teléfono.
+
+Con dos o más criterios, `ProPhoneFilters` (`src/components/pro/pro-phone-filters.tsx`): buscador, botón cuadrado con el número y hoja inferior con «Limpiar» y «Ver resultados», en todos los anchos. Las acciones que abren una ventana van fuera de la hoja.
 
 ### Filas
 
-- **Fila de navegación** (abre una pantalla): `TOOLS_ROW` de `src/lib/pro/tools-catalog.ts`: alto mínimo 60 px, `rounded-2xl`, borde `#e5e7eb`, fondo blanco, círculo de ícono a línea a la izquierda (`rowIconTono("hielo")`), nombre 15 px seminegrita, flecha clara `#b6c4d4` a la derecha.
-- **Fila de registro** (un cliente, una cotización, una factura): la misma tarjeta, alto mínimo 72 px: círculo de ícono, nombre en negrita y una o dos líneas grises debajo, a la derecha el dato que importa (monto, fecha o estado) y la flecha. Toda la fila se toca y abre el detalle. Si hay acciones secundarias, un solo `…` (`MenuFicha` o `CardActionsMenu`), nunca lápiz + `…` + flecha a la vez. Componente: `FilaDeRegistro` en `src/components/ui/fila-de-registro.tsx` (la fila de Cotizaciones de Mi panel hecha componente). Dentro de Mi negocio, `ProRecordCard` (`src/components/pro/record-card.tsx`) dibuja esa misma fila con un solo `…` (Editar va primero) para clientes, productos, citas, borradores de factura, gastos y pagos.
+- **Fila de navegación** (abre una pantalla): `TOOLS_ROW` de `src/lib/pro/tools-catalog.ts`: alto mínimo 60 px, plana (dentro de Mi negocio las reglas «Todo plano» de `globals.css` le quitan el borde), ícono de línea a la izquierda (`rowIconTono("hielo")`), nombre 15 px seminegrita, flecha clara `#b6c4d4` a la derecha.
+- **Fila de registro** (un cliente, una cotización, una factura): fila plana, alto mínimo 72 px: ícono o miniatura, nombre en negrita y una o dos líneas grises debajo, a la derecha el dato que importa (monto, fecha o estado) y la flecha. Toda la fila se toca y abre el detalle. Si hay acciones secundarias, un solo `…` (`MenuFicha` o `CardActionsMenu`), nunca lápiz + `…` + flecha a la vez. Componente: `FilaDeRegistro` en `src/components/ui/fila-de-registro.tsx` (la fila de Cotizaciones de Mi panel hecha componente). Dentro de Mi negocio, `ProRecordCard` (`src/components/pro/record-card.tsx`) dibuja esa misma fila con un solo `…` (Editar va primero) para clientes, productos, citas, borradores de factura, gastos y pagos.
 - No se usan tablas en teléfono; en computadora solo para reportes con columnas numéricas. **[candado: tabla]** La pieza es `TablaDeReporte` (`src/components/ui/tabla-de-reporte.tsx`): en teléfono `ProStackTables` muestra cada fila como un bloque.
 - No se usan `<details>` nativos: lo que se despliega es una fila que abre su pantalla o `ExpandToggle`. **[candado: plegable-nativo]**
 
 ## 4. Tarjetas, espaciado, letra y color
 
-- Tarjeta: `rounded-2xl`, borde `#e5e7eb`, fondo blanco, relleno de 16 px. La tarjeta de la sección en computadora es `rounded-[22px]` con ancho máximo de 54 rem; adentro no se anida otra tarjeta con sombra.
-- Márgenes: 16 px a los lados en teléfono, 24 px en computadora; 8 px entre filas, 16 a 20 px entre bloques.
+- Tarjeta (solo para resultados con foto o botones propios, la cifra principal, un aviso, menús, hojas y ventanas): `rounded-2xl`, borde `#e5e7eb`, fondo blanco, relleno de 16 px. La tarjeta de la sección en computadora es `rounded-[22px]` con ancho máximo de 54 rem; adentro no se anida otra tarjeta con sombra.
+- Márgenes: 16 px a los lados en teléfono, 24 px en computadora; filas separadas por una línea, 16 a 20 px entre bloques.
 - Letra: títulos de bloque 17 px extra negrita; nombre de fila 15 px; texto 14 px; apoyo 13 px; mínimo 12 px, y 11 px solo en pastillas de estado. **[candado: letra-diminuta]**
 - Colores: texto `#162543`, apoyo `#52627a` o `#68778d`, bordes `#e5e7eb` y `#d7e1ea`, acción `#009FD9` (hover `#0089bb`), enlaces `#0083b0`, error en rojo de `AvisoDeError`.
 - Ningún texto se corta: se envuelve (`break-words`, `min-w-0`). Sin `truncate`, `line-clamp` ni `text-ellipsis`, salvo el título del encabezado. **[candado: texto-cortado]**

@@ -32,6 +32,34 @@ When in doubt, remove. If a block doesn't help the user complete their task, cut
 
 ---
 
+## 1.4 Contenedores y filtros (aprobada 2026-12-31; manda sobre lo que diga el resto de la guía)
+
+**Contenedores**
+1. **Plano por defecto.** Una lista son filas separadas por una línea; los grupos se separan con título y franja gris (como Mi panel).
+2. **Recuadro solo para:** un resultado con foto o con botones propios que se compara; la cifra o resumen principal; un aviso o paso que debe saltar a la vista; menús, hojas y ventanas.
+3. **En teléfono** nunca alrededor de una lista entera, de un formulario o de un estado vacío, ni un recuadro dentro de otro.
+4. **En computadora** el recuadro puede delimitar columnas (panel, lista y detalle); por dentro todo igual de plano.
+5. Campos y botones conservan su borde.
+6. «Con foto» es una foto grande. Una miniatura va en fila plana.
+
+**Filtros** (el cambio de vista, el estado, el informe o el período no cuentan como criterios)
+| Qué es | Control |
+|---|---|
+| Cambiar de lista | Pestañas con línea (`StatusFilterTabs variant="vistas"`) |
+| Estado, 2 o 3 opciones | Segmentado |
+| Estado, 4 o más | Chips en una fila que se desliza (`variant="chips"`) |
+| Un solo criterio | Chips, sin botón |
+| Período o tipo de informe | Lista desplegable |
+| Dos o más criterios | Un solo botón de filtros |
+
+- **Teléfono:** buscador y botón cuadrado con el número de filtros activos (sin buscador, el botón dice «Filtros»). Abre una hoja inferior con «Limpiar» y «Ver resultados».
+- **Computadora:** columna izquierda desde 1280 px donde ya existe (tableros y resultados); en Mi negocio, el mismo botón y la hoja como ventana al centro.
+- Excepción: Empleos, Promociones y Solicitudes conservan el botón aunque tengan un solo grupo.
+- Orden: tableros públicos, buscador y filtros y luego «Publicar»; listas propias, acción, vistas, estado, buscador y filtros.
+- Una pantalla tiene una acción principal; las demás van en el menú «…».
+
+---
+
 ## 1.5 Usability hard rules (R1–R10) — non-negotiable
 
 These are **enforceable acceptance criteria**, not suggestions. Every screen must pass all ten; a violation is a bug to fix, not a style preference. Audit any screen you touch against this list.
@@ -344,7 +372,7 @@ Use the standard 4px Tailwind steps. Defaults for this app:
 
 **Chips / tags / pills**: `rounded-full px-2.5 py-0.5 text-xs font-medium`. Selectable chips (location/profession tabs): brand-tint when active (`bg-[#EBF5FB] text-[#009FD9] border border-[#bfdbfe]`), neutral when not (`bg-[#f3f4f6] text-[#6b7280] border border-[#e5e7eb]`). Overflow → a muted **"+N"** chip rather than wrapping endlessly.
 
-**Cards** (`Card`): white surface, `border border-[#e5e7eb]`, **`rounded-2xl`**, `shadow-sm`, `p-4` — this is the **item-card** treatment (see the elevation convention in §2: only floating list items are shadowed; sections/row-lists/forms are FLAT). In a list, cards must be **uniform height** — bound variable content (cap lists, consolidate optional rows, use `min-h-[…]`) so a sparse card matches a rich one. See §3/§4.
+**Cards** (`Card`): white surface, `border border-[#e5e7eb]`, **`rounded-2xl`**, `shadow-sm`, `p-4` — this is the **item-card** treatment (see the elevation convention in §2: only floating list items are shadowed; sections/row-lists/forms are FLAT). A card is only for what §1.4 lists; rows of a list are flat. In a list, cards must be **uniform height** — bound variable content (cap lists, consolidate optional rows, use `min-h-[…]`) so a sparse card matches a rich one. See §3/§4.
 
 **Panel list cards:** `Mis publicaciones` is the canonical activity-card pattern. `Mis solicitudes`, `Solicitudes recibidas`, `Oportunidades`, and `Mis propuestas` must use the same closed-card anatomy: white `rounded-2xl border-[#e5e7eb] shadow-sm`, `hover:-translate-y-0.5 hover:shadow-md`, `p-4 sm:p-5`, a `h-10 w-10 rounded-xl bg-[#EBF5FB] text-[#0089bb]` leading icon, navy bold title, stacked 13px metadata rows with grey icons, and the same circular chevron. Expanded panels use `border-t border-[#f3f4f6] bg-gradient-to-b from-[#fcfdff] to-white`. Simple expanded details are flat rows (`icon + eyebrow + value/text`) like `Mis publicaciones`; do not wrap them in extra white boxes/cards/rings. Keep section-specific actions/data, but do not invent alternate closed-card layouts for these four sections.
 
@@ -448,6 +476,7 @@ A professional is always **ONE card** (`rounded-2xl bg-white border`, never spli
 - **WhatsApp after "Solicitar servicio" lives at BOTH moments (connector model).** The booking **success screen** shows WhatsApp as the full-width primary CTA ("Continuar por WhatsApp") for immediate contact while the client is motivated, AND **"Mis solicitudes"** shows WhatsApp "Contactar" as the primary on every ACTIVE booking for later access. This is intentional access at two moments, not harmful duplication — the connector model favors fast contact. Do NOT restrict contact to "only the professional reaches out" (slower for a motivated client).
 
 ### Filter tabs = underline + count badges (sprint 479, owner image)
+- **§1.4 decides which control to use** (vistas, segmented, chips, dropdown or the filters button); this block only describes the `underline` variant.
 - **`StatusFilterTabs` `variant="underline"` (default)** is the canonical status filter everywhere (Solicitudes recibidas · Mis solicitudes · Mis publicaciones · Mis propuestas · Soporte): tabs share ONE bottom hairline (`border-b border-[#eef0f2]`, each tab `-mb-px border-b-2`); ACTIVE = brand-blue underline + `text-[#009FD9]` + a **filled blue count pill** (`bg-[#009FD9] text-white`); inactive = `text-[#6b7280]` + a **light-grey count pill** (`bg-[#f3f4f6]`). The count comes from `counts[id]` and shows only when > 0 (`tabular-nums`, `min-w-[1.25rem]`). This REPLACES the sprint-419 "no counts" pills for status filters — the owner asked for per-filter counters with a reference image. **The SERVICE/category filters use the SAME underline+counts design (sprint 510):** **Servicios** (panel, count = precios per servicio), **Oportunidades** (count = available opps per service), and **Casos de éxito** (panel + public profile, count = casos per service) all pass `counts` to `variant="underline"` — `variant="pills"` is now effectively unused (one cohesive filter look app-wide). `dotFor` (attention dot) still works in both variants.
 
 ### Request/list cards with actions (e.g. "Solicitudes recibidas")
