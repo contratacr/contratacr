@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { antesDeBorrarPerfil } from "@/lib/datos/baja-de-perfil";
 
 /**
  * Free a STALE email reservation in `profiles` so a genuinely-available email can be reused.
@@ -38,7 +39,8 @@ export async function reconcileProfileEmail(
     let lookupOk = false;
     try {
       const { data, error } = await admin.auth.admin.getUserById(row.id);
-      lookupOk = true;
+      // supabase-js does not throw on a failed request: only "not found" says that there is no account.
+      lookupOk = !error || error.status === 404;
       authExists = !!data?.user;
       authEmail = data?.user?.email ?? null;
       // A definite "not found" still surfaces as an error with no user — that's an orphan.
@@ -51,7 +53,7 @@ export async function reconcileProfileEmail(
       free = false; // the holder's auth user STILL uses this email → genuine duplicate
     } else if (authExists && authEmail) {
       await admin.from("profiles").update({ email: authEmail }).eq("id", row.id); // stale → re-sync
-    } else if (lookupOk && !authExists) {
+    } else if (lookupOk && !authExists && (await antesDeBorrarPerfil(row.id))) {
       await admin.from("profiles").delete().eq("id", row.id); // confirmed orphan → free it
     } else {
       free = false; // unknown (auth user without email, or transient error) → don't touch

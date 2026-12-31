@@ -8,6 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { reconcileProfileEmail } from "@/lib/auth/reconcile-profile-email";
+import { antesDeBorrarPerfil } from "@/lib/datos/baja-de-perfil";
 import { NAME_MAX_LENGTH, limitTrimmedText } from "@/lib/text-limits";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { writeSourceColumns } from "@/lib/security/write-guard";
@@ -104,6 +105,7 @@ export async function POST(req: Request) {
       // this also clears any partial profile. NEVER delete a logged-in user (the
       // session/OAuth path is a conversion, not a fresh signup).
       if (!sessionUser) {
+        await antesDeBorrarPerfil(userId);
         try { await supabase.auth.admin.deleteUser(userId); } catch { /* best-effort */ }
       }
 
