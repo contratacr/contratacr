@@ -72,13 +72,48 @@ const LUGARES = `create table dir_places(id uuid primary key,slug text not null 
 // The bulk loads (271, 278), empty: the trip reads them too (989).
 const CARGAS = `create table dir_import_batches(id uuid primary key,source_id text not null,file_name text,file_sha256 text not null,part int not null default 1,status text not null default 'staged',row_count int not null,created_by uuid not null,action_id uuid not null,created_at timestamptz not null default clock_timestamp(),committed_by uuid,committed_at timestamptz);
  create table dir_import_extra_batches(id uuid primary key,source_id text not null,file_name text,file_sha256 text not null,part int not null default 1,status text not null default 'staged',row_count int not null,created_by uuid not null,action_id uuid not null,created_at timestamptz not null default clock_timestamp(),committed_by uuid,committed_at timestamptz);
- create table dir_import_rows(batch_id uuid not null,row_no int not null,source_ref text not null,vertical_id text,name text,name_normalized text generated always as (lower(name)) stored,admin_area_1 text,admin_area_2 text,admin_area_3 text,locality text,address_line text,lat numeric(9,6),lng numeric(9,6),location_precision text,phone text,attributes jsonb,status text not null default 'staged',reason text,duplicate_of_place uuid,duplicate_of_row int,place_id uuid,decided_at timestamptz,primary key(batch_id,row_no));
+ create table dir_import_rows(batch_id uuid not null,row_no int not null,source_ref text not null,vertical_id text,name text,name_normalized text generated always as (lower(name)) stored,admin_area_1 text,admin_area_2 text,admin_area_3 text,locality text,address_line text,lat numeric(9,6),lng numeric(9,6),location_precision text not null default 'exact',phone text,attributes jsonb,status text not null default 'staged',reason text,duplicate_of_place uuid,duplicate_of_row int,place_id uuid,decided_at timestamptz,primary key(batch_id,row_no));
  create table dir_import_extra_rows(batch_id uuid not null,row_no int not null,source_ref text not null,hours_raw text,hours jsonb,website_raw text,website text,place_id uuid,email_raw text,email text,email_edited_at timestamptz,hours_status text,website_status text,email_status text,decided_at timestamptz,primary key(batch_id,row_no));`;
-const conEllas = () => supabase({ antes: TABLAS + DOCS + LUGARES + CARGAS, despues: [funcion("819_what_is_left_of_an_account.sql", "dir_account_erase_photos"), funcion("819_what_is_left_of_an_account.sql", "dir_account_erase_flags"), ...["989_data_imports.sql", "997_data_business_photos.sql", "998_data_claim_documents.sql", "999_data_business_places.sql"].flatMap((f) => [...migracion(f).matchAll(/^(?:insert into|update) public\.datos_tablas[\s\S]*?;$/gm)].map(([q]) => q))] });
+const conEllas = (sin = []) => supabase({ antes: TABLAS + DOCS + LUGARES + CARGAS, despues: [funcion("819_what_is_left_of_an_account.sql", "dir_account_erase_photos"), funcion("819_what_is_left_of_an_account.sql", "dir_account_erase_flags"), ...["989_data_imports.sql", "997_data_business_photos.sql", "998_data_claim_documents.sql", "999_data_business_places.sql"].filter((f) => !sin.includes(f)).flatMap((f) => [...migracion(f).matchAll(/^(?:insert into|update) public\.datos_tablas[\s\S]*?;$/gm)].map(([q]) => q))] });
 const canonica = (v) => JSON.stringify(v, (_, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 /** The same moment, however each side writes it. */
 const iguales = (rows) => rows.map((r) => canonica(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v) ? new Date(v).toISOString() : v])))).sort();
 const TODAS = ["dir_place_media", "dir_place_media_flags", "dir_claim_uploads", "dir_places", "dir_place_hours", "dir_place_history", "dir_place_managers", "dir_place_claims", "dir_place_claim_events"];
+
+test("without 989 the trip does not leave: nothing is closed, and it says why", { timeout: 200_000 }, async () => {
+  const { pg, url, cierra } = await conEllas(["989_data_imports.sql"]), n = await motor({ fuente: { url, llave: "llave-del-sitio" } });
+  try {
+    const ida = await va(n, "negocios"); assert.equal(ida.estado, "base"); assert.match(ida.aviso, /apply its SQL/);
+    assert.equal((await pg.query("select count(*)::int n from datos_tablas where cerrada")).rows[0].n, 0);
+  } finally { await n.stop(); await cierra(); }
+});
+
+test("a load that waits goes to D1, one is staged there and committed, and Supabase has each moment of it", { timeout: 200_000 }, async () => {
+  const { pg, url, cierra } = await conEllas(), n = await motor({ fuente: { url, llave: "llave-del-sitio" } });
+  try {
+    const importador = "c0a7f0e5-0000-4000-8000-000000000536", [VIEJO, NUEVO] = [uid(991), uid(992)];
+    await pg.exec(`create table dir_data_sources(id text primary key,kind text,allows_phone bool,active bool);insert into dir_data_sources values('osm','osm',true,true);
+     create table dir_verticals(id text primary key,attribute_keys text[],active bool);insert into dir_verticals values('restaurant','{}',true);
+     insert into dir_import_batches(id,source_id,file_name,file_sha256,row_count,created_by,action_id) values('${VIEJO}','osm','a','${huella(1)}',1,'${importador}','${uid(993)}');
+     insert into dir_import_rows(batch_id,row_no,source_ref,vertical_id,name,phone,status) values('${VIEJO}',1,'n/1','restaurant','Soda Vieja','2222 0001','staged')`);
+    await n.datos.prepare("update datos_areas set estado='d1' where area='resenas'").run(); // `negocios` moves after the reviews.
+    const ida = await va(n, "negocios"); assert.equal(ida.estado, "d1", ida.aviso);
+    await n.datos.prepare("insert into dir_verticals(_k,_h,_at,_seen,id,active,requires_license,name_es,name_en) values('restaurant','x',1,1,'restaurant',1,0,'Es','En')").run();
+    await n.fresca();
+    const d = cliente(n, SITIO); let ms = 1_000_000; const minuto = () => n.claro("minuto", [], { ms: ms += 20_000 }), alla = async () => (await pg.query("select batch_id,row_no,phone from dir_import_rows order by 1,2")).rows;
+    bien(await d.rpc("dir_import_stage", { p_actor: importador, p_input: { actionId: uid(994), batchId: NUEVO, sourceId: "osm", fileName: "b", fileSha256: huella(2), lean: true, rows: [{ ref: "n/2", vertical: "restaurant", name: "Soda Nueva", lat: 9.9, lng: -84, phone: "2222 0002" }] } }));
+    await minuto(); await minuto();
+    assert.deepEqual(await alla(), [{ batch_id: VIEJO, row_no: 1, phone: "2222 0001" }, { batch_id: NUEVO, row_no: 1, phone: "2222 0002" }]);
+    bien(await d.rpc("dir_import_commit", { p_actor: importador, p_input: { actionId: uid(995), batchId: NUEVO, lean: true, publish: true } }));
+    await minuto(); await minuto();
+    assert.deepEqual((await alla()).map((r) => r.batch_id), [VIEJO], "its rows left also there");
+    assert.equal((await pg.query(`select status from dir_import_batches where id='${NUEVO}'`)).rows[0].status, "committed");
+    await n.datos.prepare("update datos_areas set estado='volviendo',desde=0,paso=null where area='negocios'").run();
+    for (let i = 0; i < 12 && (await n.filas("select estado from datos_areas where area='negocios'"))[0].estado === "volviendo"; i++) await minuto();
+    assert.deepEqual(await n.filas("select estado,aviso from datos_areas where area='negocios'"), [{ estado: "base", aviso: null }]);
+    assert.deepEqual((await alla()).map((r) => r.phone), ["2222 0001"]);
+  } finally { await n.stop(); await cierra(); }
+});
 
 test("there and back with the real 987, 997, 998 and 999, and an account that is deleted: its photos, reports, claim documents and what it managed leave D1 first and Supabase's own erasing finds nothing to do", { timeout: 200_000 }, async () => {
   const { pg, url, cierra } = await conEllas(), n = await motor({ fuente: { url, llave: "llave-del-sitio" } });

@@ -37,7 +37,9 @@ class Viaje{
  async suelta(){await this.e.db.prepare('update datos_areas set turno=null,turno_hasta=0 where area=?1 and turno=?2').bind(this.area,this.turno).run();}
 }
 const cierra=async({e,area,viaje}:Viaje,si:boolean)=>{const r=await pide(e,'rpc/datos_cerrar',{method:'POST',body:JSON.stringify({p_area:area,p_cerrada:si,p_viaje:viaje})});
- if(!r.ok&&(await r.clone().json().catch(()=>null) as {code?:string}|null)?.code==='DATO4')throw new SinTurno();if(!r.ok)throw new Error(`datos: datos_cerrar answered ${r.status}`);};
+ if(!r.ok&&(await r.clone().json().catch(()=>null) as {code?:string}|null)?.code==='DATO4')throw new SinTurno();if(!r.ok)throw new Error(`datos: datos_cerrar answered ${r.status}`);
+ /** How many tables of the area Supabase knows. */
+ return await r.json().catch(()=>null) as unknown;};
 /** After this key, in its order, as a filter of the API. */
 const despues=(c:readonly string[],v:readonly unknown[]):string=>c.length===1?`${c[0]}.gt.${String(v[0])}`:`${c[0]}.gt.${String(v[0])},and(${c[0]}.eq.${String(v[0])},${c.length===2?`${c[1]}.gt.${String(v[1])}`:`or(${despues(c.slice(1),v.slice(1))})`})`;
 
@@ -111,6 +113,7 @@ async function compara(v:Viaje,tablas:readonly Tabla[],p:Paso,partes:number,desd
  return null;
 }
 const RESTAURADA='this D1 was restored to an earlier moment: its rows have to come again from Supabase (docs/infra/puerta-de-datos.md, "Restaurar D1")';
+const SIN_SQL='Supabase does not have every table of this area: apply its SQL and start the trip again (docs/infra/puerta-de-datos.md)';
 const atrasada=async(e:Entorno,area:string)=>!!(await e.db.prepare('select restaurada r from datos_areas where area=?1').bind(area).all<{r:number}>()).results[0]?.r;
 type Fue={area:string;estado:Estado;aviso?:string};
 async function pasada(v:Viaje,desde:number,partes:number):Promise<Estado>{
@@ -134,7 +137,10 @@ async function pasada(v:Viaje,desde:number,partes:number):Promise<Estado>{
  }
  if(!p.cerrada){
   if(await quedan(e.db,names))throw new Error('datos: there are rows of the last time that Supabase has not taken');
-  await cierra(v,true);await compruebaNumeros(e);await v.da(vacia(e,tablas,now),'yendo',p={i:0,tras:null,n:0,cerrada:true},{desde:desde||now});
+  // A table that Supabase does not close would go on being written there, and its mirror would be refused with the whole area.
+  const cerradas=await cierra(v,true);
+  if(typeof cerradas==='number'&&cerradas<tablas.filter(t=>!t.parte).length){await cierra(v,false);await v.da(vacia(e,tablas,now),'base',null,{desde:now,aviso:SIN_SQL});return 'base';}
+  await compruebaNumeros(e);await v.da(vacia(e,tablas,now),'yendo',p={i:0,tras:null,n:0,cerrada:true},{desde:desde||now});
  }
  if(!p.compara){
   let k=0;for(;k<partes&&p.i<tablas.length;k++)p=await pagina(v,tablas[p.i]!,p,now);

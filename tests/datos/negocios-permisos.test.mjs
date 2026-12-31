@@ -236,3 +236,22 @@ test("the bulk loads: not another account, not without lean, not more than fifty
     bien(await pide(commit, importador, { batchId: suyo }));
   }
 });
+
+// The heaviest step of each commit: fifty new places published, and fifty with a whole week in four parts, a website and an e-mail.
+test("the largest batches of the loads fit in one step", { timeout: 200_000 }, async () => {
+  await m.stop(); await prepara(); await m.estado("negocios", "d1");
+  const importador = "c0a7f0e5-0000-4000-8000-000000000536";
+  m.fuente.filas.dir_data_sources = [{ id: "osm", active: true, allows_phone: true, kind: "osm" }];
+  m.fuente.filas.dir_verticals = [{ id: "restaurant", active: true, requires_license: false, attribute_keys: ["menuUrl"] }];
+  const largo = (i, c, k) => `${c}`.repeat(k) + i;
+  const filas = Array.from({ length: 50 }, (_, i) => ({ ref: `grande/${i}`, vertical: "restaurant", name: largo(i, "n", 150), lat: 9 + i / 100, lng: -84, phone: "2222 0000", adminArea1: largo(i, "a", 75), adminArea2: largo(i, "b", 75), adminArea3: largo(i, "c", 75), locality: largo(i, "l", 75), addressLine: largo(i, "d", 290), attributes: { menuUrl: `https://${largo(i, "m", 1900)}.test` } }));
+  const horas = Array.from({ length: 28 }, (_, i) => ({ weekday: i % 7, opens: `${String(4 + 5 * Math.floor(i / 7)).padStart(2, "0")}:00`, closes: `${String(5 + 5 * Math.floor(i / 7)).padStart(2, "0")}:00` }));
+  const extras = filas.map(({ ref }, i) => ({ ref, hoursRaw: "h".repeat(255), hours: horas, websiteRaw: "w".repeat(500), website: `https://${largo(i, "w", 450)}.test`, emailRaw: "e".repeat(254), email: `${largo(i, "e", 50)}@${"f".repeat(150)}.test` }));
+  for (const [stage, commit, rows, huella] of [["dir_import_stage", "dir_import_commit", filas, "d"], ["dir_import_extras_stage", "dir_import_extras_commit", extras, "e"]]) {
+    const lote = id(), pide = (fn, mas) => d.rpc(fn, { p_actor: importador, p_input: { actionId: id(), batchId: lote, lean: true, ...mas } });
+    bien(await pide(stage, { sourceId: "osm", fileName: "g", fileSha256: huella.repeat(64), rows }));
+    const hecho = bien(await pide(commit, { publish: true }));
+    assert.equal(hecho.audit.rows.length, 50);
+    assert.deepEqual(stage === "dir_import_stage" ? hecho.counts.accepted : [hecho.hours.applied, hecho.website.applied, hecho.email.applied], stage === "dir_import_stage" ? 50 : [50, 50, 50], JSON.stringify([hecho.counts, hecho.reasons, hecho.hours, hecho.website, hecho.email]));
+  }
+});

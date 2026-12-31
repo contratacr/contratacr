@@ -351,6 +351,13 @@ Tablas: `dir_places`, `dir_place_hours`, `dir_place_history`, `dir_place_media`,
 
 **Hecho, apagado: preparar y confirmar cargas** (989, `0092`, `negocios/importar.ts`): `dir_import_stage`/`_commit` y `dir_import_extras_stage`/`_commit`, con las tablas `dir_import_batches`, `_rows`, `_extra_batches` y `_extra_rows` (teléfono y correo cifrados). El motor contesta solo la llamada `lean` del importador, con 50 filas por lote. Comparador de `negocios`: 1178 llamadas, 0 distintas.
 
+**Prueba de las cargas** (`node scripts/datos/cargas.mjs`, con OrbStack; todo local, con las migraciones reales): el rechazo de las funciones con el área fuera, la carga diaria de punta a punta por la puerta, repetida con el espejo atrasado y sin su archivo de estado, y los guiones con `psql`, con `--api` y por la puerta.
+
+- El control de tamaño de la carga mide Supabase, que recibe las filas por el espejo: con el espejo atrasado mide de menos.
+- El cargador termina con código 0 aunque un negocio falle (líneas con `!`): mire la salida.
+
+**Sin el SQL de un área, su ida no sale:** si a `datos_tablas` le falta una tabla que el motor conoce, se abre lo que se cerró y el área queda en `base` con el aviso (antes quedaba abierta y el espejo rechazaba el área entera).
+
 **No se trasladan:** `dir_legacy_business_migrate`/`_rollback`: escriben `professionals`, que no está en D1. Con el área en `d1` la base las rechaza (`datos_cerrada`) dentro de su transacción y no queda nada a medias. Para usarlas hay que regresar el área. `migrate-legacy-businesses --api` sirve con el área en `base`; su simulación lee también en `d1`.
 
 **Comprobado: las consultas del sitio.** Las formas de `.from()` sobre las tablas del área (y de los guiones) están en `tests/datos/areas/negocios.mjs` (`CONSULTAS`), y el motor contesta como PostgREST. Las que parten de una tabla que no es de un área (`dir_place_street_view`, `price_observations`, `dir_field_provenance`) no pasan por el motor: salen del espejo, también lo que embeben.

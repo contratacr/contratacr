@@ -18,6 +18,7 @@ Apagado. `node scripts/datos/cargas.mjs` lo prueba en local. En test, con 989 y 
 - [ ] `osm-import-sections --api` sin `--apply` y luego con `--only` de una sección pequeña y `--apply`: los negocios nuevos se ven, con dirección y teléfono. Repetido, no duplica.
 - [ ] `backfill-contacts`, `backfill-menu-links` y `osm-filter-attributes` con `--api`: sin `--apply` no cambian nada; un negocio con encargado o con datos de su dueño no se toca.
 - [ ] En el panel, "Salud" sigue contando las cargas confirmadas.
+- [ ] Sin 989 aplicada, poner `negocios` en `yendo` la devuelve sola a `base` con el aviso de aplicar su SQL.
 
 ## Negocios por la puerta de datos: cambios de sección y guiones (2026-12-31)
 
