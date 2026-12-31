@@ -2623,10 +2623,10 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
   transition: opacity 280ms var(--ease-ccr), visibility 0s;
 }
 .ccr-menu-completo .ccr-menu-cuerpo { overscroll-behavior-y: contain; container-type: size; }
-/* All the rows the same height, sharing what the screen has (27-dic-2026): from 44 px to 88 px (30-dic: no empty gap above the foot).
+/* All the rows the same height, sharing what the screen has (27-dic-2026): from 44 px to 110 px (30-dic: no empty gap above the foot).
    Signed out, every option is on sight without scrolling (Isaac, 27-dic-2026): on a phone as short as an iPhone SE the rows go down to 38 px.
    !important: the app gives every button without a label 44 px, and the rows that are buttons were lower than the links. */
-.ccr-menu-completo .ccr-menu-fila { min-height: clamp(var(--fila-minima, 44px), calc((100cqh - 1px) / var(--filas, 11)), 88px) !important; padding-block: 1px; }
+.ccr-menu-completo .ccr-menu-fila { min-height: clamp(var(--fila-minima, 44px), calc((100cqh - 1px) / var(--filas, 11)), 110px) !important; padding-block: 1px; }
 @media (max-height: 600px) { .ccr-menu-completo { --fila-minima: 38px; } .ccr-menu-completo .ccr-menu-fila > :is(span, img):first-child { zoom: .85; } }
 /* The foot already has its line. */
 .ccr-menu-completo [data-menu-filas] > .ccr-menu-fila:last-child, .ccr-menu-completo [data-menu-filas] > :last-child > .ccr-menu-fila { border-bottom-color: transparent; }
