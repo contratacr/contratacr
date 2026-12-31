@@ -15,7 +15,11 @@ test('«rojos» written as a number times a thousand, and a bare figure next to 
 });
 test('the model is told what «tejas» are worth',async()=>{
  const r=await con(()=>'Son ₡{{2*1500}}.',['2 cafés a 15 tejas, cuánto es']);
- assert.match(r.vistos[0].at(-1).content,/15 tejas \(₡1500\)/);assert.match(r[0],/3\.000/,r[0]);
+ assert.match(r.vistos[0].at(-1).content,/₡1500/);assert.match(r[0],/3\.000/,r[0]);
+});
+test('beside «tejas», the «rojos» are written out too: it had multiplied one by the other',async()=>{
+ const r=await con(()=>'Total ₡{{10000+3500}}.',['birras 10 rojos y carbón 35 tejas, cuánto es']);
+ assert.match(r.vistos[0].at(-1).content,/birras ₡10000 y carbón ₡3500/);assert.match(r[0],/13\.500/,r[0]);
 });
 test('a split by nights counts nights, not people',()=>{
  assert.deepEqual(revisar('You pay {{2*(210000/5)}}, Ben {{2*(210000/5)}}, Lisa {{210000/5}}.\n[[suma: 2*(210000/5)+2*(210000/5)+210000/5 = 210000]]',[{role:'user',content:'3 of us rented a house, 210000 total. I stayed 2 nights, Ben 2, Lisa 1. split it by nights'}],'en').fallos,[]);

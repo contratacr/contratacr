@@ -7468,3 +7468,12 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - "Can you make a quote for 4 fans at $45 each plus $60": escribe la cotización ($240), no explica la pantalla.
 - "How do I find a plumber on this site": no manda a las solicitudes de clientes.
 - "Hágame un recibo de 75000 que me pagó Carlos por arreglar la tubería": la palabra sale completa.
+
+## Asistente, ronda 137 (2026-12-30)
+
+- "6 empanadas a 850 y 2 cafés a 15 tejas, paga con 10 rojos" (₡8.100, vuelto ₡1.900).
+- "el trabajo es de 180 mil, pido 40% de adelanto", luego "mejor la mitad" (₡90.000).
+- Una cotización, "quite los materiales", luego "agréguele 8 rojos de transporte": suma el transporte.
+- "3 casados a 3500 y 2 frescos a 1800", luego "quite un fresco": los casados no cambian.
+- "Hágame un recibo de 75000 que me pagó Carlos por pintar", luego "es solo la mitad": total ₡150.000, pendiente ₡75.000.
+- Recibo con "hoy 30 de diciembre, yo soy José Rojas": fecha y firma llenas.
