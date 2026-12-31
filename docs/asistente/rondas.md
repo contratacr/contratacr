@@ -3421,3 +3421,33 @@ La nota es de `a7e254bd`. Después: «un melón 2 mil» (la fruta y su precio) y
 
 ### Tamaño y gasto
 Ruta sola: 1 708 438 bytes, **sobre el tope de 1 700 000** (no se subió). La fusión sola da 1 707 585: entra código de Pro y de la puerta de datos de test; `origin/test` mide 1 838 148. Los arreglos suman 853. Unas 1 700 neuronas en esta ronda; unas 18 250 de 60 000. 1 982 pruebas pasan; `tsc` y `security:smoke` bien.
+
+## Ronda 143, espacio en la ruta, abiertos de la 142 y 80 conversaciones reservadas (2026-12-31)
+
+Antes `c6b7d62f`, con `origin/test` `d38c067a` fusionado (`e5b81fad`). Medida: `32d93685` contra `d38c067a`.
+
+### Espacio
+La ruta medía 1 708 445 bytes. Salió entero el guardado desde el chat de `caso_soporte` y `enviar_propuesta` (y con él `/api/contact` y `/api/projects/proposals` de la ruta): 1 688 995 (19 450 menos). Solo corría con `ASISTENTE_FLUJOS` encendido, que ningún archivo de despliegue define: con él apagado, confirmar contesta antes con el botón de la herramienta. Con él encendido, el chat pregunta y muestra el resumen, y «Confirmar» manda a la herramienta (se pierde ese guardado; está en git hasta `e5b81fad`). Comprobado: la lista de herramientas que se le manda al modelo es idéntica byte a byte, y 6 809 conversaciones (19 028 mensajes) grabadas dan lo mismo sin modelo, con el orden encendido y apagado. Con los arreglos: 1 690 824 (tope 1 700 000; quedan 9 176).
+
+### Corregido (repetido con el modelo real)
+- f06: «me sobran 12 que no vendí» se calcula por código (`sinVender`): ₡29.700.
+- f37: reparto por días u horas trabajados (`porLoTrabajado`): ₡75.000, ₡45.000 y ₡60.000.
+- f57: «twice not three times» no contaba como cambio (no trae cifras) y ni llegaba al modelo. Al llegar, el modelo dio «for 4 weeks: 20,000»; se calcula por código (`vecesPorSemana`): 80,000.
+
+### Nota a ciegas
+80 conversaciones nuevas (52 es, 28 en) de un agente sin código, `charlas/ronda143-2026-12-31.json`, sin abrir hasta medir. Lector aparte, 1 a 5.
+
+| | nota | es | en | montos o datos falsos | resueltas |
+|---|---|---|---|---|---|
+| `origin/test` | 3,71 | 3,79 | 3,57 | 5 (g16, g49, g54, g58, g67) | 51 |
+| `32d93685` | 3,86 | 4,00 | 3,61 | 3 (g16, g49, g54) | 55 |
+
+Cambian 16 de 80: suben 9 y bajan 4. **La rama supera a test sin datos falsos nuevos** (los tres suyos están igual en test). Margen corto, un solo lector. La ventaja viene de lo acumulado en la rama: ninguno de los tres arreglos de hoy tocó estas 80 de forma visible. No se unió a test.
+
+### Abierto (de esta tanda, sin corregir)
+- g54, monto falso en las dos: «use 500» para pasar colones a dólares multiplica en vez de dividir.
+- g16 y g49, en las dos: la descripción y la reseña agregan un dato que nadie dio.
+- Peor que en test: g62 («at 510» no se reconoce como tipo de cambio), g61 (el currículum en inglés pierde el formato al agregar un curso), g21 (lista de chefs al preguntar por una vacante de cocina) y g31 (baja de 3 a 2).
+
+### Gasto
+Unas 2 830 neuronas en esta ronda; unas 21 100 de 60 000. 1 988 pruebas del asistente y `tsc` bien. Medición en `asistente-medicion/r143`.
