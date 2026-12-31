@@ -19,11 +19,12 @@ import type { MapLibreModule } from "@/lib/maps/maplibre";
 import { abrirPantalla } from "@/lib/abrir-pantalla";
 import { createMap, loadMapLibre, paddingBox, puntosParaEncuadrar, recortarACostaRica, sheetAwarePadding, supportsWebGL, syncStatusStripColor, zoomForSheet } from "@/lib/maps/maplibre";
 // Static on purpose (route CSS, not a runtime <link>): see src/lib/maps/maplibre-runtime.ts.
+import { BUSCANDO_EN_LA_ZONA, MAPA_NO_DISPONIBLE, hayPedido, tomarPedido } from "@/lib/maps/pedidos-al-mapa";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { PIN_CSS, PIN_POPUP_OFFSET, PIN_RADIUS, attachPinLabels, desbordeDeFicha, esc, roundPinEl, type LabeledPin } from "@/lib/maps/pins";
 import { MapResultCarousel, PlaceActionButton, isMapCardOpen, type MapCardItem } from "@/components/maps/map-result-carousel";
 // The pin icon renderer (and section-visuals) loads on demand with the map, never in the first paint.
-import { attachUserLocation } from "@/lib/maps/user-location";
+import { LOCATE_ME_EVENT, attachUserLocation } from "@/lib/maps/user-location";
 
 export type PlacesMapPoint = {
   id: string;
@@ -359,6 +360,8 @@ export function PlacesMap({
   // Coming back: the map as it was left, from the first frame, while the new one loads under it.
   useLayoutEffect(() => { ponerFotoDelMapa(boxRef.current); }, []);
   const mapRef = useRef<MapLibreMap | null>(null);
+  // Kept current below; the map's creation also calls it, for a tap made before the map was there.
+  const searchThisAreaRef = useRef<() => void>(() => {});
   const ctxRef = useRef<Ctx | null>(null);
   const mediaCleanup = useRef<() => void>(() => {});
   const userLocationCleanup = useRef<() => void>(() => {});
@@ -425,9 +428,11 @@ export function PlacesMap({
     let cancelled = false;
     let observer: IntersectionObserver | null = null;
 
+    const fallar = () => { setState("failed"); if (searchArea) window.dispatchEvent(new Event(MAPA_NO_DISPONIBLE)); };
+
     const start = () => {
       observer?.disconnect();
-      if (!supportsWebGL()) { setState("failed"); return; }
+      if (!supportsWebGL()) { fallar(); return; }
       // Icon renderer first, so every pin is drawn complete (no plain pin → icon swap).
       const needsGlyphs = points.some((p) => p.verticalId);
       Promise.all([loadMapLibre(), needsGlyphs ? (typeof window === "undefined" ? soloNavegador() : import("@/lib/maps/pin-glyphs")).then(({ loadPinGlyphs }) => loadPinGlyphs()).catch(() => null) : Promise.resolve(null)])
@@ -504,6 +509,11 @@ export function PlacesMap({
               window.dispatchEvent(new CustomEvent("ccr:search-area-visible", { detail: true }));
             });
           }
+          // Buttons tapped while the map was on its way: answered now that it is framed.
+          if (searchArea) {
+            if (tomarPedido("ubicacion")) window.dispatchEvent(new Event(LOCATE_ME_EVENT));
+            if (hayPedido("zona")) { window.dispatchEvent(new Event(BUSCANDO_EN_LA_ZONA)); searchThisAreaRef.current(); }
+          }
           map.once("load", () => {
             if (cancelled) return;
             if (clustered) addClusteredMarkers(ctx);
@@ -513,7 +523,7 @@ export function PlacesMap({
           });
           map.on("error", () => { /* a failed tile keeps the rest of the map */ });
         })
-        .catch(() => { if (!cancelled) setState("failed"); });
+        .catch(() => { if (!cancelled) fallar(); });
     };
 
     if (typeof IntersectionObserver === "undefined") start();
@@ -542,17 +552,20 @@ export function PlacesMap({
   const searchThisArea = () => {
     const bounds = mapRef.current?.getBounds();
     if (!searchArea || !bounds) return;
+    tomarPedido("zona");
     const fixed = (n: number) => n.toFixed(5);
     const url = new URL(window.location.href);
     const sp = url.searchParams;
     for (const k of ["cursor", "page", "province", "canton", "radiusKm"]) sp.delete(k);
     if (sp.get("sort") === "distance") sp.delete("sort");
     sp.set("bbox", [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()].map(fixed).join(","));
+    const destino = `${url.pathname}?${sp.toString().replace(/%2C/g, ",")}`;
+    // The same area again: nothing will redraw, so the button must not stay searching.
+    if (destino === window.location.pathname + window.location.search) { window.dispatchEvent(new CustomEvent("ccr:search-area-visible", { detail: false })); return; }
     setAreaOffer({ key, searching: true });
     // scroll: false on purpose: «search this area» changes the list in place, the map stays in view.
-    router.replace(withPendingResults(`${url.pathname}?${sp.toString().replace(/%2C/g, ",")}`), { scroll: false });
+    router.replace(withPendingResults(destino), { scroll: false });
   };
-  const searchThisAreaRef = useRef(searchThisArea);
   useEffect(() => { searchThisAreaRef.current = searchThisArea; });
   useEffect(() => {
     if (!searchArea) return;

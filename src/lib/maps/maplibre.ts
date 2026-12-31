@@ -274,7 +274,12 @@ export function sheetAwarePadding(container: HTMLElement, base: number) {
   // The floating card covers the top of the map: its real bottom edge (a long title wraps to two lines).
   const card = document.querySelector<HTMLElement>("[data-quick-nav-floating] [data-ccr-menu-row]") ?? document.querySelector<HTMLElement>("[data-quick-nav-floating]");
   const cardRect = card?.getBoundingClientRect();
-  const cardBottom = cardRect && cardRect.height > 0 && cardRect.top < rect.top + rect.height * 0.4 ? Math.max(0, cardRect.bottom - rect.top) : 0;
+  let cardBottom = cardRect && cardRect.height > 0 && cardRect.top < rect.top + rect.height * 0.4 ? Math.max(0, cardRect.bottom - rect.top) : 0;
+  // «Buscar en esta zona» and «mi ubicación» sit under the card from the first framing: no pin under them.
+  for (const boton of document.querySelectorAll<HTMLElement>(".ccr-search-area-pill button")) {
+    const b = boton.getBoundingClientRect();
+    if (b.height > 0 && b.top < rect.top + rect.height * 0.4) cardBottom = Math.max(cardBottom, b.bottom - rect.top);
+  }
   const sheetTop = sheetRestingTop();
   const hidden = sheetTop === null ? 0 : Math.max(0, rect.bottom - sheetTop);
   let top = Math.round(cardBottom + base / 2);

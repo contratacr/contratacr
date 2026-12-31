@@ -7945,3 +7945,12 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 
 ## 2026-12-31 · La X del aviso de cookies vale como «Continuar»
 - [ ] Web y app sin elección guardada: la X quita el aviso y en la configuración Estadísticas y Marketing salen marcadas. Una negativa guardada antes se mantiene. La política de privacidad (31 de diciembre) lo dice.
+## Mapa de resultados en el teléfono: botones desde el inicio (31-dic)
+
+- [ ] /profesionales/desarrollo-web y una sección (/restaurantes) en iPhone: "Buscar en esta zona" y el botón de mi ubicación salen de una vez con el cuadro del mapa, también con datos lentos, y no se mueven. Antes salían solo después de mover el mapa.
+- [ ] Tocarlos apenas aparecen (mapa todavía gris): al quedar listo el mapa, busca en la zona o centra en su ubicación.
+- [ ] Con el panel arriba del todo o mientras se arrastra no se ven; al bajarlo vuelven.
+- [ ] Con ubicación ya permitida, tocar "Buscar en esta zona" apenas entra: queda la búsqueda de la zona (no la pisa "Más cercanos").
+- Revisar en iPhone: que los botones no tapen pines ni nombres del mapa.
+- En computadora no cambia: "Buscar en esta zona" sigue saliendo al mover el mapa.
+
