@@ -55,6 +55,8 @@ export async function getAdminBusinessAnalytics(period: AnalyticsPeriod, client?
     const range = periodWindow(shown, now);
     const from = crDay(range.from), to = crDay(range.to), prevFrom = crDay(range.prevFrom), prevTo = crDay(range.from - DAY);
     const sinceIso = new Date(range.from).toISOString(), untilIso = new Date(range.to).toISOString();
+    // Only «Ayer» ends before now: the others have no upper bound.
+    const endIso = shown === "yesterday" ? untilIso : "9999-12-31T00:00:00Z";
     const places = () => readArea("resenas", db).from("dir_places").select("id", { count: "exact", head: true });
 
     const [activity, published, claimed, pendingClaim, hidden, closed, draft, reviews, claims] = await Promise.all([
@@ -67,12 +69,14 @@ export async function getAdminBusinessAnalytics(period: AnalyticsPeriod, client?
       places().eq("status", "hidden"),
       places().eq("status", "closed_permanently"),
       places().eq("status", "draft"),
-      readArea("resenas", db).from("dir_reviews").select("id", { count: "exact", head: true }).eq("moderation_status", "published").gte("created_at", sinceIso).lte("created_at", untilIso),
+      readArea("resenas", db).from("dir_reviews").select("id", { count: "exact", head: true }).eq("moderation_status", "published").gte("created_at", sinceIso).lte("created_at", endIso),
       (async () => {
         const copied = await claimsSinceFromCopy(sinceIso);
         // The copy only counts «since»: what came after the end of the period is taken out.
         const after = copied !== null && shown === "yesterday" ? await claimsSinceFromCopy(untilIso) : 0;
-        return copied !== null && after !== null ? { count: copied - after, error: null } : await db.from("dir_place_claims").select("id", { count: "exact", head: true }).gte("created_at", sinceIso).lte("created_at", untilIso);
+        if (copied !== null && after !== null) return { count: copied - after, error: null };
+        const query = db.from("dir_place_claims").select("id", { count: "exact", head: true }).gte("created_at", sinceIso);
+        return await (shown === "yesterday" ? query.lte("created_at", untilIso) : query);
       })(),
     ]);
     if (activity.error) throw activity.error;

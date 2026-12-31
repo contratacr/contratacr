@@ -163,10 +163,10 @@ function Acquisition({ data, label }: { data: AdminAcquisition; label: string })
             </tr>
             <tr className="text-right text-[11px] text-[#64748b]">
               <th />
-              <th className="pb-1 font-medium">Prof.</th>
-              <th className="pb-1 font-medium">Clientes</th>
-              <th className="pb-1 font-medium">Prof.</th>
-              <th className="pb-1 font-medium">Clientes</th>
+              <th className="pb-1 pl-2 font-medium">Prof.</th>
+              <th className="pb-1 pl-2 font-medium">Clientes</th>
+              <th className="pb-1 pl-2 font-medium">Prof.</th>
+              <th className="pb-1 pl-2 font-medium">Clientes</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#eef2f6]">

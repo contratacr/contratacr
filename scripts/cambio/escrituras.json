@@ -12,6 +12,9 @@
   "función admin_chat_case_metadata": {
    "src/app/api/admin/conversaciones/route.ts": 1
   },
+  "función admin_chat_waiting_v2": {
+   "src/app/api/admin/conversaciones/route.ts": 1
+  },
   "función admin_chat_waiting": {
    "src/app/api/admin/conversaciones/route.ts": 1
   },
@@ -287,6 +290,9 @@
   "función admin_case_update": {
    "src/app/api/admin/reports/route.ts": 1
   },
+  "función admin_chat_test_account": {
+   "src/app/api/admin/conversaciones/route.ts": 1
+  },
   "función admin_chat_review": {
    "src/app/api/admin/conversaciones/route.ts": 1
   },
@@ -544,8 +550,15 @@
   "función review_photo_remove": {
    "src/app/api/reviews/fotos/[id]/route.ts": 1
   },
+  "función dir_mod_log": {
+   "src/lib/directory/place-photo-add.ts": 1
+  },
+  "tabla dir_field_provenance insert": {
+   "src/lib/directory/place-photo-add.ts": 1
+  },
   "tabla dir_place_media update": {
-   "src/app/api/lugar/[slug]/fotos/route.ts": 3
+   "src/app/api/lugar/[slug]/fotos/route.ts": 3,
+   "src/lib/directory/place-photo-add.ts": 1
   }
  }
 },
