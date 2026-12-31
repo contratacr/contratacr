@@ -111,12 +111,12 @@ test('areas: the columns are the ones Mi perfil saves',()=>{
 
 const solicitud={id:'11111111-2222-4333-8444-555555555555',titulo:'Una fuga',lugar:'Alajuela',suya:false,abierta:true,recibePropuestas:true,propia:null};
 const conSolicitud=(o={})=>{cuenta.solicitud=async()=>({...solicitud,...o});};
-test('proposal: price, date and message; sent once with the data of the form',async()=>{
+test('proposal: price, date and message; the chat shows it and sends it to the tool, it does not send it',async()=>{
  perfil();conSolicitud();const ll=conServidor({ruta:()=>({ok:true,status:200,data:{ok:true,updated:false}})}),datos={solicitud:'una-fuga-11111111'};
  const x=await abre('enviar_propuesta','Quiero enviar una propuesta',ctx(),datos);assert.match(x.ultima.text,/Cuánto cobraría/);
  await x.dice('45 mil, puedo mañana');assert.match(x.ultima.text,/mensaje corto/);await x.dice('Llevo 10 años en esto, incluye materiales.');
  assert.equal(valorDe(x.ultima,'Precio'),'₡45.000');assert.equal(valorDe(x.ultima,'Puede empezar'),'Mañana');assert.equal(ll.rutas.length,0);
- const r=await x.confirma(registry);assert.equal(r.ok,true);assert.deepEqual(ll.rutas[0].body,{projectId:solicitud.id,mode:'price',price:45000,priceMax:null,startWhen:'tomorrow',message:'Llevo 10 años en esto, incluye materiales.'});
+ const r=await x.confirma(registry);assert.equal(r.ok,false);assert.match(r.href,/\/solicitudes$/);assert.equal(ll.rutas.length,0);
 });
 test('proposal: range, visit, English, and the cases where it cannot be sent',async()=>{
  perfil();conSolicitud();const datos={solicitud:'una-fuga-11111111'};
@@ -131,9 +131,9 @@ test('support: with an account it asks two things; without one, also name and em
  const ll=conServidor({ruta:()=>({ok:true,status:200,data:{ok:true}})});
  const x=await abre('caso_soporte','Quiero reportar un problema',ctx(cliente));assert.equal(x.ultima.chips.length,6);await x.dice('Cuenta, inicio de sesión o datos');
  await x.dice('no');assert.match(x.ultima.text,/un poco más/);await x.dice('No me llega el código para entrar.');assert.equal(ll.rutas.length,0);
- const r=await x.confirma(registry);assert.match(r.href,/tab=soporte/);assert.equal(ll.rutas[0].body.topic,'subject1');assert.equal(ll.rutas[0].path,'/api/contact');
+ const r=await x.confirma(registry);assert.equal(r.ok,false);assert.match(r.href,/\/soporte$/);assert.equal(ll.rutas.length,0);
  const y=await abre('caso_soporte','report a problem',ctx(null,{locale:'en'}));await y.dice('Other');await y.dice('The page is blank on my phone.');await y.dice('Ana');await y.dice('ana@example.com');
- assert.equal(y.ultima.card.pideSesion,undefined);assert.match((await y.confirma(registry)).text,/ana@example\.com/);assert.equal(ll.rutas[1].body.subject,'Other');
+ assert.equal(y.ultima.card.pideSesion,undefined);assert.match((await y.confirma(registry)).href,/\/en\/soporte$/);assert.equal(ll.rutas.length,0);
 });
 test('favorites: save what is open, remove it, and say when it is already so',async()=>{
  const w=perfil();let guardado=false;cuenta.favorito=async(c,t)=>t==='tubos'?{id:'p9',nombre:'Tubos',guardado}:null;cuenta.guardarFavorito=async(c,f,g)=>{w.favorito.push([c,f.id,g]);guardado=g;return true;};
