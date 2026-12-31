@@ -7743,3 +7743,21 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 - Ningún aviso vacío, grupo con título ni última fila de una lista termina en una raya; entre filas la raya se queda. Pagos ya no empieza con una franja gris.
 - «Cobros / Pagos» y «Gastos / Proveedores» (Modo sencillo) se quedan pegadas bajo el encabezado al desplazar. Los filtros (Activos/Archivados, etc.) se desplazan como antes.
 - Revisar en iPhone (en la app, con la barra de estado): que las pestañas queden justo debajo del encabezado.
+
+## Campos a la vista (31-dic)
+- [ ] Sin tocar nada, se ve el borde de todo campo, selector, área de texto, buscador, zona de subir archivo y opción marcable: Mi panel (Contacto → WhatsApp), Mi perfil, Mi negocio, herramientas, registro y ventanas, en teléfono y computadora.
+- Cómo está hecho: regla «Fields are always seen» al final de src/app/globals.css. La cuida tests/e2e/campos-visibles.spec.ts.
+- Probado en local, en Chromium a 390 y 1366 px. Falta: iPhone real.
+
+## «Complete su perfil»: cinco pasos (31-dic)
+- [ ] Solo foto, WhatsApp, zona donde atiende, servicios y descripción. Se listan los pendientes con el avance («2 de 5 listos»); al terminar desaparecen la barra y la lista.
+- [ ] Al guardar un paso se vuelve a la lista (flecha y gesto de atrás también); atrás después de guardar no reabre el formulario. El paso de servicios vuelve a la lista al cerrar el selector sin elegir.
+- [ ] Sin descripción todavía, se puede guardar solo la foto. Una descripción escrita no se puede vaciar.
+- [ ] El aviso de precio abre el primer servicio sin precio; el de reseñas abre Compartir.
+- Lo obligatorio para publicar no cambió.
+- Revisar en iPhone: los cinco pasos en una cuenta nueva.
+- Pendiente de revisar: en el servidor de desarrollo, abrir «descripción» o «zona» desde la lista pinta un cuadro el menú de Mi perfil antes de la sección (ya pasaba antes de este cambio con «descripción»).
+
+## Mi negocio: tres primeros pasos (31-dic)
+- [ ] Datos y logo, primer producto o servicio, primera cotización. Solo los pendientes, con el avance («1 de 3 listos»).
+- [ ] «Ocultar» los quita y no vuelven al recargar ni en otro dispositivo.
