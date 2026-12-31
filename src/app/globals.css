@@ -3457,6 +3457,16 @@ html[data-pro-cambiando] [data-negocio-cabecera]::after { content: ""; position:
 :is([data-independent-pro], [data-pro-panel]) :is([data-pro-lead], [data-project-card], [data-task-center-item])[data-pro-row] { padding-left: 2.25rem; }
 :is([data-independent-pro], [data-pro-panel]) :is([data-pro-lead], [data-project-card], [data-task-center-item])[data-pro-row] > :is([data-lead-icon], [data-record-icon]) { left: -0.5rem; }
 :is([data-independent-pro], [data-pro-panel]) :is([data-pro-lead], [data-project-card], [data-task-center-item])[data-pro-row]:not([data-pro-row-open]) { padding-right: 3rem; }
+/* No loose line at the end (owner 2026-12-31): an empty notice and a group with its own heading are already set apart by space and
+   by the grey band, and the last row of a list has nothing to be split from. */
+[data-negocio-panel] #contenido :is(.ccr-empty-state, section[class*="rounded-"]:has(h2, h3)),
+[data-negocio-panel] #contenido :is([data-plegable], li, button[class*="min-h-[6"], label:has(input[type="checkbox"]))[class*="rounded-"][class*="border-[#"]:not([data-edition-option], [aria-haspopup], [role="combobox"]):last-child { border-bottom-width: 0 !important; }
+[data-negocio-panel] #contenido [data-fila-de-registro]:last-child { border-bottom-width: 0 !important; }
+/* The tabs of a section (Cobros / Pagos, Gastos / Proveedores) stay whole under the header instead of being cut by it while the list
+   scrolls (owner 2026-12-31). */
+@media (max-width: 1023.98px) {
+  [data-negocio-panel] #contenido :is(nav:has(> [data-filter-layout="vistas"]), :not(nav) > [data-filter-layout="vistas"]) { position: sticky; top: calc(4rem + var(--ccr-app-safe-top, 0px)); z-index: 30; background-color: #fff; }
+}
 /* Rows of one list touch: the line between them is what separates them. */
 :is([data-negocio-panel], [data-mi-panel] .dashboard-section-content) :is(div, ul, ol, section):has(> :is(div, article, li, a, button[class*="text-left"])[class*="rounded-"]:is([class*="border-[#d7e1ea]"], [class*="border-[#e5e7eb]"]) + :is(div, article, li, a, button[class*="text-left"])[class*="rounded-"]:is([class*="border-[#d7e1ea]"], [class*="border-[#e5e7eb]"])) { row-gap: 0; }
 :is([data-negocio-panel], [data-mi-panel] .dashboard-section-content) :is(div, article, li, a, button[class*="text-left"])[class*="rounded-"]:is([class*="border-[#d7e1ea]"], [class*="border-[#e5e7eb]"]) + :is(div, article, li, a, button[class*="text-left"])[class*="rounded-"]:is([class*="border-[#d7e1ea]"], [class*="border-[#e5e7eb]"]) { margin-top: 0; }
@@ -3469,7 +3479,7 @@ html[data-pro-cambiando] [data-negocio-cabecera]::after { content: ""; position:
 /* The grey band of 10px between the groups of Mi negocio on a phone. Groups, never rows. A pseudo-element, so the
    padding of the group does not move it. */
 @media (max-width: 639px) {
-  [data-negocio-panel] .dashboard-section-content :is(* + section:not([data-pro-hoy]):has(h2, h3), section[data-lead-followup-summary] + div)::before {
+  [data-negocio-panel] .dashboard-section-content :is(* + section:not([data-pro-hoy], .max-sm\:sr-only + section):has(h2, h3), section[data-lead-followup-summary] + div)::before {
     content: ""; display: block; height: 10px; margin: 0 -1rem 1.25rem; background: #f2f3f5;
   }
 }

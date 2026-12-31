@@ -7738,3 +7738,8 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 ## Mi negocio: volver conserva el lugar (31-dic)
 - Volver (flecha o deslizando) a una pantalla de Mi negocio la deja donde estaba, desde el primer cuadro. Una pantalla por gesto, sin entradas de más.
 - Revisar en iPhone: bajar en Inicio, abrir una sección y volver deslizando enseguida; lo mismo en Proyectos → un proyecto → volver.
+
+## Mi negocio: sin rayas sueltas y pestañas enteras (31-dic)
+- Ningún aviso vacío, grupo con título ni última fila de una lista termina en una raya; entre filas la raya se queda. Pagos ya no empieza con una franja gris.
+- «Cobros / Pagos» y «Gastos / Proveedores» (Modo sencillo) se quedan pegadas bajo el encabezado al desplazar. Los filtros (Activos/Archivados, etc.) se desplazan como antes.
+- Revisar en iPhone (en la app, con la barra de estado): que las pestañas queden justo debajo del encabezado.
