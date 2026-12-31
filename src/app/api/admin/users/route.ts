@@ -235,11 +235,13 @@ export async function GET(req: Request) {
     let reports: unknown[] = [];
     let analytics: Record<string, unknown> | null = null;
     if (professional) {
-      const [log, ap, rep, interactionResult] = await Promise.all([
+      const [log, ap, rep, interactionResult, contactResult] = await Promise.all([
         readAllAdminRows((from, to) => db.from("provider_verification_log").select("*").eq("professional_id", professional.id).order("created_at", { ascending: false }).order("id").range(from, to)),
         readAllAdminRows((from, to) => db.from("provider_appeals").select("*").eq("professional_id", professional.id).order("created_at", { ascending: false }).order("id").range(from, to)),
         readAllAdminRows((from, to) => db.from("reports").select("id, reason, status, reporter_email, created_at").eq("professional_id", professional.id).order("created_at", { ascending: false }).order("id").range(from, to)),
         readAllAdminRows((from, to) => readArea("actividad", db).from("interaction_events").select("event_type, visitor_hash, source, created_at").eq("professional_id", professional.id).order("created_at", { ascending: false }).order("id").range(from, to)),
+        // Contacts as the server writes them: they do not depend on the cookie choice.
+        readAllAdminRows((from, to) => db.from("whatsapp_contact_followups").select("client_id").eq("professional_id", professional.id).order("created_at").order("id").range(from, to)),
       ]);
       verificationLog = log.data ?? [];
       appeals = ap.data ?? [];
@@ -270,6 +272,7 @@ export async function GET(req: Request) {
         profileViews: countType(["profile_view"]),
         whatsappClicks: countType(["whatsapp_click"]),
         phoneClicks: countType(["phone_click"]),
+        contacts: (contactResult.data ?? []).filter((row) => (row as { client_id: string | null }).client_id !== profileId).length,
         favorites: countType(["favorite_add"]),
         reviewsReceived: countType(["review_created"]),
         shares: countType(["profile_share"]),

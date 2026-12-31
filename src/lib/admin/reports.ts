@@ -8,6 +8,8 @@ import { getCategoryLabel } from "@/lib/data/categories";
 import { readArea } from "@/lib/data-d1";
 import { noResponseRulesOn } from "@/lib/contact/no-response";
 import { affectedNow } from "@/lib/contact/no-response-server";
+import { periodWindow, type AnalyticsPeriod } from "@/lib/admin/periods";
+import { SERVER_CONTACT_COLUMNS, serverContact, type ServerContactRow } from "@/lib/admin/server-contacts";
 
 // ── Comprehensive admin analytics ("Analítica"). Real aggregation across users,
 // professionals, marketplace activity, interactions and support.
@@ -55,6 +57,8 @@ type AdminInsights = {
   followups: { asked: number; hired: number; notHired: number; noReply: number; pending: number };
   /** Professionals that at least one client said did not reply, worst first. */
   silentPros: { id: string; name: string; slug: string; noReply: number; contacts: number; /** Now, whatever the period (lib/contact/no-response.ts). */ standing?: { level: "lowered" | "paused"; clients: number } }[];
+  /** The equivalent period before (2026-12-31). */
+  previous: { searches: number; profileViews: number; contactAttempts: number; contacts: number; requests: number; projectLeads: number; hired: number };
   /** When contact_gate_shown started being recorded — before it, attempts are undercounted. */
   gateSince: string | null;
   demand: DemandRow[];
@@ -82,12 +86,12 @@ export type AdminAcquisition = {
  * depends on that exclusion (projects, activity) is unknown too. */
 export type ReportBlock = "accounts" | "projects" | "support" | "activity" | "followups" | "runtime";
 export type AdminReports = {
-  reportingPeriod?: "week" | "all";
+  reportingPeriod?: AnalyticsPeriod;
   unavailable: ReportBlock[];
   analyticsAvailable?: boolean;
   insights: AdminInsights;
   runtimeUsage: RuntimeAnalytics | null;
-  contactBreakdown: { last7: ContactBreakdown; last30: ContactBreakdown; declaredHires7: number | null; declaredHires30: number | null; allTime?: ContactBreakdown; declaredHiresAll?: number | null } | null;
+  contactBreakdown: { current?: ContactBreakdown; previous?: ContactBreakdown; last7: ContactBreakdown; last30: ContactBreakdown; declaredHires?: number | null; declaredHiresPrevious?: number | null; declaredHires7: number | null; declaredHires30: number | null; allTime?: ContactBreakdown; declaredHiresAll?: number | null } | null;
   acquisition: AdminAcquisition;
   users: { total: number; clients: number; pros: number; verifiedPros: number };
   pros: { total: number; verified: number; pending: number; unverified: number; rejected: number; byProvince: Count[]; withServices: number };
@@ -189,6 +193,7 @@ function emptyCore(): Core {
       funnel: { searches: 0, profileViews: 0, contactAttempts: 0, contacts: 0, requests: 0, projectLeads: 0 },
       followups: { asked: 0, hired: 0, notHired: 0, noReply: 0, pending: 0 },
       silentPros: [],
+      previous: { searches: 0, profileViews: 0, contactAttempts: 0, contacts: 0, requests: 0, projectLeads: 0, hired: 0 },
       gateSince: null,
       demand: [],
       searchQuality: { total: 0, empty: 0, topEmpty: [] },
@@ -200,7 +205,7 @@ function emptyCore(): Core {
 }
 
 /** Nothing could be read at all. */
-export function unavailableReports(period: "week" | "all"): AdminReports {
+export function unavailableReports(period: AnalyticsPeriod): AdminReports {
   return { reportingPeriod: period, analyticsAvailable: false, runtimeUsage: null, support: { byStatus: [] }, ...emptyCore(), unavailable: ["accounts", "projects", "support", "activity", "followups", "runtime"] };
 }
 
@@ -210,13 +215,13 @@ function start<T>(query: () => PromiseLike<T>): Promise<T> {
   return Promise.resolve().then(query).catch((error: unknown) => ({ data: null, error }) as unknown as T);
 }
 
-export async function getAdminReports(locale = "es", period: "week" | "all" = "week", deps: ReportDeps = {}): Promise<AdminReports> {
+export async function getAdminReports(locale = "es", period: AnalyticsPeriod = "week", deps: ReportDeps = {}): Promise<AdminReports> {
   const db = deps.db ?? createAdminClient({ reports: true });
   const remember: Remember = deps.remember ?? ((_key, load) => load());
   const [runtimeUsage, support, core] = await Promise.all([
-    remember(`runtime:${period}`, () => readRuntime(db, period === "all"), (value) => value !== null),
+    remember(`runtime:${period}`, () => readRuntime(db, period), (value) => value !== null),
     remember("support", () => readSupport(db), (value) => value !== null),
-    remember(`core:${period}:${locale}`, () => readCore(db, locale, period === "all"),
+    remember(`core:${period}:${locale}`, () => readCore(db, locale, period),
       (value) => value.unavailable.length === 0 && value.contactBreakdown?.declaredHires30 !== null),
   ]);
   return {
@@ -225,12 +230,14 @@ export async function getAdminReports(locale = "es", period: "week" | "all" = "w
     analyticsAvailable: !core.unavailable.includes("activity"),
     runtimeUsage,
     support: support ?? { byStatus: [] },
-    unavailable: [...core.unavailable, ...(support ? [] : ["support" as const]), ...(runtimeUsage ? [] : ["runtime" as const])],
+    unavailable: [...core.unavailable, ...(support ? [] : ["support" as const]), ...(runtimeUsage || period === "yesterday" ? [] : ["runtime" as const])],
   };
 }
 
-async function readRuntime(db: Db, allTime: boolean): Promise<RuntimeAnalytics | null> {
-  const { data, error } = await start(() => db.rpc("get_admin_runtime_analytics", { p_days: allTime ? 0 : 7 }));
+async function readRuntime(db: Db, period: AnalyticsPeriod): Promise<RuntimeAnalytics | null> {
+  // The database function only counts back from now: «Ayer» cannot be told apart and «Hoy» is the last 24 hours.
+  if (period === "yesterday") return null;
+  const { data, error } = await start(() => db.rpc("get_admin_runtime_analytics", { p_days: period === "all" ? 0 : period === "today" ? 1 : period === "30" ? 30 : 7 }));
   if (!error && data && Array.isArray(data.rows)) return data as RuntimeAnalytics;
   console.error("[reports] runtime usage", error);
   return null;
@@ -245,9 +252,12 @@ async function readSupport(db: Db): Promise<AdminReports["support"] | null> {
   return { byStatus: tally(data.map((t) => t.status as string), { open: "Pendiente", in_progress: "En proceso", resolved: "Resuelto" }) };
 }
 
-async function readCore(db: Db, locale: string, allTime: boolean): Promise<Core> {
+async function readCore(db: Db, locale: string, period: AnalyticsPeriod): Promise<Core> {
   const now = Date.now();
-  const since30 = new Date(now - 30 * DAY).toISOString();
+  const allTime = period === "all";
+  const range = periodWindow(period, now);
+  // The period, the one before it and the 30 days of the comparison of contacts.
+  const since = new Date(Math.min(range.prevFrom, now - 30 * DAY)).toISOString();
   const out = emptyCore();
   const ready = (block: ReportBlock) => { out.unavailable = out.unavailable.filter((b) => b !== block); };
 
@@ -266,17 +276,17 @@ async function readCore(db: Db, locale: string, allTime: boolean): Promise<Core>
   }, (row) => row.id));
   const eventsQ = start(() => readAllRowsAfter((after, limit) => {
     let query = readArea("actividad", db).from("interaction_events").select("id, event_type, source, created_at, category_id, metadata, professional_id, viewer_user_id, visitor_hash").in("event_type", [...REPORT_EVENT_TYPES]);
-    // The week view shows at most 30 days (contacts, demand); only «Todo el tiempo» needs the whole history.
-    if (!allTime) query = query.gte("created_at", since30);
+    // Only «Todo el tiempo» needs the whole history.
+    if (!allTime) query = query.gte("created_at", since);
     return (after ? query.gt("id", after) : query).order("id").limit(limit);
   }, (row) => row.id));
   const hiresQ = start(() => readAllAdminRows((from, to) => {
     const query = readArea("actividad", db).from("growth_conversion_events").select("created_at, actor_hash").eq("is_baseline", false).eq("action", "service_hire_confirmed");
-    return (allTime ? query : query.gte("created_at", since30)).order("event_id").range(from, to);
+    return (allTime ? query : query.gte("created_at", since)).order("event_id").range(from, to);
   }, { wave: 1 }));
   const followupsQ = start(() => readAllRowsAfter((after, limit) => {
-    let query = db.from("whatsapp_contact_followups").select("id, status, created_at, professional_id");
-    if (!allTime) query = query.gte("created_at", new Date(now - 7 * DAY).toISOString());
+    let query = db.from("whatsapp_contact_followups").select(SERVER_CONTACT_COLUMNS);
+    if (!allTime) query = query.gte("created_at", since);
     return (after ? query.gt("id", after) : query).order("id").limit(limit);
   }, (row) => row.id));
   const [profilesR, prosR, projectsR, eventsR, hiresR, followupsR] = await Promise.all([profilesQ, prosQ, projectsQ, eventsQ, hiresQ, followupsQ]);
@@ -284,13 +294,18 @@ async function readCore(db: Db, locale: string, allTime: boolean): Promise<Core>
   const t7 = now - 7 * DAY;
   const at = (t: string) => new Date(t).getTime();
   const inLast7 = (t: string) => at(t) >= t7 && at(t) <= now;
-  const inPrev7 = (t: string) => at(t) < t7 && at(t) >= now - 14 * DAY;
-  const inPeriod = (t: string) => allTime ? at(t) <= now : inLast7(t);
-  const countWeek = (times: string[]): WeekCompare => ({ now: times.filter(inPeriod).length, prev: allTime ? 0 : times.filter(inPrev7).length });
+  const inPrevious = (t: string) => !allTime && at(t) >= range.prevFrom && at(t) <= range.prevTo;
+  const inPeriod = (t: string) => at(t) >= range.from && at(t) <= range.to;
+  const countWeek = (times: string[]): WeekCompare => ({ now: times.filter(inPeriod).length, prev: times.filter(inPrevious).length });
 
+  // Contacts to professionals come from what the server writes, not from the events that need the cookie choice.
+  let contactRows: ServerContactRow[] = [];
+  let previousHired = 0;
   if (followupsR.error || !followupsR.data) console.error("[reports] followups", followupsR.error);
   else {
-    const inRange = (followupsR.data as { status: string | null; created_at: string; professional_id: string | null }[]).filter((r) => inPeriod(r.created_at));
+    contactRows = followupsR.data as ServerContactRow[];
+    previousHired = contactRows.filter((r) => inPrevious(r.created_at) && ["hired", "reviewed"].includes(r.status ?? "")).length;
+    const inRange = contactRows.filter((r) => inPeriod(r.created_at));
     const count = (...states: string[]) => inRange.filter((r) => states.includes(r.status ?? "")).length;
     out.insights.followups = {
       asked: inRange.length,
@@ -350,7 +365,7 @@ async function readCore(db: Db, locale: string, allTime: boolean): Promise<Core>
     for (const c of (p.professions as string[] | null) ?? []) if (c) ids.add(c);
     for (const id of ids) supplyByCategory.set(id, (supplyByCategory.get(id) ?? 0) + 1);
   }
-  out.acquisition = summarizeAcquisition(profiles, professionalProfileIds, now);
+  out.acquisition = summarizeAcquisition(profiles, professionalProfileIds, range);
   ready("accounts");
 
   // ── Projects published by clients ──
@@ -360,8 +375,18 @@ async function readCore(db: Db, locale: string, allTime: boolean): Promise<Core>
     // Proyectos publicados, no «citas y proyectos»: las citas salieron del producto.
     out.insights.week.requests = countWeek(created);
     out.insights.funnel.requests = created.filter(inPeriod).length;
+    out.insights.previous.requests = created.filter(inPrevious).length;
     ready("projects");
   } else console.error("[reports] projects", projectsR.error);
+
+  // ── Contacts to professionals, from the server's own record: shown even when the events cannot be read. ──
+  const serverContacts = contactRows.map(serverContact).filter((e) => !adminProfileIds.has(e.viewer_user_id ?? "") && (!e.viewer_user_id || professionalOwners.get(e.professional_id ?? "") !== e.viewer_user_id));
+  const contactTimes = serverContacts.map((e) => e.created_at);
+  if (!out.unavailable.includes("followups")) {
+    out.insights.week.contacts = countWeek(contactTimes);
+    out.insights.funnel.contacts = contactTimes.filter(inPeriod).length;
+    out.insights.previous.contacts = contactTimes.filter(inPrevious).length;
+  }
 
   // ── Activity: this week vs the previous one, the funnel, demand vs supply per service. ──
   if (eventsR.error || !eventsR.data) { console.error("[reports] insights", eventsR.error); return out; }
@@ -374,28 +399,40 @@ async function readCore(db: Db, locale: string, allTime: boolean): Promise<Core>
   // profesional: el KPI y el embudo contaban como contacto lo que no lo es.
   // Mensajes enviados se cuentan aparte: cada mensaje no es un contacto nuevo.
   const serviceEvents = events.filter((e) => contactSegment(e) === "services");
-  const contactTimes = serviceEvents.filter(isContactClick).map((e) => e.created_at);
+  const clickTimes = serviceEvents.filter(isContactClick).map((e) => e.created_at);
+  const breakdown = (inside: (t: string) => boolean): ContactBreakdown => ({
+    ...summarizeContacts(events.filter((e) => inside(e.created_at))),
+    services: summarizeContacts(serverContacts.filter((e) => inside(e.created_at))).services,
+  });
   const gateTimes = serviceEvents.filter((e) => e.event_type === "contact_gate_shown").map((e) => e.created_at);
-  const last30 = events.filter((e) => at(e.created_at) >= now - 30 * DAY && at(e.created_at) <= now);
+  const inLast30 = (t: string) => at(t) >= now - 30 * DAY && at(t) <= now;
   const excludedHashes = new Set([...adminProfileIds].map((id) => createHash("sha256").update(id).digest("hex")));
   const declared = hiresR.error || !hiresR.data ? null : hiresR.data.filter((h) => !excludedHashes.has(h.actor_hash));
   if (!declared) console.error("[reports] hires", hiresR.error);
   out.contactBreakdown = {
-    last7: summarizeContacts(events.filter((e) => inLast7(e.created_at))), last30: summarizeContacts(last30),
+    current: breakdown(inPeriod), previous: breakdown(inPrevious), last7: breakdown(inLast7), last30: breakdown(inLast30),
+    declaredHires: declared && declared.filter((h) => inPeriod(h.created_at)).length,
+    declaredHiresPrevious: declared && declared.filter((h) => inPrevious(h.created_at)).length,
     declaredHires7: declared && declared.filter((h) => inLast7(h.created_at)).length,
     declaredHires30: declared && declared.filter((h) => at(h.created_at) >= now - 30 * DAY).length,
-    ...(allTime ? { allTime: summarizeContacts(events), declaredHiresAll: declared && declared.length } : {}),
+    ...(allTime ? { allTime: breakdown((t) => at(t) <= now), declaredHiresAll: declared && declared.length } : {}),
   };
   const searches = eventTimes("search_performed");
   // Cuántos profesionales le escribieron a un proyecto del tablero: la única medida de si publicar sirve para algo.
   const leads = eventTimes("project_lead_whatsapp");
-  Object.assign(out.insights.week, { searches: countWeek(searches), contacts: countWeek(contactTimes), quotes: countWeek(eventTimes("quote_created")), projectLeads: countWeek(leads) });
+  Object.assign(out.insights.week, { searches: countWeek(searches), quotes: countWeek(eventTimes("quote_created")), projectLeads: countWeek(leads) });
   Object.assign(out.insights.funnel, {
     searches: searches.filter(inPeriod).length,
     profileViews: serviceEvents.filter((e) => e.event_type === "profile_view" && inPeriod(e.created_at)).length,
-    contactAttempts: [...contactTimes, ...gateTimes].filter(inPeriod).length,
-    contacts: contactTimes.filter(inPeriod).length,
+    contactAttempts: [...clickTimes, ...gateTimes].filter(inPeriod).length,
     projectLeads: leads.filter(inPeriod).length,
+  });
+  Object.assign(out.insights.previous, {
+    searches: searches.filter(inPrevious).length,
+    profileViews: serviceEvents.filter((e) => e.event_type === "profile_view" && inPrevious(e.created_at)).length,
+    contactAttempts: [...clickTimes, ...gateTimes].filter(inPrevious).length,
+    projectLeads: leads.filter(inPrevious).length,
+    hired: previousHired,
   });
   out.insights.gateSince = gateTimes.length > 0 ? gateTimes.sort()[0] : null;
 
@@ -428,8 +465,8 @@ async function readCore(db: Db, locale: string, allTime: boolean): Promise<Core>
       entry[key] += 1;
       demand.set(id, entry);
     };
-    for (const e of events) if (e.event_type === "search_performed") bump(e.category_id, "searches");
-    for (const p of projects) if (allTime || at(p.created_at as string) >= now - 30 * DAY) bump(p.category_id as string | null, "projects");
+    for (const e of events) if (e.event_type === "search_performed" && inPeriod(e.created_at)) bump(e.category_id, "searches");
+    for (const p of projects) if (inPeriod(p.created_at as string)) bump(p.category_id as string | null, "projects");
     out.insights.demand = [...demand.entries()]
       .map(([id, d]) => {
         const supply = supplyByCategory.get(id) ?? 0;
@@ -448,9 +485,8 @@ type AcquisitionProfile = {
   acquisition_captured_at: string | null; acquisition_landing_path: string | null; acquisition_referrer_host: string | null;
 };
 /** Where registrations come from (migration 177). */
-function summarizeAcquisition(profiles: AcquisitionProfile[], professionalProfileIds: Set<string>, now: number): AdminAcquisition {
+function summarizeAcquisition(profiles: AcquisitionProfile[], professionalProfileIds: Set<string>, range: { from: number; to: number }): AdminAcquisition {
   const acquisition = emptyCore().acquisition;
-  const cut30 = now - 30 * DAY;
   const rows = new Map<string, AcquisitionRow>();
   const campaigns = new Map<string, AcquisitionCampaign>();
   const landings = new Map<string, number>();
@@ -461,7 +497,7 @@ function summarizeAcquisition(profiles: AcquisitionProfile[], professionalProfil
     const isPro = professionalProfileIds.has(profile.id);
     const isClient = profile.role === "client" && !isPro;
     if (!isPro && !isClient) continue;
-    const recent = new Date(profile.created_at as string).getTime() >= cut30;
+    const created = new Date(profile.created_at as string).getTime(), recent = created >= range.from && created <= range.to;
     const landing = (profile.acquisition_landing_path as string | null) ?? null;
     if (landing) {
       const pagina = nombreDePagina(paginaDeEntradaActual(landing));

@@ -75,7 +75,7 @@ export function AdminContactos() {
       <header>
         <h1 className="text-xl font-extrabold text-[#0f172a]">Contactos por actividad</h1>
         <p className="mt-1 text-sm text-[#64748b]">
-          Cuánta gente está contactando profesionales, y a quiénes. Una misma cuenta o identificador de visita cuenta una vez por destinatario. Un clic no demuestra una contratación.
+          Cuánta gente está contactando profesionales, y a quiénes. Una misma cuenta o identificador de visita cuenta una vez por destinatario. Un clic no demuestra una contratación. Los contactos de servicios son los que registra el servidor; las visitas y las demás actividades cuentan solo a quienes aceptaron cookies.
         </p>
       </header>
 
@@ -102,7 +102,7 @@ export function AdminContactos() {
         <div className="grid grid-cols-3 gap-3">
           {[
             { rotulo: "Contactos", valor: datos.total },
-            { rotulo: segmento === "jobs" ? "Visitas a empleos" : "Visitas a fichas", valor: datos.totalVistas },
+            { rotulo: segmento === "jobs" ? "Visitas a empleos (solo con cookies)" : "Visitas a fichas (solo con cookies)", valor: datos.totalVistas },
             { rotulo: "Destinatarios", valor: datos.profesionales.length },
           ].map((dato) => (
             <div key={dato.rotulo} className="rounded-2xl border border-[#e5e7eb] bg-white p-4">

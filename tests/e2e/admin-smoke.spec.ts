@@ -292,12 +292,12 @@ test.describe("@admin surfaces", () => {
       await expect(page.getByText(/Nacional|Jurídica|DIMEX|NITE|Manual/).first()).toBeVisible();
 
       // Analítica reads in plain words (sections since 634b6cd56, 2026-10-31: Resumen, Contactos, Adquisición, Web y apps;
-      // the default period is the whole history, «7 días» compares with the previous week).
+      // the default period is 7 days, compared with the 7 before; «Todo el tiempo» stays apart).
       await gotoOK(page, "/admin/analitica");
       await expectVisibleText(page.locator("body"), /Todo el tiempo/);
       await gotoOK(page, "/admin/analitica?period=week");
       await expectVisibleText(page.locator("body"), /Últimos 7 días/);
-      await expectVisibleText(page.locator("body"), /Comparado con los 7 días anteriores/);
+      await expectVisibleText(page.locator("body"), /Comparado con el periodo anterior equivalente/);
       await expectVisibleText(page.locator("body"), /Actividad de servicios/);
       await expectVisibleText(page.locator("body"), /Qué buscan vs\. qué ofrecemos/);
       await waitForInteractivePage(page);

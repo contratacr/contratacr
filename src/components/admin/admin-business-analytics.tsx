@@ -25,8 +25,8 @@ function Card({ title, sub, children, action }: { title: string; sub?: string; c
 }
 
 export function AdminBusinessAnalytics({ data }: { data: BusinessAnalytics }) {
-  const periodLabel = `Últimos ${data.days} días`;
-  const subPeriod = `${periodLabel} · comparado con los ${data.days} días anteriores`;
+  const periodLabel = data.label ?? `Últimos ${data.days} días`;
+  const subPeriod = `${periodLabel} · comparado con ${data.days === 1 ? "el día anterior completo" : `los ${data.days} días anteriores`}`;
   const queueLink = <Link href="/admin/directorio" className="text-xs font-semibold text-[#008ce0] hover:underline">Ir a Negocios (directorio)</Link>;
   if (!data.available) {
     return <p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">No se pudo consultar la actividad de los negocios. Los ceros no deben interpretarse como ausencia de actividad.</p>;

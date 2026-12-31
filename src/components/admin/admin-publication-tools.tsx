@@ -36,6 +36,7 @@ export function PublicationStatsLine({ stats, showPhone = false }: { stats?: Pub
       <span data-stat="views" className="inline-flex items-center gap-1 rounded-md bg-[#f3f4f6] px-2 py-1 text-[#6b7280]">
         <Eye className="h-3.5 w-3.5" />{plural(s.views, "vista", "vistas")}
       </span>
+      <span className="self-center font-normal text-[#6b7280]">Solo quienes aceptaron cookies.</span>
     </div>
   );
 }

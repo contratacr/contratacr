@@ -4,6 +4,7 @@ import type { MeasurementReport } from "@/lib/analytics/measurement-report";
 import { getAdminBusinessAnalytics, type BusinessAnalytics } from "./business-analytics";
 import { getAdminMeasurement } from "./measurement";
 import { getPublicationAnswers, NADA_LEIDO, type PublicationAnswers } from "./publication-answers";
+import type { AnalyticsPeriod } from "./periods";
 import { getAdminReports, unavailableReports, type AdminReports, type Remember } from "./reports";
 
 // What /admin/analitica shows. The caller has already checked the administrator (getAdminUser): never call it before.
@@ -28,7 +29,7 @@ export function forgetBlocks() { kept.clear(); }
 export type AdminAnalyticsData = { reports: AdminReports; measurement: MeasurementReport; business: BusinessAnalytics | null; answers: PublicationAnswers };
 
 /** Never throws: a report that fails whole is a report with nothing available. */
-export async function getAdminAnalytics(period: "week" | "all"): Promise<AdminAnalyticsData> {
+export async function getAdminAnalytics(period: AnalyticsPeriod): Promise<AdminAnalyticsData> {
   const failed = (name: string, error: unknown) => console.error(`[analytics] ${name}`, error);
   const noMeasurement: MeasurementReport = { period, operations: null, consent: null, campaigns: null };
   let db: ReturnType<typeof createAdminClient>;

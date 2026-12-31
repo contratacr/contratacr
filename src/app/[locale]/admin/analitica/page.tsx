@@ -4,12 +4,13 @@ import { AdminShell } from "@/components/admin/admin-shell";
 import { AdminAnalytics } from "@/components/admin/admin-analytics";
 import { AdminAccess } from "@/components/admin/admin-access";
 import { getAdminAnalytics } from "@/lib/admin/analytics";
+import { parsePeriod, type AnalyticsPeriod } from "@/lib/admin/periods";
 
 export const dynamic = "force-dynamic";
 
 // Los datos de Analítica son lo más lento del panel (leen el historial). El
 // marco del panel se pinta de inmediato y las cifras llegan por streaming.
-async function AnalyticsData({ period }: { period: "week" | "all" }) {
+async function AnalyticsData({ period }: { period: AnalyticsPeriod }) {
   const { reports, measurement, business, answers } = await getAdminAnalytics(period);
   return <AdminAnalytics data={reports} measurement={measurement} business={business ?? undefined} answers={answers} />;
 }
@@ -37,7 +38,7 @@ export default async function AdminAnaliticaPage({ searchParams }: { searchParam
   const admin = await getAdminUser();
   if (!admin) return <AdminAccess />;
   const { period } = await searchParams;
-  const selectedPeriod = period === "week" ? "week" : "all";
+  const selectedPeriod = parsePeriod(period);
   return (
     <AdminShell adminName={admin.fullName} active="analitica">
       <Suspense key={selectedPeriod} fallback={<AnalyticsSkeleton />}>
