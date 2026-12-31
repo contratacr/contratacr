@@ -2029,7 +2029,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 )}
                 {/* EL MENÚ VA A LA IZQUIERDA, junto al título (dueño 2026-12-22): a la derecha quedan solo la campana y el
                     asistente. El cajón entra por ese lado. Solo en pantallas sin flecha, que ocupa el mismo lugar. */}
-                {(!sectionActive || sectionRoot || (!sectionMenu && !sectionShare && !sectionPaso)) && <BotonDelAsistente />}
+                {(!sectionActive || sectionRoot || (!sectionMenu && !sectionShare && !sectionPaso)) && <BotonDelAsistente className={user ? "-ml-1.5" : undefined} />}
                 {(!sectionActive || sectionRoot) && (
                   <button
                     data-ccr-menu-burger=""
