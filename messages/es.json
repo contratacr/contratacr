@@ -1768,6 +1768,7 @@
     "keepOneActive": "Debe mantener al menos un servicio activo."
   },
   "profileEditor": {
+    "groups": {"about": "Sobre usted", "service": "Atención y contacto", "account": "Seguridad y privacidad"},
     "changeCover": "Cambiar portada",
     "coverAlt": "Foto de portada",
     "addCover": "Agregar portada",

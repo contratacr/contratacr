@@ -7382,3 +7382,6 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ## Mi panel por secciones (30-dic)
 
 - Tres títulos: «Mi trabajo» («Mi actividad» para quien no ofrece servicios), «Mi perfil público» y «Mi cuenta», en teléfono y computadora, para profesional y para cliente.
+
+## Mi perfil por grupos (30 dic)
+- Profesional, Mi panel > Mi perfil: «Sobre usted» (datos básicos, CV, idiomas, verificación), «Atención y contacto» (ubicación, horario, contacto, enlaces), «Seguridad y privacidad» (privacidad, cuenta). Al abrir una sección en el teléfono no se ven los títulos. Comprobar que cada sección abre y guarda igual.

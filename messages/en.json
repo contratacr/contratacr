@@ -1768,6 +1768,7 @@
     "keepOneActive": "You must keep at least one active service."
   },
   "profileEditor": {
+    "groups": {"about": "About you", "service": "Service and contact", "account": "Security and privacy"},
     "changeCover": "Change cover",
     "coverAlt": "Cover photo",
     "addCover": "Add cover",
