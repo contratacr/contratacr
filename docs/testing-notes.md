@@ -7555,8 +7555,14 @@ Es la primera parte de los datos principales del negocio. Con lo demás sin pasa
 - El ☰ va a la izquierda; el menú abre de izquierda a derecha a pantalla completa y se cierra con la X en el mismo lugar.
 - La última fila dice «Salir de Mi negocio» y lleva a Mi panel. En la computadora la columna sigue igual, con el mismo texto.
 - En el menú del teléfono, la primera fila con sesión dice «Mi panel» (con la foto), ya no el nombre.
-- Menú del teléfono: Inicio, Mi panel, Mensajes; línea; Buscar, Solicitudes, Empleos, Promociones; línea; Herramientas, Ayuda y soporte (con «Descargar app» adentro). «Mi negocio» se abre desde Mi panel (tiene su fila; ya no se repite dentro de Herramientas). Probar con y sin sesión y en una pantalla pequeña.
+- Menú del teléfono: Inicio, Mi panel, Buscar, Solicitudes, Empleos, Promociones, Herramientas, Ayuda y soporte, con la misma línea entre todas. «Mensajes» ya no está en el menú: en el navegador del teléfono es el ícono junto a la campana (con el número sin leer) y en la app está abajo (con «Descargar app» adentro). «Mi negocio» se abre desde Mi panel (tiene su fila; ya no se repite dentro de Herramientas). Probar con y sin sesión y en una pantalla pequeña.
 
 ## Mi panel por secciones (30-dic)
 
-- Cuatro títulos: «Actividad», «Perfil», «Trabajo», «Cuenta», en teléfono y computadora, para profesional y para cliente.
+- Tres títulos: «Mi trabajo» («Mi actividad» para quien no ofrece servicios), «Mi perfil público» y «Mi cuenta», en teléfono y computadora, para profesional y para cliente.
+
+## Mi perfil por grupos (30 dic)
+- Profesional, Mi panel > Mi perfil: «Sobre usted» (datos básicos, CV, idiomas, verificación), «Atención y contacto» (ubicación, horario, contacto, enlaces), «Seguridad y privacidad» (privacidad, cuenta). Al abrir una sección en el teléfono no se ven los títulos. Comprobar que cada sección abre y guarda igual.
+
+## Pie del menú del teléfono (30 dic)
+- English, Instagram (ícono y nombre) y Salir, los tres con el mismo estilo. Las filas llenan el alto, sin hueco grande antes del pie. El pie del sitio sigue con las tres redes.

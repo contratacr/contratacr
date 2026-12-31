@@ -1380,9 +1380,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const filasDelMenu = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const nav = filasDelMenu.current;
-    if (!nav) return;
-    nav.style.setProperty("--filas", String(nav.querySelectorAll(".ccr-menu-fila").length));
-    nav.style.setProperty("--cortes", String(nav.querySelectorAll(".ccr-menu-corte").length));
+    if (nav) nav.style.setProperty("--filas", String(nav.querySelectorAll(".ccr-menu-fila").length));
   });
   // Lock body scroll while the mobile drawer is open (no scrolling behind it).
   useEffect(() => {
@@ -2021,6 +2019,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       con el «···» —que es el que cierra la fila por la derecha,
                       como en todas las apps—. En móvil queda en las pantallas raíz;
                       las secciones internas respetan la misma regla que la app. */}
+                  {/* Mensajes next to the bell on the phone web (2026-12-30): in the app it lives in the bottom bar, so the menu has no row. */}
+                  {user && !authRoute && (!sectionActive || sectionRoot) && !sectionPaso && !sectionMenu && <span className="contents lg:hidden"><NavMessagesIcon /></span>}
                   {user && !authRoute && (!sectionActive || sectionRoot) && !sectionPaso && !sectionMenu && <NotificationBell scope="all" />}
                   {user && (sectionPaso || (sectionActive && !sectionRoot)) && !sectionMenu && <div data-pro-section-actions-slot className="flex h-10 w-10 items-center justify-end" />}
                   {/* Not beside a screen title: it is wider than the arrow and the centred title would run into it. */}
@@ -2029,7 +2029,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 )}
                 {/* EL MENÚ VA A LA IZQUIERDA, junto al título (dueño 2026-12-22): a la derecha quedan solo la campana y el
                     asistente. El cajón entra por ese lado. Solo en pantallas sin flecha, que ocupa el mismo lugar. */}
-                {(!sectionActive || sectionRoot || (!sectionMenu && !sectionShare && !sectionPaso)) && <BotonDelAsistente />}
+                {(!sectionActive || sectionRoot || (!sectionMenu && !sectionShare && !sectionPaso)) && <BotonDelAsistente className={user ? "-ml-1.5" : undefined} />}
                 {(!sectionActive || sectionRoot) && (
                   <button
                     data-ccr-menu-burger=""
@@ -3051,19 +3051,12 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     )}
                   </>
                 ) : null}
-                {user && (
-                  <Link href="/mensajes" onClick={cerrarCajon} className={claseCajon("/mensajes")}>
-                    <DrawerIcon><Mail /></DrawerIcon>
-                    <span className={mobileDrawerTextClass}>{locale === "en" ? "Messages" : "Mensajes"}</span>
-                  </Link>
-                )}
                 {user && drawerManagesBusiness && (
                   <Link href="/dashboard/negocio" prefetch={false} data-drawer-business onClick={cerrarCajon} className={claseCajon("/dashboard/negocio")}>
                     <DrawerIcon><Store /></DrawerIcon>
                     <span className={mobileDrawerTextClass}>{rotuloDeSuFicha(locale, abreMiNegocio)}</span>
                   </Link>
                 )}
-                <div aria-hidden className="ccr-menu-corte" />
                 {/* Short menu (owner 2026-12-29, as Yelp's): only what is not already in sight. Search and the
                     assistant are in the header, the home page and /servicios, and in the app also in the bottom bar. */}
                 <Link href="/servicios" prefetch={true} onClick={cerrarCajon} className={claseCajon("/servicios")}>
@@ -3087,7 +3080,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   <DrawerIcon><OfferTagPercentIcon className="h-5 w-5" /></DrawerIcon>
                   <span className={mobileDrawerTextClass}>{locale === "en" ? "Promotions" : "Promociones"}</span>
                 </Link>
-                <div aria-hidden className="ccr-menu-corte" />
                 {/* Same three free tools as the computer menu; the Pro tool groups are reached from the account menu. */}
                 {/* Pro on (test, owner 2026-12-10, «que se abra como Servicios»): Herramientas opens its own page, where the free
                     tools and «ContrataCR Pro» are shown together with the same rows. Production keeps the unfolding list. */}
@@ -3232,7 +3224,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   </button>
                 )}
                 </div>
-                <SocialLinks compact showLabel={false} testId="mobile-menu-social-links" className={cn("order-2 flex items-center bg-white", user ? "justify-center gap-0" : "justify-end gap-1")} />
+                <SocialLinks compact showLabel={false} testId="mobile-menu-social-links" only="Instagram" className={cn("order-2 flex items-center bg-white", user ? "justify-center gap-0" : "justify-end gap-1")} />
               </div>
             </div>
           </div>

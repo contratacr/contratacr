@@ -243,7 +243,7 @@ for (const native of [false, true]) for (const signedIn of [false, true]) {
         const m = await medir();
         expect(m.min).toBeGreaterThanOrEqual(height > 600 ? 43.5 : 37.5);
         // With no scroll the last row reaches the foot, unless every row already is at its top height.
-        if (!m.scrolls && m.max < 71) expect(m.gap).toBeLessThan(6);
+        if (!m.scrolls && m.max < 109) expect(m.gap).toBeLessThan(6);
         if (process.env.MENU_SHOTS) await page.screenshot({ path: `${process.env.MENU_SHOTS}/${native ? 'app' : 'web'}-${signedIn ? 'cuenta' : 'visita'}-${width}.png` });
         console.log(native, signedIn, width, JSON.stringify(m));
       }

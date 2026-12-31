@@ -784,6 +784,24 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
     return () => window.removeEventListener("ccr:profile-mobile-close-section", close);
   }, [openSections, dirty, activeDirtySection]);
 
+  // Three titled groups (2026-12-30), the same way «Mi panel» is split. Titles hide while one section is open on the phone.
+  const grupo = (id: "about" | "service" | "account") => mobileSectionFocused ? null : <p className="px-1 pt-3 text-sm font-bold text-[#64748b]">{t(`groups.${id}`)}</p>;
+  const extra = (id: string) => extraSections.filter((section) => section.id === id).map((section) => (
+        <Section
+          footer={section.footer === undefined ? makeSectionFooter(section.id) : section.footer}
+          key={section.id}
+          id={section.id}
+          title={section.title}
+          desc={section.desc}
+          open={openSections.has(section.id)}
+          mobileFocused={mobileSectionFocused}
+          onToggle={toggleSection}
+          onActivate={setActiveDirtySection}
+        >
+          {section.children}
+        </Section>
+  ));
+
   return (
     <div className="mx-auto flex w-full max-w-none flex-col gap-4">
       {/* El banner vive arriba y el botón de guardar en la barra de abajo: sin
@@ -804,6 +822,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
       {!mobileSectionFocused && (
         <h2 className="hidden pb-1.5 text-[19px] font-extrabold leading-6 text-[#162543] lg:block">{locale === "en" ? "My profile" : "Mi perfil"}</h2>
       )}
+      {grupo("about")}
       {/* ── Datos básicos ─────────────────────────────────────────────── */}
       <Section footer={makeSectionFooter("basic")} id="basic" title={t("secBasic")} desc={t("secBasicDesc")} open={openSections.has("basic")} mobileFocused={mobileSectionFocused} onToggle={toggleSection} onActivate={setActiveDirtySection}>
         {/* LAS DOS FOTOS COMO SE VEN EN EL PERFIL (dueño 2026-12-23): la portada con su botón encima y, montada, la foto de
@@ -917,6 +936,34 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
 
       </Section>
 
+      {/* ── Idiomas (+ aseguradoras only for health pros) ─────────────────
+          Aseguradoras only apply to HEALTH categories (es_salud) — a plumber
+          has nothing to do with insurance, so we hide the field entirely for
+          non-health pros (it isn't part of their profile at all). */}
+      <Section footer={makeSectionFooter("lang")} id="lang" title={isHealthPro ? t("secLangInsurers") : t("secLang")} desc={t("secLangDesc")} open={openSections.has("lang")} mobileFocused={mobileSectionFocused} onToggle={toggleSection} onActivate={setActiveDirtySection}>
+        {/* Languages — defaults to Español; extra languages are an optional bonus */}
+        <div>
+          <label className="text-sm font-medium text-[#374151] block mb-1.5">
+            {t("languagesSpoken")} <span className="text-[#68778d] font-normal">{t("optional")}</span>
+          </label>
+          <LanguagesInput value={languages} onChange={(next) => { setLanguages(next); touch("lang"); }} />
+        </div>
+
+        {/* Aseguradoras — ONLY for health (es_salud) professionals */}
+        {isHealthPro && (
+          <div data-field="insurers">
+            <label className="text-sm font-medium text-[#374151] block mb-1.5">
+              {t("insurers")} <span className="text-[#68778d] font-normal">{t("optional")}</span>
+            </label>
+            <p className="text-xs text-[#68778d] mb-2">{t("insurersHelp")}</p>
+            <AseguradorasInput value={insurers} onChange={(next) => { setInsurers(next); touch("lang"); }} />
+          </div>
+        )}
+      </Section>
+
+      {extra("verificacion")}
+
+      {grupo("service")}
       {/* ── Ubicación y cobertura ─────────────────────────────────────── */}
       <Section footer={makeSectionFooter("location")} id="location" title={t("secLocation")} desc={t("secLocationDesc")} open={openSections.has("location")} mobileFocused={mobileSectionFocused} onToggle={toggleSection} onActivate={setActiveDirtySection}>
         {/* Work zones — provincia/cantón first (drives /buscar), optional exact pin. */}
@@ -934,6 +981,8 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
           ) : null}
         </div>
       </Section>
+
+      {extra("horario")}
 
       {/* ── Contacto ──────────────────────────────────────────────────── */}
       <Section footer={makeSectionFooter("contact")} id="contact" title={t("secContact")} desc={t("secContactDesc")} open={openSections.has("contact")} mobileFocused={mobileSectionFocused} onToggle={toggleSection} onActivate={setActiveDirtySection}>
@@ -1049,46 +1098,10 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
         </div>
       </Section>
 
-      {/* ── Idiomas (+ aseguradoras only for health pros) ─────────────────
-          Aseguradoras only apply to HEALTH categories (es_salud) — a plumber
-          has nothing to do with insurance, so we hide the field entirely for
-          non-health pros (it isn't part of their profile at all). */}
-      <Section footer={makeSectionFooter("lang")} id="lang" title={isHealthPro ? t("secLangInsurers") : t("secLang")} desc={t("secLangDesc")} open={openSections.has("lang")} mobileFocused={mobileSectionFocused} onToggle={toggleSection} onActivate={setActiveDirtySection}>
-        {/* Languages — defaults to Español; extra languages are an optional bonus */}
-        <div>
-          <label className="text-sm font-medium text-[#374151] block mb-1.5">
-            {t("languagesSpoken")} <span className="text-[#68778d] font-normal">{t("optional")}</span>
-          </label>
-          <LanguagesInput value={languages} onChange={(next) => { setLanguages(next); touch("lang"); }} />
-        </div>
 
-        {/* Aseguradoras — ONLY for health (es_salud) professionals */}
-        {isHealthPro && (
-          <div data-field="insurers">
-            <label className="text-sm font-medium text-[#374151] block mb-1.5">
-              {t("insurers")} <span className="text-[#68778d] font-normal">{t("optional")}</span>
-            </label>
-            <p className="text-xs text-[#68778d] mb-2">{t("insurersHelp")}</p>
-            <AseguradorasInput value={insurers} onChange={(next) => { setInsurers(next); touch("lang"); }} />
-          </div>
-        )}
-      </Section>
-
-      {extraSections.map((section) => (
-        <Section
-          footer={section.footer === undefined ? makeSectionFooter(section.id) : section.footer}
-          key={section.id}
-          id={section.id}
-          title={section.title}
-          desc={section.desc}
-          open={openSections.has(section.id)}
-          mobileFocused={mobileSectionFocused}
-          onToggle={toggleSection}
-          onActivate={setActiveDirtySection}
-        >
-          {section.children}
-        </Section>
-      ))}
+      {grupo("account")}
+      {extra("privacidad")}
+      {extra("cuenta")}
       </div>
       </div>
 
