@@ -196,14 +196,14 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
           }}
           totalElementos={offers.length}
         />
-        <div className="flex flex-col gap-3.5">
+        <div className="flex flex-col">
           {visibles.map((offer) => {
             const isOpen = openId === offer.id;
             const imageUrl = offer.image_urls[0];
             const displayStatus = effectiveOfferStatus(offer, crTodayISO());
             return (
-              <article key={offer.id} className="relative overflow-visible rounded-2xl border border-[#e5e7eb] bg-white shadow-sm">
-                <button type="button" onClick={() => setOpenId(isOpen ? null : offer.id)} aria-expanded={isOpen} className="relative grid h-28 w-full grid-cols-[52px_minmax(0,1fr)] items-center gap-3 px-4 pr-11 text-left sm:h-24 sm:grid-cols-[56px_minmax(0,1fr)] sm:gap-4 sm:px-5 sm:pr-12">
+              <article key={offer.id} className="relative overflow-visible border-b border-[#eceef1] max-sm:last:border-b-0">
+                <button type="button" onClick={() => setOpenId(isOpen ? null : offer.id)} aria-expanded={isOpen} className="relative grid h-28 w-full grid-cols-[52px_minmax(0,1fr)] items-center gap-3 pr-8 text-left sm:h-24 sm:grid-cols-[56px_minmax(0,1fr)] sm:gap-4">
                   {/* La misma caja que Mis proyectos y Favoritos: antes el icono
                       iba suelto, sin fondo, y la fila no se parecía a las de al
                       lado. SIN RELIEVE: en una lista, diez degradados con
@@ -237,12 +237,12 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
                       <span className="whitespace-nowrap">{formatOfferPrice(offer, locale)}</span>
                     </p>
                   </div>
-                  <div className="absolute right-3 top-1/2 flex -translate-y-1/2 items-center gap-1.5 sm:right-4 sm:gap-2">
+                  <div className="absolute right-0 top-1/2 flex -translate-y-1/2 items-center gap-1.5 sm:gap-2">
                     <ChevronDown className={cn("h-5 w-5 text-[#6b7b90] transition", isOpen && "rotate-180")} />
                   </div>
                 </button>
                 {isOpen && (
-                  <div className="px-4 pb-5 pt-3 sm:px-5">
+                  <div className="pb-5 pt-3">
                     {offer.description && <p className="ccr-justificado mb-4 whitespace-pre-line break-words text-sm leading-6 text-[#52627a] [overflow-wrap:anywhere]">{offer.description}</p>}
                     {PRO_UI_ENABLED && <PromotionHistory key={offer.id} contentType="offer" contentId={offer.id}/>}
                                         {/* EDITAR ES LA ACCIÓN DE ESTA FILA, y va en azul lleno:
