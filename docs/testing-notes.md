@@ -7585,7 +7585,7 @@ Es la primera parte de los datos principales del negocio. Con lo demás sin pasa
 ## Guías al día (30 dic)
 
 - Textos corregidos (es/en): "Responder un mensaje" (ícono de Mensajes) y "Cambiar su correo o contraseña" (fila "Perfil").
-- PENDIENTE: volver a tomar las imágenes viejas con scripts/guias/capturar-guias.mjs y subir VERSION_DE_IMAGENES: moreClients-1 y 2, askReviews-1 y 2, accountData-1 y 2, alerts-1 (muestran el Mi panel anterior), services-1 (dice "Agregar categoría") y chooseProposal-1 (dice "Ver solicitud").
+- [ ] Imágenes nuevas (es/en) de moreClients-1 y 2, askReviews-1 y 2, accountData-1 y 2, alerts-1, services-1 y chooseProposal-1 (`VERSION_DE_IMAGENES` 2). Mirarlas en Mi panel > Guías. Se tomaron con la base local y datos inventados. chooseProposal-2 a 4 y los demás pasos no se volvieron a tomar.
 
 ## Mi negocio: inicio, menú y avisos (30 dic)
 
@@ -7628,3 +7628,23 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - Probado solo en local. Al encender algún día: agregar un negocio propio, pedir uno con documentos, crear uno desde el panel del equipo, y como dueño cambiar teléfono, horario y "Acepta SINPE".
 - Borrar una cuenta con un negocio sin publicar: desaparecen sus datos (ficha, horario, historia, enlaces de pedido); uno publicado queda igual.
 - Crear un negocio propio en borrador, pedir el código al teléfono (con SMS encendido) y publicarlo con él; registrar el permiso de una farmacia desde el panel del equipo.
+
+## Orden en Mi negocio y en el panel del cliente (30-dic)
+
+- Mi negocio, inicio (teléfono): filas planas y franja gris, también los primeros pasos y el aviso de "Hoy no tiene pendientes". Orden: citas de hoy, próximas citas, solicitudes por responder, cotizaciones sin respuesta, seguimientos, cobros, órdenes abiertas y sugerencias. "Ver las citas / cotizaciones / cobros", "Revisar solicitudes" y "Ver más" son una fila, no un botón; cada seguimiento se abre tocando su fila.
+- Menú de Mi negocio: títulos de grupo más grandes y claros. Las secciones son las mismas; con "Modo sencillo" sigue mostrando "Clientes y trabajos" y "Más".
+- Cliente (no ofrece servicios): en Mi panel la fila bajo "Mi perfil" dice "Perfil"; Mi perfil va en "Sus datos" y "Privacidad y cuenta", con filas planas.
+- Probado: inicio y menú con la pantalla suelta y datos de mentira; panel y perfil del cliente en la aplicación con base local. Falta: Mi negocio en la aplicación real y las pruebas pro-* de seguimientos (pro-request-followups, pro-lead-followups-journey).
+
+
+## Mensajes y Notificaciones desde Mi negocio (30-dic)
+
+- Abiertas desde Mi negocio traen flecha de atrás (en computadora, "Mi negocio" sobre la lista) y vuelven a la misma pantalla y filtros; también con el atrás del sistema, al recargar y desde una conversación o un aviso. Desde cualquier otra pantalla siguen como antes, con el menú.
+- Probado en la aplicación con base local, con la dirección de Mi negocio puesta en el historial. Falta: desde el Mi negocio real (web y app iPhone/Android), y una conversación con mensajes. En computadora, un aviso tocado en la ventanita de la campana lleva a su pantalla y se vuelve solo con el atrás del navegador. En la app, la barra de abajo de estas dos pantallas sigue siendo la general. Al recargar puede verse un instante el menú antes de la flecha.
+
+## Mi negocio: inicio con secciones y «Para hoy» (30 dic)
+
+- [ ] Arriba, seis secciones en 3 columnas (6 en computadora): Solicitudes, Cotizaciones, Citas, Trabajos o Proyectos, Clientes, Cobros. Número rojo solo donde hay pendientes (todo lo pendiente; "99+" como máximo). Se pintan con la página y los números entran sin mover nada. Un integrante de equipo no ve las que su rol no permite.
+- [ ] Debajo, una sola lista «Para hoy»: citas de hoy, seguimientos de hoy o atrasados, solicitudes sin responder, cotizaciones sin respuesta, cobros, órdenes abiertas y sugerencias (con su "✕"). Ocho filas y «Ver todo». Sin nada: "Hoy no tiene pendientes". Reemplaza las notas anteriores sobre el inicio; las citas de otros días quedan en Citas.
+- [ ] Clientes muestra arriba los Seguimientos; Proyectos muestra debajo las Órdenes abiertas (totales y filtros).
+- Probado con la pantalla suelta y datos de mentira (mi-negocio-inicio-unit, teléfono y computadora). Se actualizaron los selectores de pro-home-guide, pro-barra-y-menu, pro-panel-aparte y pro-tools-profile-menu, sin correrlas (piden la base local). Falta: aplicación real y app iPhone/Android. Las órdenes abiertas cuentan como máximo 50 (límite del servidor).

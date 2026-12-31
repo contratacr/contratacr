@@ -45,7 +45,7 @@ export const seccionesDeGuias = (ofrece: boolean): SeccionDeGuias[] =>
   ofrece ? ["offer", "account", "hire", "work"] : ["hire", "work", "account"];
 
 export const IMAGEN_DE_GUIA = { ancho: 780, alto: 520 } as const;
-const VERSION_DE_IMAGENES = 1;
+const VERSION_DE_IMAGENES = 2;
 export const imagenDeGuia = (id: string, paso: number, idioma: "es" | "en") => `/guias/${idioma}/${id}-${paso}.webp?v=${VERSION_DE_IMAGENES}`;
 
 const plano = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();

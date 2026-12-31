@@ -17,8 +17,10 @@ import { PRO_JOB_SECTION, openJobOf, useProSearchParams } from "./use-pro-search
 import { ProSectionLoading } from "./pro-section-loading";
 import { ProWorkspaceLazy } from "./pro-workspace-lazy";
 import { useLocalProAccess } from "./use-local-pro-access";
+import { LeadFollowupSummary } from "./lead-followup-summary";
 
 const ProTools = dynamic(() => reconnectingImport(() => import("./simple-workspace")).then((m) => m.ProTools), { loading: ProSectionLoading });
+const OpenOrdersCard = dynamic(() => reconnectingImport(() => import("./field-flow")).then((m) => m.OpenOrdersCard));
 const SalesWorkspace = dynamic(() => reconnectingImport(() => import("./sales-workspace")).then((m) => m.SalesWorkspace), { loading: ProSectionLoading });
 const DEL_NEGOCIO = { pro_agenda: "Agenda", pro_clients: "Clientes", pro_inventory: "Inventario", pro_expenses: "Gastos" } as const;
 
@@ -44,11 +46,21 @@ export function NegocioSecciones({ tab, urlTab, nombre, slug, profesional }: { /
   if (user && ready && !enabled) return <p role="alert">{pc("toolsUnavailable")}</p>;
   if (!user || !enabled) return <ProSectionLoading />;
 
+  // Something open inside the section (a customer, a form): only that.
+  const conDetalle = [...params.keys()].some((clave) => !["tab", "mode"].includes(clave));
   const dibujar = (clave: string) => {
     if (clave.startsWith(JOB_ITEM)) return <ProWorkspaceLazy server embedded section="Agenda" />;
     if (clave === "pro_tools") return <ProTools taskCenter />;
-    if ((PANEL_PRO_SECTION_TABS as readonly string[]).includes(clave)) return <PanelProSections tab={clave} accountId={user.id} proName={nombre} proSlug={slug} professional={profesional} />;
-    if (clave in DEL_NEGOCIO) return <ProWorkspaceLazy server embedded section={DEL_NEGOCIO[clave as keyof typeof DEL_NEGOCIO]} />;
+    if ((PANEL_PRO_SECTION_TABS as readonly string[]).includes(clave)) {
+      const seccion = <PanelProSections tab={clave} accountId={user.id} proName={nombre} proSlug={slug} professional={profesional} />;
+      // The open orders with their totals and filters, under the projects (the home lists each one in «Para hoy»).
+      return clave === "pro_projects" ? <div className="flex flex-col gap-6">{seccion}<OpenOrdersCard /></div> : seccion;
+    }
+    if (clave in DEL_NEGOCIO) {
+      const seccion = <ProWorkspaceLazy server embedded section={DEL_NEGOCIO[clave as keyof typeof DEL_NEGOCIO]} />;
+      // The number of «Clientes» on the home counts the follow-ups that are due: they are at the top of this section.
+      return clave === "pro_clients" ? <div className="flex flex-col gap-6">{!conDetalle && <LeadFollowupSummary />}{seccion}</div> : seccion;
+    }
     return <SalesWorkspace proName={nombre} proSlug={slug} puedeCrear={profesional} />;
   };
   return (
