@@ -5,6 +5,11 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Mi panel: "Administración" en su propio grupo (2026-12-31)
+
+- [ ] Con cuenta administradora, en teléfono: después de "Cuenta y ayuda" y antes de "Salir" sale el título "Administración" con la fila "Panel de administración", plana como las demás (franja gris, icono de línea, flecha). En computadora, el mismo grupo en la columna de la izquierda.
+- [ ] Con una cuenta que no es administradora, Mi panel se ve igual que antes.
+
 ## "Agregar mi empresa" con la cuenta suspendida (2026-12-31)
 
 No depende de la puerta de datos.
