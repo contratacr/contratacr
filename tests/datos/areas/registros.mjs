@@ -21,3 +21,5 @@ export const LLAMADAS = [
 export const AJENAS = { [E]: [error(20), error(21, { user_id: LUIS })], [A]: [accion(20), accion(21, { actor_user_id: LUIS, entity_owner_user_id: LUIS })] };
 export const TABLAS = [[E, "id"], [A, "id"]];
 export const CAMBIOS = [["registros/index.ts", "selladas:['pathname'", "lee:()=>true,selladas:['pathname'"], ["registros/index.ts", "selladas:['request_path'", "lee:()=>true,selladas:['request_path'"], ["registros/index.ts", "selladas:['pathname'", "escribe:()=>true,selladas:['pathname'"], ["registros/index.ts", "selladas:['request_path'", "escribe:()=>true,selladas:['request_path'"], ["registros/index.ts", "native:()=>false", "native:()=>true"], ["registros/index.ts", "app_environment:()=>'unknown'", "app_environment:()=>'x'"], ["registros/index.ts", "source:()=>'api'", "source:()=>'x'"]];
+/** The seeds have no line of Postgres that names anybody; with the real function it is registros.test.mjs. */
+export const FUNCIONES = { datos_registros_de: () => [] };
