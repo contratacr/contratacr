@@ -3236,3 +3236,6 @@ Unas 2 310 neuronas de 12 000. La ruta sola (mismo método de la 135): 1 699 405
 - "Actually I told her 55 per room" no se reconoce como corrección y sigue en Cotizaciones (y19).
 - "Es solo la mitad" en un recibo: según la muestra, el modelo puso la mitad del monto como abono (₡37.500 en vez de ₡75.000). El código no lo detecta.
 - Repartir en partes desiguales (y12), el área por precio con dos billetes (y13), millas a kilómetros (y23) y "is it free to contact them?" siguen sin respuesta.
+- La guarda de la cifra nueva solo mira que aparezca en la respuesta: "son 10, no 8" seguido de una cuenta con 8 pasaría si además escribe 10. El reparto ahora acepta como total una cifra de una operación a la vista, aunque le falte un renglón.
+- Un cambio que el código no lee como cuenta ("perdón, se me olvidó, van 9 contando a mis primas") llega al modelo sin guarda y puede salir el total viejo. Ya pasaba en `d4e150f7`.
+- `d4e150f7` solo no es mejora sobre `3f16af94`; antes de llevar esto a producción falta medir la 136 con conversaciones nuevas.
