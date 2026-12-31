@@ -24,7 +24,7 @@ import { useContext, useState, useEffect, useLayoutEffect, useRef, useMemo, useC
 import { soltarFoco } from "@/lib/soltar-foco";
 import { Download, Home, Sparkles,
   X, Menu, ChevronDown, ChevronRight, Search, MapPin, List, Map as MapIcon, ArrowLeft, Share2,
-  Briefcase, Wrench,
+  Briefcase, Wrench, LayoutGrid,
   UserRound, UserRoundPlus, LogOut, FileText, Settings, MoreHorizontal,
   HelpCircle, ListChecks, Lightbulb, Headset, Globe2, Shield, Mail, MessageSquareText, ClipboardList, Clock, Bookmark, FileSignature, FileUser, Tag } from "lucide-react";
 import { Link, useRouter, usePathname } from "@/i18n/navigation";
@@ -3069,7 +3069,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 {/* Short menu (owner 2026-12-29, as Yelp's): only what is not already in sight. Search and the
                     assistant are in the header, the home page and /servicios, and in the app also in the bottom bar. */}
                 <Link href="/servicios" prefetch={true} onClick={cerrarCajon} className={claseCajon("/servicios")}>
-                  <MenuIcon><Search /></MenuIcon>
+                  <MenuIcon><LayoutGrid /></MenuIcon>
                   <span className={mobileDrawerTextClass}>{t("menuSearch")}</span>
                 </Link>
                 <Link href="/solicitudes" prefetch={true} onClick={(event) => { cerrarCajon(event); navigateNativeMarketplace(event, "/solicitudes"); }} className={claseCajon("/solicitudes")}>

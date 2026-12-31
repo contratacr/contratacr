@@ -7889,3 +7889,5 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 - [ ] "my cleaner comes 3x a week 4 hrs each, 2500 colones an hour. how much for 4 weeks" y luego "actually she comes twice not three times": 80,000 en las 4 semanas.
 
 - Guías de precios: listas planas, recuadro solo en el precio principal; «Precios estimados… Actualizado el…» va al final de la página.
+
+- Menú del teléfono: «Buscar» pasó a llamarse «Servicios» (abre /servicios), con su icono.
