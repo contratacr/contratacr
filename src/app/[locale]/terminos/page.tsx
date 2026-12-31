@@ -27,7 +27,7 @@ const ES_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "Estos Términos regulan contratacr.com, las aplicaciones móviles y las funciones asociadas de **ContrataCR**. Al crear una cuenta se le informa de estos Términos y de la Política de Privacidad. La aceptación de las reglas del servicio no autoriza por sí sola publicidad, nuevos usos de datos personales ni permisos opcionales del dispositivo."
+        "text": "Estos Términos regulan contratacr.com, las aplicaciones móviles y las funciones asociadas de **ContrataCR**. Al crear una cuenta o usar la Plataforma usted acepta estos Términos y la Política de Privacidad. Incluyen la autorización para usar lo que usted publica en la promoción de ContrataCR (sección 10)."
       },
       {
         "k": "p",
@@ -223,7 +223,7 @@ const ES_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
-        "text": "Para usar su nombre, imagen o trabajos en campañas publicitarias externas de ContrataCR solicitaremos autorización específica, salvo otro fundamento legal aplicable. No publique documentos de identidad, expedientes, direcciones privadas ni imágenes de clientes o menores sin los permisos necesarios. Debe contar con autorización para fotos de casos de éxito y casos de éxito que involucren a terceros."
+        "text": "**Promoción:** usted autoriza a ContrataCR a usar, sin costo y sin pedirle permiso cada vez, el nombre de su negocio, logotipo, perfil, fotos, promociones y vacantes que publique, para promocionar la Plataforma y su negocio en redes sociales y otros medios. Puede retirar esta autorización cuando quiera escribiendo a soporte@contratacr.com; lo ya publicado se retirará cuando sea posible. Esta autorización no incluye la imagen de sus clientes ni de otras personas: usar fotos donde se les reconozca requiere el permiso de ellas. No publique documentos de identidad, expedientes, direcciones privadas ni imágenes de clientes o menores sin los permisos necesarios. Debe contar con autorización para fotos de casos de éxito y casos de éxito que involucren a terceros."
       }
     ]
   },
@@ -354,11 +354,11 @@ const ES_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "Podemos actualizar estos Términos para reflejar cambios legales, de seguridad o del producto. Publicaremos la versión y fecha vigentes. Cuando el cambio sea material, procuraremos comunicarlo por un medio razonable antes de su entrada en vigor."
+        "text": "Podemos cambiar estos Términos en cualquier momento. La versión vigente es la publicada en esta página, con su fecha."
       },
       {
         "k": "p",
-        "text": "Cuando un cambio requiera nueva aceptación o consentimiento, lo solicitaremos de forma expresa antes del nuevo uso correspondiente. Continuar usando la Plataforma no sustituye el consentimiento necesario para nuevas finalidades de datos o publicidad. Puede rechazar funciones opcionales o solicitar eliminar su cuenta sin renunciar a derechos adquiridos."
+        "text": "Si sigue usando la Plataforma después de un cambio, se entiende que lo acepta, salvo cuando la ley exija un consentimiento aparte. Si no está de acuerdo, puede dejar de usarla o eliminar su cuenta."
       }
     ]
   },
@@ -385,7 +385,7 @@ const EN_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "These Terms govern contratacr.com, ContrataCR mobile applications and related features. These Terms and the Privacy Policy are presented when an account is created. Acceptance of service rules does not by itself authorize advertising, new personal data uses or optional device permissions."
+        "text": "These Terms govern contratacr.com, ContrataCR mobile applications and related features. By creating an account or using the Platform you accept these Terms and the Privacy Policy. They include permission to use what you publish to promote ContrataCR (section 10)."
       },
       {
         "k": "p",
@@ -563,7 +563,7 @@ const EN_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
-        "text": "Using your name, image or work in ContrataCR’s external advertising campaigns requires specific permission unless another legal basis applies. Do not publish IDs, records, private addresses or images of clients or children without required permissions. Work photos and success stories involving third parties require appropriate authorization."
+        "text": "**Promotion:** you authorize ContrataCR to use, free of charge and without asking each time, the business name, logo, profile, photos, promotions and job openings you publish, to promote the Platform and your business on social media and other channels. You may withdraw this permission at any time by writing to soporte@contratacr.com; material already published will be removed where possible. This permission does not include the image of your clients or other people: using photos where they can be recognized requires their permission. Do not publish IDs, records, private addresses or images of clients or children without required permissions. Work photos and success stories involving third parties require appropriate authorization."
       }
     ]
   },
@@ -686,11 +686,11 @@ const EN_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "We may update these Terms for legal, security, or product changes. We will publish the current version and date and seek to provide reasonable advance notice of material changes."
+        "text": "We may change these Terms at any time. The version in force is the one published on this page, with its date."
       },
       {
         "k": "p",
-        "text": "Where a change requires renewed acceptance or consent, we will request it expressly before the relevant new use. Continued use does not replace required consent for new data purposes or advertising. You may decline optional features or request account deletion without waiving accrued rights."
+        "text": "If you keep using the Platform after a change, you accept it, except where the law requires separate consent. If you do not agree, you may stop using it or delete your account."
       }
     ]
   },

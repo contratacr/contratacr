@@ -7391,3 +7391,6 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 ## Mi panel y Mi perfil planos (30 dic)
 - Teléfono: tarjeta de arriba sin cuadro, «0 reseñas» si no hay, «Ver perfil» y «Compartir» como dos botones iguales con ícono; «Salir» va al final, separado con su propia franja; filas planas con línea y franja gris entre grupos. Títulos: «Trabajo», «Mi perfil» (con la fila «Perfil»), «Cuenta y ayuda»; en Mi perfil: «Sus datos», «Dónde y cuándo atiende», «Cómo contactarle», «Privacidad y cuenta».
+
+## Términos: promoción con lo publicado (30 dic)
+- Términos (secciones 1, 10 y cambios) y Privacidad (finalidades), es y en: autorización para usar en publicidad lo que se publica, con forma de retirarla; no cubre caras de terceros. Sin avisos ni aceptación nueva.
