@@ -1,10 +1,40 @@
+import { despuesDeResponder } from "@/lib/after-response";
 import { avisar } from "./emitir";
 
 const direccion = (input: RequestInfo | URL) => (typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
 
-/** A write in `notifications` that worked: its owner is told. The notices written by SQL (triggers, Pro) are told by their route or found by the poll. */
-export function avisarEscritura(input: RequestInfo | URL, metodo: string, cuerpo: unknown): void {
+// The notices of Pro are written by SQL (triggers and functions) that do not say whom they told. Each one leaves a receipt with its person: after one of these functions, the receipts it has just
+// written say whom to tell. None new, nobody is told. A new function that can write one goes here.
+const CITAS = "pro_appointment_notice_receipts", RECORDATORIOS = "pro_appointment_reminder_receipts";
+export const RECIBOS: Readonly<Record<string, string>> = {
+  pro_appointment_mutate: CITAS, pro_appointment_reschedule_mutate: CITAS,
+  // A quote that is agreed, or a client that is linked, moves the appointment of its work.
+  pro_private_estimate_publication_mutate: CITAS, pro_estimate_link_publish: CITAS, pro_esign_event_apply: CITAS,
+  pro_work_client_invitation_accept: CITAS, pro_work_client_link_consent: CITAS, pro_work_client_invitations_mutate: CITAS,
+  pro_appointment_reminders_run: RECORDATORIOS, pro_appointment_reminders_run_except: RECORDATORIOS,
+  pro_client_installment_reminders_run: "pro_client_installment_notices",
+};
+/** The receipt has the hour of the database and this one that of the Worker. */
+const RELOJES_MS = 5_000;
+
+async function avisarRecibos(url: URL, tabla: string, pide: typeof fetch, desde: number): Promise<void> {
+  const llave = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!llave) return;
+  const base = url.href.slice(0, url.href.indexOf("/rpc/"));
+  const r = await pide(`${base}/${tabla}?select=recipient_id&created_at=gte.${new Date(desde - RELOJES_MS).toISOString()}`, { headers: { apikey: llave, authorization: `Bearer ${llave}` }, cache: "no-store" });
+  // Without them, the poll finds the notice.
+  if (!r.ok) return;
+  avisar(((await r.json()) as { recipient_id: string }[]).map((f) => f.recipient_id), { tema: "avisos", que: "nuevo" });
+}
+
+/** A write in `notifications` that worked: its owner is told. The ones written by SQL are told by their route (the rest are found by the poll), and those of Pro by their receipt. */
+export function avisarEscritura(input: RequestInfo | URL, metodo: string, cuerpo: unknown, pide: typeof fetch, desde: number): void {
   const url = new URL(direccion(input));
+  const funcion = /\/rest\/v1\/rpc\/(\w+)$/.exec(url.pathname)?.[1];
+  if (funcion) {
+    if (Object.hasOwn(RECIBOS, funcion)) despuesDeResponder(avisarRecibos(url, RECIBOS[funcion]!, pide, desde), "tiempo-real:pro");
+    return;
+  }
   if (!url.pathname.endsWith("/rest/v1/notifications")) return;
   if (metodo === "POST" && typeof cuerpo === "string") {
     const filas = [JSON.parse(cuerpo)].flat() as { user_id?: unknown }[];

@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { databaseAnswered } from "@/lib/contact/answered";
 import { sealedFirst } from "@/lib/contact/parts";
+import { areaEncendida } from "@/lib/realtime/areas-server";
 import type { EmailResult } from "./send";
 import type { NivelDeCorreo } from "./cuota";
 
@@ -92,6 +93,9 @@ export async function processEmailDelivery(id: string): Promise<EmailResult> {
     const result = await db.rpc("finish_email_delivery", { p_id: mail.id, p_token: mail.attempt_token,
       p_outcome: outcome, p_provider: provider, p_error: detail });
     if (result.error || result.data !== true) throw new Error("Delivery receipt not confirmed");
+    // The reminder of verification leaves its notice in the same transaction (finish_email_delivery): whoever has a page open is told. It never turns a sent e-mail into a doubtful one.
+    if (outcome === "accepted" && mail.purpose === "verification" && mail.user_id && areaEncendida("avisos"))
+      await import("@/lib/realtime/emitir").then((m) => m.avisar(mail.user_id, { tema: "avisos", que: "nuevo" })).catch(() => {});
   };
   try {
     if (mail.purpose === "campaign") {

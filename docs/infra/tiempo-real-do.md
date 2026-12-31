@@ -90,10 +90,12 @@ Si el caso alto fuera el real, lo primero es no avisar a quien no tiene conexió
 | Pregunta sobre un servicio sugerido (`avisarAclaracion`) | Sí. La función dice cuántas personas, no cuáles: se consultan después de responder. Si una ya tenía esa pregunta, recibe una señal de más, sin contenido |
 | **Respuesta de soporte** (`support_reply_once`) | **Sí, desde el 2026-12-26.** La persona sale del caso guardado, no del pedido; sin consultas nuevas y sin esperar al correo. Pedida otra vez, se señala otra vez y el aviso sigue siendo uno |
 | Atención al equipo (`notify_admin_attention`) | Solo con `NOTICES_FROM_SITE=1` |
-| Correo de verificación enviado (`finish_email_delivery`) | No. Poco usado y sin prisa |
-| Citas, recordatorios y cuotas de Pro | No. La función no devuelve a quién avisó: hay que cambiarla o consultarlo |
+| Correo de verificación enviado (`finish_email_delivery`) | **Sí, desde el 2026-12-31.** La persona sale del correo reservado; sin consultas nuevas. Si el envío quedó en duda y lo confirma el aviso del proveedor (`record_email_delivery_event`), lo encuentra el sondeo |
+| Citas, recordatorios y cuotas de Pro | **Sí, desde el 2026-12-31.** La función no dice a quién avisó: después de ella (las de `RECIBOS`, `avisar-escritura.ts`) se leen los recibos escritos desde que empezó, una consulta más, después de responder. Sin recibos nuevos no se avisa a nadie. Con los negocios en sus objetos, el aviso ya pasa por la puerta de avisos. Un recordatorio que se invalida (cambia, no es nuevo) lo encuentra el sondeo |
 
-  Se eligió soporte por ser el que puede recibir cualquier cuenta y porque ya se sabe de quién es el caso. No lleva variable propia: apagar `TIEMPO_REAL_AVISOS` lo devuelve al sondeo. Seguir a un profesional y actividad publicada ya no avisan (210).
+  Si una función nueva de SQL llega a escribir un aviso de Pro, va en `RECIBOS`.
+
+  Se eligió soporte primero por ser el que puede recibir cualquier cuenta y porque ya se sabe de quién es el caso. No lleva variable propia: apagar `TIEMPO_REAL_AVISOS` lo devuelve al sondeo. Seguir a un profesional y actividad publicada ya no avisan (210).
 - Una promoción a más de 300 personas avisa en vivo a las primeras 300.
 - Los mensajes siguen guardados en Supabase: pasarlos a D1 es el paso 7.
 - "Escribiendo" y presencia no existen y no se agregaron.

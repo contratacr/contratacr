@@ -6,10 +6,11 @@
 export function conAvisos(base: typeof fetch): typeof fetch {
   if (process.env.TIEMPO_REAL_AVISOS !== "1") return base;
   return async (input, init) => {
+    const desde = Date.now();
     const respuesta = await base(input, init);
     const metodo = (init?.method ?? "GET").toUpperCase();
     // The write is done: a signal that cannot be told is found by the poll.
-    if (respuesta.ok && metodo !== "GET" && metodo !== "HEAD") await import("./avisar-escritura").then((m) => m.avisarEscritura(input, metodo, init?.body)).catch(() => {});
+    if (respuesta.ok && metodo !== "GET" && metodo !== "HEAD") await import("./avisar-escritura").then((m) => m.avisarEscritura(input, metodo, init?.body, base, desde)).catch(() => {});
     return respuesta;
   };
 }

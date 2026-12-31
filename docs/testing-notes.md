@@ -5,6 +5,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Tiempo real: avisos de Pro y del correo de verificación (2026-12-31)
+
+Apagado. Con `TIEMPO_REAL_AVISOS=1` en test, con dos cuentas y la campana abierta:
+
+- [ ] Pedir, confirmar, cancelar o reprogramar una cita de Pro: a la otra persona le sale el aviso al instante; a una tercera cuenta, nada.
+- [ ] Aceptar un presupuesto con fecha o vincular a un cliente a un trabajo: el aviso de la cita también llega al instante.
+- [ ] Recordatorio de cita (la ronda de cada 5 minutos) y cuota por vencer: llegan sin recargar.
+- [ ] Recordatorio de verificación enviado por correo: la campana lo muestra sin esperar el minuto.
+
 ## Errores y registro de acciones por la puerta de datos (2026-12-31)
 
 Apagado. `node --test --test-concurrency=1 tests/datos/registros.test.mjs` lo prueba en local. En test, con 990 y `0107` aplicadas y el área `registros` en `d1`:

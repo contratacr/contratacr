@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test, { beforeEach } from "node:test";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -26,13 +26,14 @@ const fakes = {
   "^@/lib/moderation/admin$": "export const getSupportAdmin = async () => (globalThis.__admin ? { ...globalThis.__persona, fullName: 'Equipo' } : null);",
   "^@/lib/support-notify$": "export const notifyUserOfReply = async () => { await globalThis.__correo?.(); };",
   "^@/lib/rate-limit$": "export const enforceRateLimit = async () => null;",
+  "^@/lib/verification/documents$": "export const hasVerificationDocuments = async () => false;",
   "^@/lib/moderation/files$": "export const quarantinedPaths = async () => new Set();",
   "outside-app-notify$": "export const usersWithFreshPush = async () => new Set(); export const notifyRecipientOutsideApp = async () => {};",
   "^@/lib/push/cola-(enlace|reglas)$": "export const enlaceDePush = async () => null, envioDirecto = () => null, EN_OBJETO = 'en_objeto', CADUCA_MS = 0;",
   "^@/lib/(push/.*|notifications/invitar-ahora|analytics/server-interactions|direct-chat/voz-r2|direct-chat/availability|projects/project-access-server)$": nothing,
 };
 const { outputFiles } = await build({
-  stdin: { resolveDir: ROOT, loader: "ts", contents: `export * as chat from "@/app/api/direct-chat/route"; export * as mensaje from "@/app/api/direct-chat/mensaje/route"; export * as avisos from "@/app/api/notifications/route"; export * as bloqueo from "@/app/api/block/route"; export * as aclaracion from "@/app/api/admin/categories/clarification/route"; export * as soporte from "@/app/api/admin/support/route";` },
+  stdin: { resolveDir: ROOT, loader: "ts", contents: `export * as chat from "@/app/api/direct-chat/route"; export * as mensaje from "@/app/api/direct-chat/mensaje/route"; export * as avisos from "@/app/api/notifications/route"; export * as bloqueo from "@/app/api/block/route"; export * as aclaracion from "@/app/api/admin/categories/clarification/route"; export * as soporte from "@/app/api/admin/support/route"; export * as correo from "@/lib/email/outbox"; export { conAvisos } from "@/lib/realtime/observar"; export { RECIBOS } from "@/lib/realtime/avisar-escritura";` },
   bundle: true, write: false, format: "cjs", platform: "node", logLevel: "error", external: ["next/server", "sharp"],
   plugins: [{ name: "app", setup(b) {
     for (const [name, code] of Object.entries(fakes)) { b.onResolve({ filter: new RegExp(name) }, () => ({ path: name, namespace: "fake" })); void code; }
@@ -215,4 +216,55 @@ test("deploy: the three Workers are bound next to the other objects, and without
     }
     assert.throws(() => correr("realtime-binding.mjs", join(dir, "wrangler.jsonc"), { TIEMPO_REAL_WORKER: "otro" }));
   } finally { rmSync(dir, { recursive: true }); }
+});
+
+/** Waits for what was left for after the answer. */
+async function despues() { for (let i = 0; i < 5; i++) { await new Promise((s) => setTimeout(s, 2)); await Promise.all(globalThis.__luego); } }
+
+test("the reminder of verification tells its owner, and only when it was sent", async () => {
+  const antes = globalThis.fetch; process.env.BREVO_API_KEY = "inventada";
+  try {
+    const enviar = async (estado, purpose = "verification", user_id = ANA) => {
+      dichos = [];
+      globalThis.fetch = async () => Response.json(estado === 201 ? { messageId: "m" } : { code: "x" }, { status: estado });
+      globalThis.__db = { from: tabla, rpc: async (nombre) => ({ data: nombre === "claim_email_delivery" ? { id: id(300), status: "sending", attempts: 1, purpose, user_id, recipient: "a@b.cr", subject: "s", event_key: "k", payload: {}, attempt_token: id(301), campaign: null } : true, error: null }) };
+      await app.correo.processEmailDelivery(id(300)); await despues();
+    };
+    await enviar(201);
+    assert.deepEqual(a(ANA), ["avisos:nuevo"]); assert.equal(dichos.length, 1, "nobody else is told");
+    for (const [estado, purpose, quien] of [[400, "verification", ANA], [500, "verification", ANA], [201, "support", ANA], [201, "verification", null]]) { await enviar(estado, purpose, quien); assert.deepEqual(dichos, [], `${estado} ${purpose}`); }
+    process.env.TIEMPO_REAL_AVISOS = "0"; await enviar(201); assert.deepEqual(dichos, []);
+  } finally { globalThis.fetch = antes; delete process.env.BREVO_API_KEY; }
+});
+
+test("the notices of Pro that SQL writes: whoever has a new receipt is told, and nobody else", async () => {
+  const URL_RPC = "https://p.supabase.co/rest/v1/rpc/", pedidos = [];
+  let recibos = [], falla = false;
+  const base = async (input, init) => {
+    const url = String(input); pedidos.push({ url, init });
+    if (url.startsWith(URL_RPC)) return Response.json({}, { status: falla ? 409 : 200 });
+    // As the database: only the ones written from that moment on.
+    const desde = new URL(url).searchParams.get("created_at").replace("gte.", "");
+    return Response.json(recibos.filter((r) => r.created_at >= desde));
+  };
+  const llamar = async (funcion) => { dichos = []; pedidos.length = 0; await app.conAvisos(base)(URL_RPC + funcion, { method: "POST", body: "{}" }); await despues(); };
+  const nuevo = (recipient_id, hace = 0) => ({ recipient_id, created_at: new Date(Date.now() - hace).toISOString() });
+  recibos = [nuevo(BETO), nuevo(CARLA, 3_600_000)];
+  await llamar("pro_appointment_mutate");
+  assert.deepEqual(a(BETO), ["avisos:nuevo"]); assert.equal(dichos.length, 1, "an earlier notice is not told again, nor a third account");
+  assert.ok(pedidos[1].url.startsWith("https://p.supabase.co/rest/v1/pro_appointment_notice_receipts?select=recipient_id&created_at=gte."));
+  assert.equal(pedidos[1].init.headers.apikey, process.env.SUPABASE_SERVICE_ROLE_KEY);
+  for (const [funcion, recibosDe] of Object.entries(app.RECIBOS)) { await llamar(funcion); assert.ok(pedidos[1].url.includes(`/${recibosDe}?`), funcion); }
+  recibos = [nuevo(CARLA, 3_600_000)]; await llamar("pro_appointment_reschedule_mutate"); assert.deepEqual(dichos, [], "nothing new, nobody is told");
+  recibos = [nuevo(BETO)]; await llamar("pro_appointment_detail"); assert.equal(pedidos.length, 1); assert.deepEqual(dichos, []);
+  falla = true; await llamar("pro_appointment_mutate"); assert.equal(pedidos.length, 1, "a write that did not work asks nothing"); falla = false;
+  process.env.TIEMPO_REAL_AVISOS = "0"; assert.equal(app.conAvisos(base), base);
+});
+
+test("each function and each receipt of that list are in the migrations", () => {
+  const sql = readdirSync("supabase/migrations").map((f) => readFileSync(`supabase/migrations/${f}`, "utf8")).join("\n");
+  for (const [funcion, recibos] of Object.entries(app.RECIBOS)) {
+    assert.match(sql, new RegExp(`function (public\\.)?${funcion}\\s*\\(`, "i"), funcion);
+    assert.match(sql, new RegExp(`create table if not exists public\\.${recibos}\\([\\s\\S]*?recipient_id[\\s\\S]*?created_at`, "i"), recibos);
+  }
 });
