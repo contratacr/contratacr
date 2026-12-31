@@ -278,6 +278,7 @@ function PurchaseOrdersSession({accountId,workId,onStateChange}:{accountId:strin
    <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-[#162543]"><input data-po-filter="overdue" type="checkbox" className="h-5 w-5" checked={filters.overdue} disabled={busy} onChange={event=>setFilter({overdue:event.target.checked})}/>{c.onlyOverdue}</label>
    
   </div></ProPhoneFilters>
+   {filtered&&<Button type="button" variant="ghost" className="min-h-11" disabled={busy} onClick={()=>{setFilters(noFilters);setCursors([null]);}}>{c.clear}</Button>}
   {loadError&&<div role="alert" className="space-y-2 text-sm"><p>{c.loadError}</p><Button type="button" variant="secondary" disabled={loading} onClick={()=>void load()}>{c.retry}</Button></div>}
   {!list.items.length?<div data-purchase-orders-empty className="rounded-2xl border border-dashed border-[#d7e1ea] bg-[#f7f9fc] p-5 text-center"><p className="font-semibold text-[#162543]">{filtered?c.emptyFiltered:c.empty}</p>{!filtered&&<p className="mt-1 text-sm text-[#52627a]">{c.emptyHelp}</p>}</div>:
    <>
