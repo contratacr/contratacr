@@ -65,6 +65,8 @@ async function library(s, app) {
   await of.sqlOf("update members set active = 0 where person = ?", ana); assert.ok([401, 403].includes(await see(inside)), "whoever left"); await of.sqlOf("update members set active = 1 where person = ?", ana);
   // One that was deleted for good in the database, with somebody who opened it, does not stop the way back.
   await c.q("delete from pro_company_folders where owner_id=$1 and id=$2", [a, gone]); await comes(s, a); assert.deepEqual(await c.q("select folder_id::text f,member_user_id::text m,level from pro_company_folder_access where owner_id=$1", [a]), [{ f: dir, m: ana, level: "edit" }]);
+  // The object keeps what it had when it left, also who opened the folder that no longer exists: with PASE=1 the whole of it is taken to the database again as it is (_pase.mjs), without the filter of the trip.
+  await of.sqlOf("delete from folder_access where folder_id = ?", gone);
 }
 async function closed(s, app) {
   const { a, job } = await wanted(s), asks = [["connectors", ""], ["ads-tracking", "?from=2026-01-01&to=2026-12-31"], ["company-portfolio", "?view=metrics&from=2026-01-01&to=2026-12-31"]], state = async () => { const out = []; for (const [route, query] of asks) out.push((await g.ask(app, a, route, { query })).status); return out; };
