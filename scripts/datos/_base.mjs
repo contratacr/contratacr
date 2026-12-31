@@ -51,7 +51,7 @@ async function prende() {
   // The ones of the areas that came later.
   for (const f of migs) if (parseInt(f, 10) > 987 && /public\.datos_tablas/.test(text(f))) sql(text(f));
   if (sql("select usesuper from pg_user where usename=current_user") !== "f") throw new Error("the user of the migrations is a superuser here: nothing would be proved");
-  const rows = (table, all) => `insert into ${table}(${Object.keys(all[0])}) select ${Object.keys(all[0])} from jsonb_populate_recordset(null::${table},'${JSON.stringify(all).replaceAll("'", "''")}');`;
+  const rows = (table, all) => `insert into ${table}(${Object.keys(all[0])}) overriding system value select ${Object.keys(all[0])} from jsonb_populate_recordset(null::${table},'${JSON.stringify(all).replaceAll("'", "''")}');`;
   // Two areas may say different columns of the same table: each kind of row in its own insert, so that the defaults are of Postgres.
   const all = (table, some) => [...Map.groupBy(some, (r) => Object.keys(r).sort().join()).values()].map((g) => iguales(table, g)).join("");
   const iguales = (table, some) => { const names = sql(`select string_agg(quote_ident(column_name)||' '||'x',',') from information_schema.columns where table_schema='public' and table_name='${table}' and is_nullable='NO' and column_default is null and is_generated='NEVER'`).split(",").map((x) => x.split(" ")[0]).filter((c) => c && !(c in some[0])); return rows(`public.${table}`, some.map((r) => ({ ...r, ...Object.fromEntries(names.map((c) => [c, FILL[c] ?? "x"])) }))); };

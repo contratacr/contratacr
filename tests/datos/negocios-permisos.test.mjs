@@ -80,6 +80,24 @@ test("with negocios here, another account can do nothing of it, and who is only 
   no(await d.rpc("dir_admin_photo_moderate", { p_actor: DUENNA, p_input: { actionId: id(), mediaId: pendiente.mediaId, decision: "approve", expectedStatus: "pending" } }), "42501", "dir_review_self_moderation");
 });
 
+test("claims with negocios here: another account touches nothing, who manages does not decide, and once taken off it is one more", { timeout: 60_000 }, async () => {
+  const lugar = uid(7800), slug = "permiso-reclamo", quien = uid(45), reclamo = id(), codigo = "c".repeat(64);
+  await mete("datos_dir_places", { id: lugar, slug, vertical_id: "restaurant", name: "Permiso Reclamo", status: "published", claim_status: "claimed" });
+  await mete("datos_dir_place_managers", { id: id(), place_id: lugar, user_id: DUENNA, role: "owner", status: "active", granted_by: DUENNA, claim_id: uid(999) });
+  const encargado = id(); await mete("datos_dir_place_managers", { id: encargado, place_id: lugar, user_id: ENCARGADO, role: "manager", status: "active", granted_by: DUENNA });
+  const disputa = (actor) => d.rpc("dir_claim_open", { p_actor: actor, p_input: { actionId: id(), claimId: actor === quien ? reclamo : id(), slug, method: "document_review", dispute: true, evidence: { documents: [{ path: `dir-claims/${reclamo}/other-1.pdf`, kind: "other" }] } } });
+  no(await disputa(ENCARGADO), "22023", "dir_claim_already_manager"); bien(await disputa(quien));
+  const pide = (f, actor, mas = {}) => d.rpc(f, { p_actor: actor, p_input: { actionId: id(), claimId: reclamo, ...mas } });
+  no(await pide("dir_claim_withdraw", OTRA), "P0002"); no(await pide("dir_claim_send_code", OTRA, { codeHash: codigo }), "P0002"); no(await pide("dir_claim_verify_code", OTRA, { codeHash: codigo }), "P0002");
+  assert.equal(bien(await d.rpc("dir_claim_read", { p_actor: OTRA, p_claim: reclamo })), null);
+  no(await pide("dir_claim_review", quien, { decision: "approve" }), "42501", "dir_claim_self_review");
+  for (const f of ["dir_claim_review", "dir_admin_claim_decide"]) no(await pide(f, ENCARGADO, { decision: "approve" }), "42501", "dir_claim_conflict");
+  // By its name: only the site calls these, so a session is refused anyway, and a closed account before that.
+  const cerrada = await cliente(m, de(quien, { cerrada: true })).rpc("dir_claim_withdraw", { p_actor: quien, p_input: { actionId: id(), claimId: reclamo } }); no(cerrada, "42501"); assert.equal(cerrada.error.message, "ACCOUNT_CLOSED");
+  await m.datos.prepare("update datos_dir_place_managers set status='revoked',revoked_at=?2,revoke_reason='staff' where id=?1").bind(encargado, "2026-01-02T03:04:05+00:00").run();
+  assert.equal(bien(await pide("dir_claim_review", ENCARGADO, { decision: "reject", reason: "No es suyo" })).status, "rejected");
+});
+
 test("a closed account asks for nothing by itself", { timeout: 60_000 }, async () => {
   // What a suspension stops in a business is checked by the routes of the site, before any of this: the engine does not know it, as the SQL functions do not.
   const cerrada = cliente(m, de(DUENNA, { cerrada: true }));

@@ -4,10 +4,11 @@ import {autoriza,corta,DIA,entre,enTexto,esPedido,maneja,olvidaRecibos,recibo,te
 import {Falla} from '../errores';
 import {argumentos,type Area,type Fila,type Fuera,type Lectura} from '../tipos';
 import {valor} from '../valores';
-import {administrador,dejaSinEncargado,leeSinEncargado,reclamoEnLugar,type SinEncargado} from './encargados';
-import {bitacora,denuncias,documentos,encargados,fotos,historial,horas,lugares,origen,recibos} from './tablas';
+import {administrador,dejaSinEncargado,nivelSin,reclamoEnLugar} from './encargados';
+import {abreReclamo,abreRevisado,cierra,decideEquipo,fila as cola_reclamos,leeCierre,mandaCodigo,opciones,retira,revisa,revisaCodigo,vence,ver,type Cierre} from './reclamos';
+import {bitacora,denuncias,documentos,encargados,fotos,historial,horas,lugares,origen,reclamos,recibos,sucesos} from './tablas';
 
-// The photos of the businesses, the documents of the claims and who manages a place (docs/infra/puerta-de-datos.md). The place and who manages it are read from the tables of the area; the review a photo goes with and the claims are asked of Supabase until they are here.
+// The photos of the businesses, the documents of the claims and who manages a place (docs/infra/puerta-de-datos.md). The place and who manages it are read from the tables of the area; the review a photo goes with is asked of Supabase until the reviews are here.
 const TOPES={resena:5,dia:20,lugar:80,denuncias:20,documentos:5,documentosDia:20};
 const objeto=(v:unknown):v is Fila=>typeof v==='object'&&v!==null&&!Array.isArray(v);
 const limpio=(v:string|null)=>corta((v??'').replace(/\s+/g,' '))||null;
@@ -130,7 +131,7 @@ async function documento(c:Cambio,{p_actor,p_input}:Fila):Promise<unknown>{
   if(u.uploader_id!==actor||u.claim_id!==cid||['sha256','kind'].some(k=>texto(i,k)!==null&&u[k]!==texto(i,k)))throw ajeno();
   return {path,kind:u.kind};
  }
- if((await c.fuera.lee(`dir_place_claims?select=id&id=eq.${cid}`)).length||await c.cuenta(documentos,'t.claim_id=?1 and t.uploader_id<>?2',cid,actor))throw ajeno();
+ if(await c.una(reclamos,{id:cid})||await c.cuenta(documentos,'t.claim_id=?1 and t.uploader_id<>?2',cid,actor))throw ajeno();
  if(await c.cuenta(documentos,'t.claim_id=?1',cid)>=TOPES.documentos||await c.cuenta(documentos,'t.uploader_id=?1 and t.created_at>?2',actor,c.hace(DIA))>=TOPES.documentosDia)throw new Falla('54000','Too many uploads',{hint:'dir_claim_upload_cap'});
  const size=i.size as number|undefined;if(size!==undefined&&(!Number.isInteger(size)||Math.abs(size)>2_147_483_647))throw mal();
  try{await c.inserta(documentos,{path,claim_id:cid,uploader_id:actor,kind:texto(i,'kind'),mime:texto(i,'mime'),size:size??null,sha256:texto(i,'sha256')});}
@@ -170,9 +171,20 @@ async function cola(x:Lectura,{p_filter,p_limit}:Fila):Promise<unknown>{
 
 const solo=['service_role'] as const,escritura=(args:string,f:(c:Cambio,a:Fila)=>Promise<unknown>)=>({args:argumentos(args),pueden:solo,escribe:f});
 export const negocios:Area={
- nombre:'negocios',tablas:[lugares,horas,historial,encargados,fotos,denuncias,documentos,origen,recibos,bitacora],
+ nombre:'negocios',tablas:[lugares,horas,historial,encargados,reclamos,sucesos,fotos,denuncias,documentos,origen,recibos,bitacora],
  funciones:{
   dir_claim_upload_record:escritura('p_actor:uuid p_input:json',documento),
+  dir_claim_open:escritura('p_actor:uuid p_input:json',abreReclamo),
+  dir_claim_open_reviewed:escritura('p_actor:uuid p_input:json',abreRevisado),
+  dir_claim_send_code:escritura('p_actor:uuid p_input:json',mandaCodigo),
+  dir_claim_verify_code:escritura('p_actor:uuid p_input:json',revisaCodigo),
+  dir_claim_withdraw:escritura('p_actor:uuid p_input:json',retira),
+  dir_claim_review:escritura('p_actor:uuid p_input:json',revisa),
+  dir_admin_claim_decide:escritura('p_actor:uuid p_input:json',decideEquipo),
+  dir_claim_expire_due:escritura('p_actor:uuid p_input:json',vence),
+  dir_claim_read:{args:argumentos('p_actor:uuid p_claim:uuid'),pueden:solo,lee:ver},
+  dir_claim_options:{args:argumentos('p_slug:texto'),pueden:solo,lee:opciones},
+  dir_claim_queue:{args:argumentos('p_limit:entero?'),pueden:solo,lee:cola_reclamos},
   dir_claim_place_set:escritura('p_place:uuid p_actor:uuid p_action:uuid p_claim_status:texto p_level:texto p_claim:uuid',reclamoEnLugar),
   dir_place_photo_add:escritura('p_actor:uuid p_member:uuid p_input:json',sube),
   dir_place_photo_remove:escritura('p_actor:uuid p_member:uuid p_input:json',quita),
@@ -183,7 +195,7 @@ export const negocios:Area={
   dir_place_photo_object:{args:argumentos('p_id:uuid p_staff:si?'),pueden:solo,copias:['dir_places'],lee:objetoDe},
   dir_admin_photo_queue:{args:argumentos('p_filter:texto? p_limit:entero?'),pueden:solo,copias:['dir_places'],lee:cola},
  },
- // dir_account_erase_photos, the photos' part of dir_account_erase_flags and, of dir_claims_end_with_account, the documents and what the account managed. Its files are taken away by the site, which reads their paths from what the mirror leaves in Supabase.
+ // dir_account_erase_photos, the photos' part of dir_account_erase_flags and, of dir_claims_end_with_account, the claims, the documents and what the account managed. Its files are taken away by the site, which reads their paths from what the mirror leaves in Supabase.
  olvida:async(c,persona)=>{
   const suyas=await c.filas(fotos,{uploader_id:persona}),mias=suyas.filter(m=>m.origin==='user');
   const reportes=await c.filas(denuncias,{reporter_id:persona}),papeles=await c.filas(documentos,{uploader_id:persona});
@@ -192,11 +204,19 @@ export const negocios:Area={
   // Everything is read before anything is written. Who decided is never who uploaded, so these are not the receipts of this account.
   const delEquipo:Fila[]=[];
   for(const g of decididas){const r=await c.una(recibos,{actor_id:g.actor_id,action_id:g.action_id});if(r&&objeto(r.result)&&'caption' in r.result)delEquipo.push(r);}
-  const manejaba=await c.filas(encargados,{user_id:persona,status:'active'},{orden:'t.place_id'}),solos:SinEncargado[]=[];
-  for(const m of manejaba){const s=await leeSinEncargado(c,m.place_id,persona);if(s)solos.push(s);}
+  // Its claims, the open ones to be withdrawn (dir_claims_end_with_account), and the places those and what it managed are of.
+  const reclamadas=await c.filas(reclamos,{claimant_id:persona},{orden:'t.place_id'}),abiertas=reclamadas.filter(r=>['open','code_sent'].includes(String(r.status)));
+  const manejaba=await c.filas(encargados,{user_id:persona,status:'active'},{orden:'t.place_id'}),sitios=new Map<unknown,Cierre>();
+  for(const x of [...abiertas,...manejaba])if(!sitios.has(x.place_id))sitios.set(x.place_id,await leeCierre(c,x.place_id));
   await olvidaRecibos(c,recibos,persona);
-  for(const m of manejaba)await c.cambia(encargados,m,{status:'revoked',revoked_by:persona,revoked_at:c.ahora,revoke_reason:'left'});
-  for(const s of solos)await dejaSinEncargado(c,s,persona,crypto.randomUUID());
+  const cerradas=new Map<unknown,Fila>();
+  for(const r of abiertas){const k=sitios.get(r.place_id)!,hecho=await cierra(c,r,k,{estado:'withdrawn',actor:persona,accion:crypto.randomUUID()});cerradas.set(r.id,hecho.r);sitios.set(r.place_id,{...k,p:hecho.p});}
+  for(const r of reclamadas){const v=cerradas.get(r.id)??r;if([v.contact_email,v.note,v.otp_hash].some(x=>x!==null)||Object.keys(v.evidence as Fila).length)await c.cambia(reclamos,v,{contact_email:null,note:null,evidence:{},otp_hash:null,otp_expires_at:null});}
+  for(const m of manejaba){
+   await c.cambia(encargados,m,{status:'revoked',revoked_by:persona,revoked_at:c.ahora,revoke_reason:'left'});
+   // While a dispute is open the team decides it first.
+   const k=sitios.get(m.place_id)!;if(k.p.claim_status==='claimed'&&!k.activos.some(x=>x.user_id!==persona))await dejaSinEncargado(c,k,persona,crypto.randomUUID());
+  }
   for(const r of delEquipo){const {caption:_,...result}=r.result as Fila;void _;await c.cambia(recibos,r,{result});}
   for(const g of decididas){const after=g.after as Fila;if(!('caption' in after))continue;const {caption:_,...queda}=after;void _;await c.cambia(bitacora,g,{after:queda});}
   for(const m of mias)if(m.status!=='removed'||[m.caption,m.alt_es,m.alt_en].some(v=>v!==null))await c.cambia(fotos,m,{status:'removed',caption:null,alt_es:null,alt_en:null,revision:Number(m.revision)+1,updated_at:c.ahora});

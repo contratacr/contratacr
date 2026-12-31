@@ -7593,3 +7593,8 @@ Es la primera parte de los datos principales del negocio. Con lo demás sin pasa
 
 ## Pie del menú (30 dic, final)
 - Abajo solo English y Salir, como dos botones iguales. Instagram está dentro de «Ayuda y soporte».
+
+## Puerta de datos: reclamos de negocio (30 dic, apagado)
+
+- Las funciones de reclamos quedaron escritas en el motor (999 y D1 0087). El área `negocios` sigue en `base`: en test y producción no cambia nada.
+- Probado solo en local: comparador contra Postgres, ida y regreso y rechazos. Al encender algún día: reclamar un negocio por correo y con documento, aprobar desde el panel, rechazar, retirar y borrar la cuenta.

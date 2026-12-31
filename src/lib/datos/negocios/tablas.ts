@@ -86,7 +86,7 @@ export const historial:Tabla={permisos:{service_role:{select:true,insert:true}},
  antes:(v,n)=>{if(!v)return n;throw nunca();},
  relaciones:delLugar('dir_place_history_place_id_fkey'),
 };
-/** Who manages a place. `claim_id` has its key only in Supabase until the claims are here. */
+/** Who manages a place. `claim_id` has its key only in Supabase. */
 export const encargados:Tabla={permisos,
  nombre:'dir_place_managers',en:'datos_dir_place_managers',clave:['id'],
  columnas:columnas('id:uuid place_id:uuid user_id:uuid role:texto status:texto claim_id:uuid? granted_by:uuid granted_at:hora revoked_by:uuid? revoked_at:hora? revoke_reason:texto?'),
@@ -110,9 +110,11 @@ export const origen:Tabla={permisos:{service_role:{select:true,insert:true}},
  revisa:f=>!unoDe(['media','verification'],f.field)?'dir_field_provenance_field_check':f.source_ref!==null&&!entre(f.source_ref,1,120)?'dir_field_provenance_source_ref_check':null,
  antes:(v,n)=>{if(!v)return n;throw nunca();},
 };
-export const recibos=recibosDe('negocios','and=(or(input->>mediaId.not.is.null,and(input->>userId.not.is.null,input->>placeId.not.is.null)))');
+/** The receipts of this area: of its photos, of who manages and of the claims. A brand claim also carries `claimId`: it is told apart by what only a claim of a place has, and that is left after its person is taken out of it. The one of a code keeps where it was sent,
+ * so what was asked and what was answered go to the encrypted base. */
+export const recibos:Tabla={...recibosDe('negocios','and=(or(input->>mediaId.not.is.null,and(input->>userId.not.is.null,input->>placeId.not.is.null),and(input->>claimId.not.is.null,input->>brandSlug.is.null,or(input->>method.not.is.null,result->>sendsLeft.not.is.null,result->>verified.not.is.null,result->>verificationLevel.not.is.null)),result->>expired.not.is.null))'),selladas:['input','result']};
 /** The log never changes, except to take out the words of who deletes their account. */
-export const bitacora:Tabla={...bitacoraDe('negocios','kind=in.(photo)',4_000_000_000_000),antes:(v,n,c)=>{if(!v||(n&&c.marcas.has('olvida')))return n;throw nunca();}};
+export const bitacora:Tabla={...bitacoraDe('negocios','kind=in.(photo,claim)',4_000_000_000_000),antes:(v,n,c)=>{if(!v||(n&&c.marcas.has('olvida')))return n;throw nunca();}};
 
 const RUTA_DOC=/^dir-claims\/[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,100}$/;
 /** dir_claim_uploads (277): who uploaded which document for a claim. The file is in the private storage; never changed, and only the erasing of an account takes a row. */
@@ -128,4 +130,40 @@ export const documentos:Tabla={
   :Number(f.size)<1||Number(f.size)>4_194_304?'dir_claim_uploads_size_check':null,
  // A delete goes on only if this gives a row.
  antes:(v,n,c)=>{if(!v)return n;if(!n&&c.marcas.has('olvida'))return v;throw nunca();},
+};
+
+const CODIGO=['phone_listed','email_listed','email_domain'],ABIERTO=['open','code_sent'];
+const PERSONAL=['contact_email','note','evidence','otp_hash','otp_expires_at','updated_at'];
+/** The claims of a place (272, 680 and 817). */
+export const reclamos:Tabla={permisos,
+ nombre:'dir_place_claims',en:'datos_dir_place_claims',clave:['id'],unicas:{dir_place_claims_one_open:['place_id']},
+ columnas:columnas('id:uuid place_id:uuid claimant_id:uuid method:texto status:texto is_dispute:si self_signup:si contact_email:texto? evidence:json note:texto? otp_hash:texto? otp_expires_at:hora? otp_sends:corto otp_attempts:corto otp_last_sent_at:hora? decision_reason:texto? reviewed_by:uuid? reviewed_at:hora? expires_at:hora created_at:hora updated_at:hora resolved_at:hora?'),
+ selladas:['contact_email','evidence','note','otp_hash'],
+ pone:{status:()=>'open',is_dispute:()=>false,self_signup:()=>false,evidence:()=>({}),otp_sends:()=>0,otp_attempts:()=>0,...pone('created_at','updated_at')},
+ // In the order of the names of the constraints, as Postgres checks them.
+ revisa:f=>{const t='dir_place_claims_',abierto=unoDe(ABIERTO,f.status),codigo=unoDe(CODIGO,f.method),revisado=unoDe(['document_review','hacienda_juridica'],f.method);
+  return abierto!==(f.resolved_at===null)?`${t}check`:(f.otp_hash===null)!==(f.otp_expires_at===null)?`${t}check1`:f.is_dispute&&!revisado?`${t}check2`:f.self_signup&&!revisado?`${t}check3`
+  :f.reviewed_by!==null&&f.reviewed_by===f.claimant_id?`${t}check4`:(f.reviewed_by===null)!==(f.reviewed_at===null)?`${t}check5`:!codigo&&(f.otp_sends!==0||f.otp_hash!==null)?`${t}code_only_check`
+  :f.status==='code_sent'&&!codigo?`${t}code_status_check`:!(cumple(f.contact_email,/^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/)&&largo(f.contact_email,0,254))?`${t}contact_email_check`:!largo(f.decision_reason,1,1000)?`${t}decision_reason_check`
+  :!(f.method==='email_domain'?f.contact_email!==null||!abierto:f.contact_email===null)?`${t}email_check`:!objeto(f.evidence)||new TextEncoder().encode(enTexto(f.evidence)).length>8192?`${t}evidence_check`
+  :!codigo&&f.method!=='owner_created'&&!revisado?`${t}method_check`:!largo(f.note,1,1000)?`${t}note_check`:Number(f.otp_attempts)<0||Number(f.otp_attempts)>5?`${t}otp_attempts_check`:!cumple(f.otp_hash,HEX)?`${t}otp_hash_check`
+  :Number(f.otp_sends)<0||Number(f.otp_sends)>3?`${t}otp_sends_check`:f.status==='approved'&&!codigo&&f.method!=='owner_created'&&f.reviewed_by===null?`${t}reviewer_check`:!unoDe([...ABIERTO,'approved','rejected','expired','withdrawn'],f.status)?`${t}status_check`:null;},
+ // dir_place_claims_guard: a closed claim is final, except for taking out what is of the person whose account is deleted.
+ antes:(v,n,c)=>{
+  if(!v)return n;if(!n)throw new Falla('23514','Claims are never deleted');
+  const cambia=(k:string)=>JSON.stringify(n[k])!==JSON.stringify(v[k]),ya={...n,updated_at:c.ahora};
+  if(c.marcas.has('olvida')&&!unoDe(ABIERTO,v.status)&&enTexto(n.evidence)==='{}'&&[n.contact_email,n.note,n.otp_hash,n.otp_expires_at].every(x=>x===null)&&!Object.keys(n).some(k=>!PERSONAL.includes(k)&&cambia(k)))return ya;
+  if(['id','place_id','claimant_id','method','is_dispute','self_signup','created_at','contact_email','evidence'].some(cambia))throw new Falla('23514','Claim identity is immutable');
+  if(!unoDe(ABIERTO,v.status))throw new Falla('23514','A closed claim is final');
+  if(Number(n.otp_attempts)<Number(v.otp_attempts)||Number(n.otp_sends)<Number(v.otp_sends))throw new Falla('23514','Claim counters never decrease');
+  return ya;
+ },
+ relaciones:delLugar('dir_place_claims_place_id_fkey'),
+};
+export const sucesos:Tabla={permisos:{service_role:{select:true,insert:true}},
+ nombre:'dir_place_claim_events',en:'datos_dir_place_claim_events',clave:['id'],auto:'id',
+ columnas:columnas('id:grande claim_id:uuid actor_id:uuid event:texto from_status:texto? to_status:texto at:hora'),pone:pone('at'),
+ revisa:f=>!unoDe(['opened','code_sent','code_failed','approved','rejected','expired','withdrawn'],f.event)?'dir_place_claim_events_event_check':null,
+ antes:(v,n)=>{if(!v)return n;throw nunca();},
+ relaciones:[{tabla:'dir_place_claims',aqui:'claim_id',alla:'id',uno:true,llave:'dir_place_claim_events_claim_id_fkey'}],
 };

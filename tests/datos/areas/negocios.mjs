@@ -14,11 +14,25 @@ export const AJENAS = {
   dir_places: [["foto-uno", "published", "claimed", "restaurant", "unverified"], ["foto-dos", "published", "unclaimed", "restaurant", "unverified"], ["foto-oculto", "hidden", "claimed", "restaurant", "unverified"], ["foto-farmacia", "published", "unclaimed", "pharmacy", "unverified"], ["foto-lleno", "closed_permanently", "unclaimed", "restaurant", "unverified"]]
     .map(([slug, status, claim_status, vertical_id, verification_level], i) => ({ id: P(i + 1), slug, status, claim_status, vertical_id, verification_level, name: `Foto ${i + 1}`, attributes: {} })),
   dir_place_managers: [[1, 1, ANA, "active"], [2, 3, ANA, "active"], [3, 1, JEFE, "revoked"], [4, 2, ANA, "active"]].map(([n, p, user_id, status]) => ({ id: uid(8200 + n), place_id: P(p), user_id, role: "owner", status, granted_by: ANA, claim_id: YA, ...(status === "revoked" ? { revoked_at: T, revoke_reason: "staff" } : {}) })),
-  dir_place_claims: [{ id: YA, place_id: P(2), claimant_id: ANA, method: "document_review", status: "approved", expires_at: T }],
-  dir_data_sources: ["owner", "community", "openverse", "osm", "contratacr"].map((id) => ({ id, name: id, license: "x", attribution: "x", public_attribution: false })),
+  dir_data_sources: ["owner", "community", "openverse", "osm", "contratacr", "staff"].map((id) => ({ id, name: id, kind: ["owner", "osm", "staff"].includes(id) ? id : "partner", license: "x", attribution: "x", public_attribution: false })),
   dir_reviews: [{ id: R, place_id: P(2), author_id: LUIS, author_name_snapshot: "Luis", rating: 5, comment: "Muy bueno, con foto.", moderation_status: "published", revision: 1, created_at: "2020-01-01T00:00:00+00:00", updated_at: "2020-01-01T00:00:00+00:00" }],
 };
-export const FUERA = ["dir_data_sources", "dir_place_claims"];
+export const FUERA = ["dir_data_sources", "dir_field_provenance", "dir_claim_settings"];
+/** The places of the claims. 1: an e-mail, a website and a phone of an import. 2: what its owner typed lately. 3: claimed, JEFE owns it. 4: nothing. 5: a draft. 6: its e-mail was changed by who already owned it. */
+const Z = (n) => uid(8600 + 100 + n), X = (n) => uid(8600 + 200 + n);
+AJENAS.dir_places.push(...[
+  ["reclamo-1", "published", "unclaimed", { email: "duena@negocio.cr", website: "https://www.negocio.cr/inicio", phone: "22223333" }],
+  ["reclamo-2", "published", "unclaimed", { email: "nuevo@negocio.cr", website: "https://negocio.cr", phone: "22224444" }],
+  ["reclamo-3", "published", "claimed", {}], ["reclamo-4", "published", "unclaimed", {}], ["reclamo-5", "draft", "unclaimed", {}],
+  ["reclamo-6", "published", "unclaimed", { email: "jefa@negocio.cr" }], ["reclamo-7", "published", "unclaimed", {}], ["reclamo-8", "published", "unclaimed", { email: "ok@negocio.cr" }],
+  ["reclamo-9", "published", "unclaimed", { website: "https://negocio.cr" }], ["reclamo-10", "published", "unclaimed", {}],
+].map(([slug, status, claim_status, mas], i) => ({ id: Z(i + 1), slug, status, claim_status, vertical_id: "restaurant", verification_level: "unverified", name: `Reclamo ${i + 1}`, attributes: {}, ...mas })));
+AJENAS.dir_place_managers.push(...[[1, 3, JEFE], [2, 6, OTRO]].map(([n, p, user_id]) => ({ id: uid(8250 + n), place_id: Z(p), user_id, role: "owner", status: "active", granted_by: ANA, claim_id: YA, granted_at: "2020-01-01T00:00:00+00:00" })));
+AJENAS.dir_place_history = [{ id: 900_001, place_id: Z(6), action_id: X(9), actor_id: OTRO, action: "update", revision: 1, after: { slug: "reclamo-6" }, at: "2020-02-01T00:00:00+00:00" }];
+const hace = (dias) => new Date(Date.now() - dias * 86_400_000).toISOString();
+AJENAS.dir_field_provenance = [[1, 1, "email", "osm", 400], [2, 1, "website", "osm", 400], [3, 1, "phone", "osm", 400], [4, 2, "email", "owner", 3], [5, 2, "website", "owner", 3], [6, 2, "phone", "owner", 3], [7, 6, "email", "owner", 3, X(9)], [8, 8, "email", "osm", 400], [9, 9, "website", "osm", 400]]
+  .map(([id, p, field, source_id, dias, action_id]) => ({ id: 900_100 + id, place_id: Z(p), field, source_id, source_ref: null, observed_at: source_id === "osm" ? hace(dias) : null, action_id: action_id ?? X(id), recorded_at: hace(dias) }));
+AJENAS.dir_claim_settings = [{ id: true, sms_enabled: true }];
 export const FUNCIONES = { dir_business_allows: (a) => !!({ admin: ["read", "listing.publish"], manager: ["read", "listing.publish"], member: ["read"] })[a.p_role]?.includes(a.p_capability) };
 
 const t = (name, f, who = "sitio") => [`negocios: ${name}`, who, f];
@@ -45,6 +59,7 @@ const DOCUMENTOS = [
   ...["anon", "ana", "luis", "eva"].flatMap((who) => [t("registrar un documento no", (d) => registra(d, C(1), 1), who), t("ver documentos no", (d) => d.from("dir_claim_uploads").select("path"), who), t("meter un documento no", (d) => guarda(d, fichero(C(9), 1)), who), t("cambiar un documento no", (d) => d.from("dir_claim_uploads").update({ kind: "other" }).eq("claim_id", C(1)), who), t("borrar un documento no", (d) => d.from("dir_claim_uploads").delete().eq("claim_id", C(1)), who)]),
   t("documento sin persona", (d) => registra(d, C(1), 1, null)), t("documento que no es pedido", (d) => d.rpc("dir_claim_upload_record", { p_actor: ANA, p_input: [1] })),
   ...[{ claimId: "x" }, { path: "otra/x.pdf" }, { path: `dir-claims/${C(2)}/x.pdf` }, { path: null }, { size: "1000" }, { size: null }, { size: 0 }, { size: 4_194_305 }, { size: 1.5 }, { size: 3_000_000_000 }, { size: undefined }, { kind: "foto" }, { kind: undefined }, { mime: "text/html" }, { mime: undefined }, { sha256: "xyz" }, { sha256: undefined }, { otra: 1 }].map((m, i) => t(`documento mal pedido ${i}`, (d) => registra(d, C(1), 1, ANA, m))),
+  t("un reclamo ya hecho", (d) => d.from("dir_place_claims").insert({ id: YA, place_id: P(2), claimant_id: ANA, method: "document_review", status: "approved", reviewed_by: JEFE, reviewed_at: T, resolved_at: T, expires_at: T }).select("status,evidence,contact_email")),
   t("el primer documento", (d) => registra(d, C(1), 1)), t("el mismo otra vez", (d) => registra(d, C(1), 1)), t("sin decir la huella", (d) => registra(d, C(1), 1, ANA, { sha256: undefined, kind: undefined })),
   t("ese documento con otra huella", (d) => registra(d, C(1), 1, ANA, { sha256: huella(7) })), t("ese documento de otra clase", (d) => registra(d, C(1), 1, ANA, { kind: "other" })), t("el documento de otro", (d) => registra(d, C(1), 1, LUIS)), t("agregar al reclamo de otro", (d) => registra(d, C(1), 2, LUIS)), t("a un reclamo ya hecho", (d) => registra(d, YA, 1)),
   t("cuatro más", async (d) => { const out = []; for (const n of [2, 3, 4, 5]) out.push((await registra(d, C(1), n)).status); return { data: out }; }), t("el sexto no", (d) => registra(d, C(1), 6)),
@@ -98,6 +113,72 @@ const RECLAMO_EN_EL_LUGAR = [
   t("lo que quedó en la historia", (d) => d.from("dir_place_history").select("actor_id,action,revision,before,after").eq("place_id", N(1)).eq("action", "verify").order("revision")),
 ];
 
+// The claims of a place. Each call has its own action and claim.
+const H = (c) => c.repeat(64), RC = (n) => uid(9100 + n), RA = (n) => uid(9300 + n);
+const pide = (fn) => (d, n, actor, input) => d.rpc(fn, { p_actor: actor, p_input: input === undefined ? { actionId: RA(n) } : input });
+/** A date to come, as the days that are left: each side writes its own moment. */
+const enDias = (v) => (Array.isArray(v) ? v.map(enDias) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, /^expires/.test(k) && Math.abs(Date.parse(x) - Date.now()) > 60_000 && Date.parse(x) > Date.now() ? `en ${Math.round((Date.parse(x) - Date.now()) / 86_400_000)} días` : enDias(x)])) : v);
+const dias = async (q) => { const r = await q; return { ...r, data: enDias(r.data) }; };
+const abrir = (d, n, lugar, mas = {}, who = ANA) => dias(pide("dir_claim_open")(d, n, who, { actionId: RA(n), claimId: RC(n), slug: `reclamo-${lugar}`, method: "email_listed", ...mas }));
+const revisado = (d, n, lugar, mas = {}, who = ANA) => dias(pide("dir_claim_open_reviewed")(d, n, who, { actionId: RA(n), claimId: RC(n), slug: `reclamo-${lugar}`, method: "document_review", evidence: { documents: [{ path: `dir-claims/${RC(n)}/utility_bill-1.pdf`, kind: "utility_bill" }] }, ...mas }));
+const documento = (d, n, who = ANA) => registra(d, RC(n), 1, who);
+const manda = (d, n, claim, who = ANA, huella = H("a")) => pide("dir_claim_send_code")(d, n, who, { actionId: RA(n), claimId: RC(claim), codeHash: huella });
+const prueba = (d, n, claim, huella = H("a"), who = ANA) => pide("dir_claim_verify_code")(d, n, who, { actionId: RA(n), claimId: RC(claim), codeHash: huella });
+const retirar = (d, n, claim, who = ANA) => pide("dir_claim_withdraw")(d, n, who, { actionId: RA(n), claimId: RC(claim) });
+const revisar = (d, n, claim, who = JEFE, mas = {}) => pide("dir_claim_review")(d, n, who, { actionId: RA(n), claimId: RC(claim), decision: "approve", ...mas });
+const equipo = (d, n, claim, who = JEFE, mas = {}) => pide("dir_admin_claim_decide")(d, n, who, { actionId: RA(n), claimId: RC(claim), decision: "approve", ...mas });
+const vencen = (d, n, who = JEFE) => pide("dir_claim_expire_due")(d, n, who);
+const leer = (d, claim, who = ANA) => dias(d.rpc("dir_claim_read", { p_actor: who, p_claim: RC(claim) }));
+const opciones = (d, lugar) => d.rpc("dir_claim_options", { p_slug: `reclamo-${lugar}` });
+const pendientes = (d, p_limit) => dias(d.rpc("dir_claim_queue", p_limit === undefined ? {} : { p_limit }));
+const reclamo = (d, n) => d.from("dir_place_claims").select("place_id,claimant_id,method,status,is_dispute,self_signup,contact_email,evidence,note,otp_hash,otp_sends,otp_attempts,decision_reason,reviewed_by").eq("id", RC(n));
+const sitio = (d, lugar) => d.from("dir_places").select("claim_status,verification_level,revision").eq("id", Z(lugar));
+const quienes = (d, lugar) => d.from("dir_place_managers").select("user_id,role,status,revoke_reason").eq("place_id", Z(lugar)).order("user_id").order("status");
+const PIDE = uid(7);
+const RECLAMOS = [
+  ...["anon", "ana", "luis", "eva"].flatMap((who) => [t("abrir no", (d) => abrir(d, 1, 1), who), t("abrir revisado no", (d) => revisado(d, 1, 4), who), t("mandar no", (d) => manda(d, 1, 1), who), t("probar no", (d) => prueba(d, 1, 1), who), t("retirar no", (d) => retirar(d, 1, 1), who), t("revisar no", (d) => revisar(d, 1, 1), who), t("decidir no", (d) => equipo(d, 1, 1), who), t("vencer no", (d) => vencen(d, 1), who),
+    t("leer no", (d) => leer(d, 1), who), t("opciones no", (d) => opciones(d, 1), who), t("pendientes no", (d) => pendientes(d), who), t("ver reclamos no", (d) => d.from("dir_place_claims").select("id"), who), t("ver sucesos no", (d) => d.from("dir_place_claim_events").select("id"), who), t("meter reclamo no", (d) => d.from("dir_place_claims").insert({ id: RC(99), place_id: Z(4), claimant_id: ANA, method: "document_review", expires_at: T }), who), t("cambiar reclamo no", (d) => d.from("dir_place_claims").update({ status: "approved" }).eq("id", YA), who)]),
+  t("el sitio no borra reclamos", (d) => d.from("dir_place_claims").delete().eq("id", YA)),
+  ...[1, 2, 3, 6, 4, 5, 99].map((n) => t(`opciones ${n}`, (d) => opciones(d, n))),
+  // Opening.
+  t("abrir sin persona", (d) => abrir(d, 1, 1, {}, null)), t("abrir sin pedido", (d) => pide("dir_claim_open")(d, 1, ANA, [1])),
+  ...[{ actionId: "x" }, { claimId: null }, { method: "x" }, { method: undefined }, { otra: 1 }, { dispute: "true" }, { note: 1 }, { note: "x".repeat(1001) }, { email: "a@negocio.cr" }, { method: "email_domain" }].map((m, i) => t(`abrir mal pedido ${i}`, (d) => abrir(d, 1, 1, m))),
+  t("en un borrador", (d) => abrir(d, 2, 5)), t("en uno que no hay", (d) => abrir(d, 2, 99)), t("el que ya administra", (d) => abrir(d, 2, 3, {}, JEFE)), t("ya reclamado", (d) => abrir(d, 2, 3)), t("nada que disputar", (d) => abrir(d, 2, 1, { dispute: true })), t("disputa por código", (d) => abrir(d, 2, 3, { dispute: true })),
+  t("sin teléfono independiente", (d) => abrir(d, 2, 2, { method: "phone_listed" })), t("sin teléfono", (d) => abrir(d, 2, 4, { method: "phone_listed" })), t("correo que escribió la dueña", (d) => abrir(d, 2, 2)), t("sin correo", (d) => abrir(d, 2, 4)),
+  ...[["x@otro.cr", 1], ["x@gmail.com", 1], ["mal", 1], ["a@negocio.cr", 2], ["a@negocio.cr", 4]].map(([email, p], i) => t(`dominio que no ${i}`, (d) => abrir(d, 2, p, { method: "email_domain", email }))),
+  t("evidencia de más", (d) => abrir(d, 2, 1, { evidence: { documents: [] } })), t("evidencia nula", (d) => abrir(d, 2, 1, { evidence: null })),
+  t("abre", (d) => abrir(d, 10, 1, { note: "  Es mi negocio  " })), t("el mismo pedido de abrir", (d) => abrir(d, 10, 1, { note: "  Es mi negocio  " })), t("ese pedido cambiado", (d) => abrir(d, 10, 1)), t("otro en curso", (d) => abrir(d, 11, 1, {}, LUIS)), t("lo que quedó", (d) => reclamo(d, 10)), t("el lugar pendiente", (d) => sitio(d, 1)),
+  t("la ve quien lo abrió", (d) => leer(d, 10)), t("otra cuenta no la ve", (d) => leer(d, 10, LUIS)), t("sin persona no la ve", (d) => leer(d, 10, null)), t("no está en la cola", (d) => pendientes(d)),
+  // The code.
+  t("probar sin código", (d) => prueba(d, 12, 10)), t("otra cuenta no pide el código", (d) => manda(d, 13, 10, LUIS)), t("código mal pedido", (d) => manda(d, 13, 10, ANA, "x")), t("código de uno que no hay", (d) => manda(d, 13, 98)), t("código de uno cerrado sin código", (d) => manda(d, 13, 98, ANA)),
+  t("manda", (d) => manda(d, 14, 10)), t("el mismo envío", (d) => manda(d, 14, 10)), t("muy seguido", (d) => manda(d, 15, 10)), t("otra cuenta no prueba", (d) => prueba(d, 16, 10, H("a"), LUIS)), t("malo", (d) => prueba(d, 17, 10, H("b"))), t("el mismo malo", (d) => prueba(d, 17, 10, H("b"))), t("cuántos quedan", (d) => leer(d, 10)),
+  t("bueno", (d) => prueba(d, 18, 10)), t("ya cerrado", (d) => prueba(d, 19, 10)), t("mandar ya cerrado", (d) => manda(d, 19, 10)), t("retirar ya cerrado", (d) => retirar(d, 19, 10)), t("aprobado", (d) => reclamo(d, 10)), t("lugar reclamado", (d) => sitio(d, 1)), t("quedó de dueña", (d) => quienes(d, 1)),
+  t("abre por dominio", (d) => abrir(d, 20, 9, { method: "email_domain", email: " Yo@Negocio.cr " }, LUIS)), t("ese dominio no tiene web", (d) => reclamo(d, 20)),
+  t("abre el de la jefa", (d) => abrir(d, 21, 6, { method: "email_listed" }, LUIS)),
+  t("abre otro por código", (d) => abrir(d, 22, 8, {}, EVA)), t("manda otro", (d) => manda(d, 23, 22, EVA)), ...[0, 1, 2, 3, 4].map((i) => t(`cinco malos ${i}`, (d) => prueba(d, 24 + i, 22, H("b"), EVA))), t("rechazado", (d) => reclamo(d, 22)), t("lugar libre otra vez", (d) => sitio(d, 8)),
+  // Withdrawing, and what the team reviews.
+  t("sube el documento", (d) => documento(d, 30, PIDE)), t("documento de otro", (d) => revisado(d, 30, 4, {}, LUIS)), t("documento que no hay", (d) => revisado(d, 31, 4, {}, PIDE)), t("documentos que no son lista", (d) => revisado(d, 30, 4, { evidence: { documents: "x" } }, PIDE)), t("sin documentos, como en Postgres", (d) => revisado(d, 31, 10, { evidence: {} }, PIDE)), t("revisado por código no", (d) => revisado(d, 30, 4, { method: "email_listed" }, PIDE)),
+  t("abre revisado", (d) => revisado(d, 30, 4, { note: "Aquí va" }, PIDE)), t("en la cola", (d) => pendientes(d)), t("con tope", (d) => pendientes(d, 1)), t("cómo se ve", (d) => leer(d, 30, PIDE)),
+  t("quien reclama no se revisa", (d) => revisar(d, 32, 30, PIDE)), t("ni desde el equipo", (d) => equipo(d, 32, 30, PIDE)), t("revisar mal pedido", (d) => revisar(d, 32, 30, JEFE, { decision: "x" })), t("rechazar sin motivo", (d) => revisar(d, 32, 30, JEFE, { decision: "reject" })), t("decidir sin motivo", (d) => equipo(d, 32, 30, JEFE, { decision: "reject", reason: "no" })), t("revisar uno que no hay", (d) => revisar(d, 32, 97)),
+  t("el equipo aprueba", (d) => equipo(d, 33, 30)), t("el mismo pedido del equipo", (d) => equipo(d, 33, 30)), t("aprobado por el equipo", (d) => reclamo(d, 30)), t("su lugar", (d) => sitio(d, 4)), t("su dueña", (d) => quienes(d, 4)), t("ya decidido", (d) => equipo(d, 34, 30)),
+  t("sube otro", (d) => documento(d, 40, LUIS)), t("disputa", (d) => revisado(d, 40, 3, { dispute: true }, LUIS)), t("en disputa", (d) => sitio(d, 3)), t("quien administra no la revisa", (d) => revisar(d, 41, 40, JEFE)), t("rechaza", (d) => revisar(d, 42, 40, uid(6), { decision: "reject", reason: "No es suyo" })), t("sigue reclamado", (d) => sitio(d, 3)), t("sigue su dueño", (d) => quienes(d, 3)),
+  t("sube para disputar", (d) => documento(d, 43, LUIS)), t("disputa otra vez", (d) => revisado(d, 43, 3, { dispute: true }, LUIS)), t("gana la disputa", (d) => revisar(d, 44, 43, uid(6))), t("cambió de dueño", (d) => quienes(d, 3)), t("quien fue quitado ya puede revisar", (d) => equipo(d, 45, 43, JEFE)),
+  t("abre para retirar", (d) => abrir(d, 50, 8, {}, LUIS)), t("otra cuenta no retira", (d) => retirar(d, 51, 50, EVA)), t("retira", (d) => retirar(d, 52, 50, LUIS)), t("el mismo retiro", (d) => retirar(d, 52, 50, LUIS)), t("retirado", (d) => reclamo(d, 50)), t("lugar suelto", (d) => sitio(d, 8)),
+  // Caps, what expires and the rules of the rows.
+  t("tercero en el mismo", async (d) => { const out = []; for (const n of [53, 55, 57, 59]) { const a = await abrir(d, n, 8, {}, uid(9)), b = await retirar(d, n + 1, n, uid(9)); out.push(a.error?.hint ?? a.status, b.status); } return { data: out }; }),
+  ...[{}, { hacienda: { cedula: "3101123456", officialName: "Negocio SA", score: 0.2 } }, { hacienda: { cedula: "3101123456", officialName: "Negocio SA", score: "1" } }, { hacienda: { cedula: "3101123456" } }, { hacienda: { cedula: "3101123456", officialName: "Negocio SA", matched: false } }, { hacienda: { cedula: "3101123456", officialName: "Negocio SA", provider: "otro" } }, { documents: [] }].map((evidence, i) => t(`hacienda que no ${i}`, (d) => pide("dir_claim_open")(d, 64, PIDE, { actionId: RA(64), claimId: RC(64), slug: "reclamo-7", method: "hacienda_juridica", evidence }))),
+  t("hacienda a medias, como en Postgres", (d) => dias(pide("dir_claim_open")(d, 63, PIDE, { actionId: RA(63), claimId: RC(63), slug: "reclamo-7", method: "hacienda_juridica", evidence: { hacienda: { cedula: "3101123456", officialName: "Negocio SA" } } }))),
+  t("lo de Hacienda, fuera", (d) => retirar(d, 65, 63, PIDE)),
+  t("uno vencido", (d) => d.from("dir_place_claims").insert({ id: RC(60), place_id: Z(7), claimant_id: uid(6), method: "document_review", expires_at: T }).select("status")), t("vence", (d) => vencen(d, 61)), t("el mismo barrido", (d) => vencen(d, 61)), t("vencer mal pedido", (d) => pide("dir_claim_expire_due")(d, 62, JEFE, { actionId: RA(62), otra: 1 })), t("venció", (d) => reclamo(d, 60)),
+  t("lo que pasó", (d) => d.from("dir_place_claim_events").select("actor_id,event,from_status,to_status").eq("claim_id", RC(10)).order("event").order("actor_id")),
+  t("un cerrado es final", (d) => d.from("dir_place_claims").update({ status: "open", resolved_at: null }).eq("id", RC(10))), t("quien reclama no cambia", (d) => d.from("dir_place_claims").update({ claimant_id: LUIS }).eq("id", RC(10))), t("los sucesos no se cambian", (d) => d.from("dir_place_claim_events").update({ event: "opened" }).eq("claim_id", RC(10))),
+  t("ya con tres códigos", (d) => d.from("dir_place_claims").insert({ id: RC(70), place_id: Z(8), claimant_id: uid(10), method: "email_listed", status: "open", otp_sends: 3, expires_at: hace(-5) }).select("status")), t("no hay cuarto código", (d) => manda(d, 71, 70, uid(10))),
+  t("cuatro más del día", (d) => d.from("dir_place_claims").insert([1, 2, 3, 4].map((k) => ({ id: RC(71 + k), place_id: Z(k), claimant_id: uid(10), method: "document_review", status: "withdrawn", resolved_at: T, expires_at: T }))).select("status")),
+  t("cinco en el día", (d) => pide("dir_claim_open")(d, 76, uid(10), { actionId: RA(76), claimId: RC(76), slug: "reclamo-7", method: "hacienda_juridica", evidence: { hacienda: { cedula: "3101123456", officialName: "Negocio SA" } } })),
+  t("cómo quedaron los reclamos", (d) => d.from("dir_place_claims").select("id,place_id,claimant_id,method,status,is_dispute,self_signup,contact_email,evidence,note,otp_hash,otp_sends,otp_attempts,decision_reason,reviewed_by").order("id")),
+  t("lo que decidió el equipo", (d) => d.from("dir_place_managers").select("claim_id,granted_by").eq("place_id", Z(4))),
+];
+
 export const LLAMADAS = [
   // Who may call each thing.
   ...["anon", "ana", "luis", "eva"].flatMap((who) => [t("subir no", (d) => sube(d, 90), who), t("quitar no", (d) => quita(d, 90, 1), who), t("denunciar no", (d) => denuncia(d, 90, 1), who), t("moderar no", (d) => modera(d, 90, 1, "approve", "pending"), who), t("cola no", (d) => cola(d, "pending"), who), t("públicas no", (d) => publicas(d), who), t("objeto no", (d) => objeto(d, 1, true), who),
@@ -148,6 +229,7 @@ export const LLAMADAS = [
   ...DOCUMENTOS,
   ...LUGAR_Y_ENCARGADOS,
   ...RECLAMO_EN_EL_LUGAR,
+  ...RECLAMOS,
 ];
 export const TABLAS = [["dir_place_media", "id"], ["dir_place_media_flags", "id"], ["dir_claim_uploads", "path"], ["dir_place_managers", "id"]];
 const I = "negocios/index.ts", TB = "negocios/tablas.ts";
@@ -157,4 +239,6 @@ export const CAMBIOS = [["negocios/encargados.ts", "if(!mio)throw", "if(false)th
   [I, "else propia=p.claim_status==='claimed'&&", "else propia="], [I, "if(propia)throw", "if(false)throw"], [I, "&author_id=eq.${humano}", ""], [I, ">=TOPES.resena", ">=99"], [I, ">=TOPES.dia", ">=999"], [I, ">=TOPES.lugar", ">=999"], [I, "if(!puede)", "if(false)"], [I, "||m.origin==='seed'||!['pending'", "||!['pending'"],
   [I, "if(actor!==null&&m.uploader_id===actor)", "if(false)"], [I, ">=TOPES.denuncias", ">=99"], [I, "if(m.uploader_id===actor||await maneja(c.fuera,m.place_id,actor))", "if(false)"], [I, "!==exp)throw", "===99)throw"], [I, "and m.origin<>'seed' and ${filtro}", "and ${filtro}"],
   [TB, "||f.uploader_id!==null)))return false;", "||true)))return false;"], ["directorio.ts", "if(canonica(r.input)!==canonica(input))", "if(false)"],
-  [I, "if(u.uploader_id!==actor||u.claim_id!==cid||", "if("], [I, "if((await c.fuera.lee(`dir_place_claims", "if(false&&(await c.fuera.lee(`dir_place_claims"], [I, "||await c.cuenta(documentos,'t.claim_id=?1 and t.uploader_id<>?2',cid,actor)", ""], [I, ">=TOPES.documentos||", ">=99||"], [I, ">=TOPES.documentosDia", ">=999"], [TB, "clave:['path'],permisos:{service_role:{select:true,insert:true}}", "clave:['path'],permisos:{service_role:{select:true,insert:true,update:true}}"]];
+  ...[["if(!r||r.claimant_id!==actor)", "if(!r)"], ["if(r.claimant_id===p_actor)throw", "if(false)throw"], ["user_id:p_actor,status:'active'})).length)throw", "user_id:p_actor,status:'x'})).length)throw"], ["user_id:actor,status:'active'})).length)throw", "user_id:actor,status:'x'})).length)throw"],
+    ["and t.claimant_id=?2`).bind(p_claim,p_actor)", "and ?2 is not null`).bind(p_claim,p_actor)"], ["van>=5", "van>=99"], ["otp_sends)>=3", "otp_sends)>=9"], ["c.ms-60_000", "c.ms-0"], [")>=5||await", ")>=99||await"], [">=3)\n  throw", ">=99)\n  throw"], ["u.uploader_id===p_actor&&", ""]].map(([a, b]) => ["negocios/reclamos.ts", a, b]),
+  [I, "if(u.uploader_id!==actor||u.claim_id!==cid||", "if("], [I, "if(await c.una(reclamos,{id:cid})||", "if("], [I, "||await c.cuenta(documentos,'t.claim_id=?1 and t.uploader_id<>?2',cid,actor)", ""], [I, ">=TOPES.documentos||", ">=99||"], [I, ">=TOPES.documentosDia", ">=999"], [TB, "clave:['path'],permisos:{service_role:{select:true,insert:true}}", "clave:['path'],permisos:{service_role:{select:true,insert:true,update:true}}"]];
