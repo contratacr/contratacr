@@ -7734,3 +7734,7 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 - «Volver a ContrataCR»: el menú se queda pintado hasta que llega Mi panel (ya no se cierra primero) y en la app no vuelve a salir el logo de arranque al regresar por el historial.
 - La cabecera del celular trae Mensajes y la campana desde el primer cuadro.
 - Revisar en iPhone: entrar desde Mi panel, salir desde Inicio y desde una sección; con un editor con cambios sin guardar, debe quedarse y avisar.
+
+## Mi negocio: volver conserva el lugar (31-dic)
+- Volver (flecha o deslizando) a una pantalla de Mi negocio la deja donde estaba, desde el primer cuadro. Una pantalla por gesto, sin entradas de más.
+- Revisar en iPhone: bajar en Inicio, abrir una sección y volver deslizando enseguida; lo mismo en Proyectos → un proyecto → volver.
