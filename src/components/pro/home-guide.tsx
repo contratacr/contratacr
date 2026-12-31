@@ -1,21 +1,22 @@
 'use client';
 import {createContext,useCallback,useContext,useEffect,useMemo,useState,useSyncExternalStore} from 'react';
-import {Building2,CalendarDays,CheckCircle2,ChevronRight,FileSignature,FolderKanban,Package,UserRound,X} from 'lucide-react';
+import {Building2,CheckCircle2,ChevronRight,FileSignature,Package,X} from 'lucide-react';
 import {useLocale} from 'next-intl';
 import {Modal} from '@/components/ui/modal';
 import {FilaDeRegistro} from '@/components/ui/fila-de-registro';
 import {closeProStep,navigatePro} from '@/lib/pro/navigation';
 import {openTeamSpace} from '@/lib/pro/team-navigation';
 import {crTodayISO} from '@/lib/time-cr';
-import {STEPS,STEPS_COOKIE,chooseSuggestions,closeSuggestion,emptyMemory,homeGuideSchema,memorySchema,openedSuggestion,showSuggestions,stepGo,stepText,stepsCookie,stepsLeft,stepsScope,suggestionCopy,suggestionId,MAX_SUGGESTIONS,type HomeGo,type HomeGuide,type Memory,type StepKey,type StepsLeft,type Suggestion} from '@/lib/pro/home-guide';
+import {STEPS_COOKIE,chooseSuggestions,closeSuggestion,emptyMemory,homeGuideSchema,memorySchema,openedSuggestion,showSuggestions,stepGo,stepText,stepsCookie,stepsLeft,stepsScope,suggestionCopy,suggestionId,MAX_SUGGESTIONS,type HomeGo,type HomeGuide,type Memory,type StepKey,type StepsLeft,type Suggestion} from '@/lib/pro/home-guide';
 import {useProSearchParams} from './use-pro-search-params';
 
 /** What the server painted, until the home asks again (negocio-panel.tsx). */
 export const FirstSteps=createContext<StepsLeft>(null);
 
 /** One answer for the bar, its list and the suggestions. Asked again when the person comes back to the home after doing something. */
-type Known={guide:HomeGuide|null;memory:Memory;failed:boolean};
-const NOTHING:Known={guide:null,memory:emptyMemory(),failed:false};
+/** `hidden`: the person pressed «Ocultar» in this visit, maybe before the answer arrived. */
+type Known={guide:HomeGuide|null;memory:Memory;failed:boolean;hidden:boolean};
+const NOTHING:Known={guide:null,memory:emptyMemory(),failed:false,hidden:false};
 let known=NOTHING,reading:Promise<void>|null=null,readAt=0,saves=true;
 const listeners=new Set<()=>void>();
 const tell=(next:Known)=>{known=next;for(const listener of listeners)listener();};
@@ -36,52 +37,68 @@ function ask(){
    const answer=await fetch('/api/pro/home-guide',{cache:'no-store'});if(!answer.ok)throw Error();
    const guide=homeGuideSchema.parse(await answer.json()),mine=localMemory(guide.scope),saved=guide.memory;
    if(!saved)saves=false;
-   const memory=saved&&(Object.keys(saved.kinds).length||saved.finished)?saved:mine,left=stepsLeft(guide.steps),finished=memory.finished===true||mine.finished===true;
+   const chosen=saved&&(Object.keys(saved.kinds).length||saved.finished)?saved:mine,left=stepsLeft(guide.steps),finished=known.hidden||chosen.finished===true||mine.finished===true;
+   const memory=finished?{...chosen,finished:true}:chosen;
    const steps=finished?null:guide.steps===undefined?known.guide?.steps:guide.steps;
-   tell({guide:{...guide,steps},memory,failed:false});readAt=Date.now();
-   const [owner,person]=guide.scope.split(':');
-   if(guide.steps!==undefined||finished)document.cookie=STEPS_COOKIE+'='+stepsCookie(stepsScope(owner,person!==owner),finished?null:left)+';path=/;max-age=31536000;samesite=lax'+(window.location.protocol==='https:'?';secure':'');
-   if(steps&&!left)keep({...memory,finished:true});
+   tell({guide:{...guide,steps},memory,failed:false,hidden:known.hidden});readAt=Date.now();
+   if(guide.steps!==undefined||finished)paintNext(guide.scope,finished?null:left);
+   if(known.hidden||steps&&!left)keep({...memory,finished:true});
   }catch{tell({...known,failed:true});readAt=Date.now();}
  })().finally(()=>{reading=null;});
+}
+/** What the server paints the next time, without asking. */
+function paintNext(scope:string,left:StepsLeft){
+ const [owner,person]=scope.split(':');
+ document.cookie=STEPS_COOKIE+'='+stepsCookie(stepsScope(owner,person!==owner),left)+';path=/;max-age=31536000;samesite=lax'+(window.location.protocol==='https:'?';secure':'');
+}
+/** «Ocultar»: the first steps do not come back, on this device or another. */
+function hideSteps(){
+ const guide=known.guide;
+ tell({...known,hidden:true,guide:guide&&{...guide,steps:null}});
+ if(!guide){readAt=0;ask();return;}
+ paintNext(guide.scope,null);keep({...known.memory,finished:true});
 }
 function go(to:HomeGo,en:boolean){if(to.tab==='pro_team')openTeamSpace(en);else navigatePro(to.tab,to.params);}
 /** The home is on screen (its list of steps open or not). */
 function useAtHome(){const params=useProSearchParams();return (params.get('tab')??'pro_tools')==='pro_tools'&&!params.get('grupo');}
 
-const STEP_ICON:Record<StepKey,typeof X>={business:Building2,product:Package,customer:UserRound,quote:FileSignature,appointment:CalendarDays,project:FolderKanban};
+const STEP_ICON:Record<StepKey,typeof X>={business:Building2,product:Package,quote:FileSignature};
+const progress=(left:NonNullable<StepsLeft>,en:boolean)=>en?`${left.total-left.missing.length} of ${left.total} done`:`${left.total-left.missing.length} de ${left.total} listos`;
+const Advance=({left}:{left:NonNullable<StepsLeft>})=><span aria-hidden className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[#dfeef5]"><span className="block h-full rounded-full bg-[#009FD9]" style={{width:Math.max(4,Math.round((left.total-left.missing.length)/left.total*100))+'%'}}/></span>;
 
 /** One height for the bar whatever its text is (two lines on a phone), and for the notice that takes its place. */
 const BAR='min-h-[100px] sm:min-h-[80px]';
-/** «Le faltan N pasos», as the strip of Mi panel's card: painted with the page, gone for good once all are done. */
+/** «Primeros pasos · 1 de 3 listos», as the strip of «Complete su perfil»: painted with the page, gone once all are done or hidden. */
 export function HomeStepsBar(){
- const en=useLocale()==='en',painted=useContext(FirstSteps),{guide}=useKnown(),home=useAtHome();
- const left=guide&&guide.steps!==undefined?stepsLeft(guide.steps):painted;
+ const en=useLocale()==='en',painted=useContext(FirstSteps),{guide,hidden}=useKnown(),home=useAtHome();
+ const left=hidden?null:guide&&guide.steps!==undefined?stepsLeft(guide.steps):painted;
  // The last one was done in this visit: said once in the same place, and gone when the person leaves the home.
- const [said,setSaid]=useState(false),finished=!left&&!!painted&&!!guide?.steps;
+ const [said,setSaid]=useState(false),finished=!left&&!hidden&&!!painted&&!!guide?.steps;
  useEffect(()=>{if(finished&&!home){const timer=setTimeout(()=>setSaid(true),0);return()=>clearTimeout(timer);}},[finished,home]);
  if(finished&&!said)return <p role="status" data-pro-steps="done" className={'flex '+BAR+' items-center gap-3 rounded-2xl border border-[#d8edf6] bg-[#f7fcff] px-4 py-3 text-[15px] font-extrabold text-[#162543]'}><CheckCircle2 aria-hidden className="h-6 w-6 shrink-0 text-[#18794e]"/>{en?'You completed the first steps':'Completó los primeros pasos'}</p>;
  if(!left)return null;
- const count=left.missing.length,done=left.total-count;
- return <button type="button" data-pro-steps={count} onClick={()=>navigatePro('pro_tools',{pasos:'1'})} className={'ccr-toque flex '+BAR+' w-full items-center gap-3 rounded-2xl border border-[#d8edf6] bg-[#f7fcff] px-4 py-3 text-left transition-colors hover:border-[#bfe6f4] hover:bg-[#effaff]'}>
-  <span className="min-w-0 flex-1">
-   <span className="block text-xs font-bold text-[#526277]">{en?`${count} ${count===1?'step':'steps'} left`:count===1?'Le falta 1 paso':`Le faltan ${count} pasos`}</span>
-   <span data-pro-steps-next className="mt-0.5 block break-words text-[15px] font-extrabold leading-snug text-[#162543]">{stepText(left.missing[0],left.business)[en?'en':'es']}</span>
-   <span aria-hidden className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[#dfeef5]"><span className="block h-full rounded-full bg-[#009FD9]" style={{width:Math.max(4,Math.round(done/left.total*100))+'%'}}/></span>
-  </span>
-  <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-[#8aa0b4]"/>
- </button>;
+ return <div data-pro-steps={left.missing.length} className={'flex '+BAR+' w-full items-stretch rounded-2xl border border-[#d8edf6] bg-[#f7fcff]'}>
+  <button type="button" data-pro-steps-open onClick={()=>navigatePro('pro_tools',{pasos:'1'})} className="ccr-toque flex min-w-0 flex-1 items-center gap-3 rounded-l-2xl py-3 pl-4 pr-2 text-left transition-colors hover:bg-[#effaff]">
+   <span className="min-w-0 flex-1">
+    <span className="block text-xs font-bold text-[#526277]">{en?'First steps':'Primeros pasos'} · {progress(left,en)}</span>
+    <span data-pro-steps-next className="mt-0.5 block break-words text-[15px] font-extrabold leading-snug text-[#162543]">{stepText(left.missing[0],left.business)[en?'en':'es']}</span>
+    <Advance left={left}/>
+   </span>
+   <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-[#8aa0b4]"/>
+  </button>
+  <button type="button" data-pro-steps-hide onClick={hideSteps} className="ccr-toque min-h-11 shrink-0 self-center rounded-xl px-3 text-sm font-bold text-[#526277] hover:text-[#162543]">{en?'Hide':'Ocultar'}</button>
+ </div>;
 }
 
-/** The list the bar opens (?tab=pro_tools&pasos=1): what is missing first, each to its screen; what is done, below. */
+/** The list the bar opens (?tab=pro_tools&pasos=1): only what is missing, each to its screen, under how far the business is. */
 export function HomeStepsList(){
- const en=useLocale()==='en',l=en?'en':'es',painted=useContext(FirstSteps),{guide}=useKnown(),title=en?'First steps':'Primeros pasos';
- const missing=(guide&&guide.steps!==undefined?stepsLeft(guide.steps):painted)?.missing??[],done=(guide?.steps??[]).filter(step=>step.done);
+ const en=useLocale()==='en',l=en?'en':'es',painted=useContext(FirstSteps),{guide,hidden}=useKnown(),title=en?'First steps':'Primeros pasos';
+ const left=hidden?null:guide&&guide.steps!==undefined?stepsLeft(guide.steps):painted;
  return <Modal title={title} ariaLabel={title} backLabel={en?'Back':'Volver'} onClose={()=>closeProStep('pasos')} mobilePresentation="fullscreen">
   <div data-pro-steps-list className="space-y-2">
-   {!missing.length&&<p className="text-sm text-[#52627a]">{en?'There are no steps left.':'No le falta ningún paso.'}</p>}
-   {missing.map(key=><FilaDeRegistro key={key} icono={STEP_ICON[key]} titulo={stepText(key,guide?.steps?.find(step=>step.key===key)?.missing)[l]} atributos={{'data-pro-step':key,'data-done':'false'}} onClick={()=>go(stepGo(key,guide?.steps?.find(step=>step.key===key)?.missing),en)}/>)}
-   {!!done.length&&<ul aria-label={en?'Done':'Listos'} className="space-y-1 pt-2">{done.map(({key})=><li key={key} data-pro-step={key} data-done="true" className="flex min-h-11 items-center gap-3 px-4 text-sm font-semibold text-[#52627a]"><CheckCircle2 aria-hidden className="h-5 w-5 shrink-0 text-[#18794e]"/><span className="min-w-0 break-words">{STEPS[key].text[l]}<span className="sr-only">{en?' (done)':' (listo)'}</span></span></li>)}</ul>}
+   {!left&&<p className="text-sm text-[#52627a]">{en?'There are no steps left.':'No le falta ningún paso.'}</p>}
+   {left&&<div className="pb-2"><p data-pro-steps-progress className="text-[17px] font-extrabold text-[#162543]">{progress(left,en)}</p><Advance left={left}/></div>}
+   {left?.missing.map(key=><FilaDeRegistro key={key} icono={STEP_ICON[key]} titulo={stepText(key,guide?.steps?.find(step=>step.key===key)?.missing)[l]} atributos={{'data-pro-step':key,'data-done':'false'}} onClick={()=>go(stepGo(key,guide?.steps?.find(step=>step.key===key)?.missing),en)}/>)}
   </div>
  </Modal>;
 }

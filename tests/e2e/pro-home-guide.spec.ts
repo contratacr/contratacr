@@ -5,7 +5,7 @@ import {expectNoHorizontalOverflow} from './helpers';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {RULE_KEYS,type HomeGuide} from '../../src/lib/pro/home-guide';
 
-// The home of «Mi negocio» (owner 2026-12-29): «Le faltan N pasos» with the next one, and «Sugerencias» read from the records of the business.
+// The home of «Mi negocio» (owner 2026-12-29): the first steps (three at most since 2026-12-31) with the next one, and «Sugerencias» read from the records of the business.
 // Disposable accounts, loopback only.
 test.beforeEach(({},info)=>{local(info.project.use.baseURL);test.setTimeout(600000);});
 const day=(days:number)=>new Date(Date.parse(crTodayISO()+'T12:00:00Z')+days*86400000).toISOString().slice(0,10);
@@ -45,33 +45,44 @@ for(const language of ['es','en'] as const)test(`The bar of steps says what is n
  try{
   await watchJumps(page);await page.goto(home);
   const bar=page.locator('[data-pro-steps]');
-  // One customer and one project are there already: four are missing, and the first is the logo and the details of the business.
-  await expect(bar).toContainText(t('Le faltan 4 pasos','4 steps left'));await expect(bar.locator('[data-pro-steps-next]')).toHaveText(t('Agregue los datos y el logo de su negocio','Add your business details and logo'));
+  // None of the three is done: the first is the logo and the details of the business.
+  await expect(bar).toContainText(t('0 de 3 listos','0 of 3 done'));await expect(bar.locator('[data-pro-steps-next]')).toHaveText(t('Agregue los datos y el logo de su negocio','Add your business details and logo'));
   // Painted by the server, before any script.
-  expect(await (await context.request.get(origin+home)).text()).toContain(t('Le faltan 4 pasos','4 steps left'));
+  expect(await (await context.request.get(origin+home)).text()).toContain(t('0 de 3 listos','0 of 3 done'));
   await expect(page.locator('[data-pro-hoy="listo"]')).toBeVisible({timeout:60000});await expectNoHorizontalOverflow(page);await shot(page,'inicio-pasos-'+language,info.project.name);
   expect(await jumps(page)).toEqual([]);
-  await bar.click();await expect(page).toHaveURL(/pasos=1/);
-  const list=page.locator('[data-pro-steps-list]');await expect(list.locator('[data-pro-step][data-done="false"]')).toHaveCount(4);await expect(list.locator('[data-pro-step][data-done="true"]')).toHaveCount(2);
+  await bar.locator('[data-pro-steps-open]').click();await expect(page).toHaveURL(/pasos=1/);
+  const list=page.locator('[data-pro-steps-list]');await expect(list.locator('[data-pro-step][data-done="false"]')).toHaveCount(3);await expect(list.locator('[data-pro-step][data-done="true"]')).toHaveCount(0);await expect(list.locator('[data-pro-steps-progress]')).toHaveText(t('0 de 3 listos','0 of 3 done'));
   await expectNoHorizontalOverflow(page);await shot(page,'lista-pasos-'+language,info.project.name);
   // Each step opens its own form, and «back» returns to the list.
   await list.locator('[data-pro-step="product"]').click();await expect(page).toHaveURL(/tab=pro_inventory/);await expect(page.getByRole('dialog').filter({visible:true}).last()).toBeVisible({timeout:60000});await shot(page,'paso-producto-'+language,info.project.name);
   await page.goto(home+'&pasos=1');await list.locator('[data-pro-step="business"]').click();await expect(page).toHaveURL(/empresa=perfil/);
   await page.goBack();await expect(list).toBeVisible();await page.goBack();
   await page.goto(home+'&pasos=1');await list.locator('[data-pro-step="quote"]').click();await expect(page).toHaveURL(/tab=(?:pro_estimates|quotes)/);
-  await page.goto(home+'&pasos=1');await list.locator('[data-pro-step="appointment"]').click();await expect(page).toHaveURL(/tab=pro_agenda/);
   // Everything but the last one.
   await f.db.from('professionals').update({call_phone:'88888888'}).eq('profile_id',f.owner.id).throwOnError();
   await f.db.from('pro_document_branding').upsert({owner_id:f.owner.id,logo_path:f.owner.id+'/'+crypto.randomUUID()+'.jpg',logo_sha256:'a'.repeat(64),logo_bytes:10}).throwOnError();
   await f.db.from('pro_products').insert({user_id:f.owner.id,id:'p1',sku:'1',name:'Servicio',stock:0,minimum:0,cost:0,price:10,archived:false}).throwOnError();
-  await f.db.from('pro_private_estimates').insert({owner_id:f.owner.id,id:crypto.randomUUID(),client_id:f.clientId,client_snapshot:{id:f.clientId},issuer:{},title:'Primera',notes:'',currency:'CRC',subtotal_cents:0,discount_cents:0,tax_cents:0,total_cents:0,revision:1}).throwOnError();
-  await page.goto(home);await expect(bar).toContainText(t('Le falta 1 paso','1 step left'),{timeout:60000});await expect(bar.locator('[data-pro-steps-next]')).toHaveText(t('Agende su primera cita','Book your first appointment'));
+  await page.goto(home);await expect(bar).toContainText(t('2 de 3 listos','2 of 3 done'),{timeout:60000});await expect(bar.locator('[data-pro-steps-next]')).toHaveText(t('Haga su primera cotización','Make your first quote'));
   expect(await jumps(page)).toEqual([]);
-  await f.db.from('pro_work').insert({user_id:f.owner.id,id:'cita-1',client:'Cliente',clientId:f.clientId,service:'Visita',stage:'scheduled',start:day(3)+'T09:00:00-06:00',end:day(3)+'T10:00:00-06:00',cancelled:false}).throwOnError();
+  await f.db.from('pro_private_estimates').insert({owner_id:f.owner.id,id:crypto.randomUUID(),client_id:f.clientId,client_snapshot:{id:f.clientId},issuer:{},title:'Primera',notes:'',currency:'CRC',subtotal_cents:0,discount_cents:0,tax_cents:0,total_cents:0,revision:1}).throwOnError();
   // Said once, in the same place; the next time it is gone, even when a record is deleted later.
   await page.goto(home);await expect(page.locator('[data-pro-steps="done"]')).toBeVisible({timeout:60000});await expect(page.locator('[data-pro-hoy="listo"]')).toBeVisible({timeout:60000});expect(await jumps(page)).toEqual([]);await shot(page,'pasos-listos-'+language,info.project.name);
   await f.db.from('pro_products').delete().eq('user_id',f.owner.id).throwOnError();
   await page.goto(home);await expect(page.locator('[data-pro-hoy="listo"]')).toBeVisible({timeout:60000});await expect(bar).toHaveCount(0);expect(await jumps(page)).toEqual([]);
+ }finally{await page.goto('about:blank').catch(()=>null);await f.cleanup();}
+});
+
+test('«Ocultar» takes the first steps away for good',async({page,context},info)=>{
+ const f=await ownerFixture(context,'hide'+crypto.randomUUID().slice(0,6)),home='/es/dashboard/pro?tab=pro_tools';
+ try{
+  await page.goto(home);const bar=page.locator('[data-pro-steps]');await expect(bar).toContainText('0 de 3 listos');
+  await expect(page.locator('[data-pro-hoy="listo"]')).toBeVisible({timeout:60000});await shot(page,'pasos-ocultar',info.project.name);
+  await bar.locator('[data-pro-steps-hide]').click();await expect(bar).toHaveCount(0);await expect(page).not.toHaveURL(/pasos=1/);
+  // Remembered: not painted by the server, and not brought back by the answer, even in a browser that forgot.
+  await page.reload();await expect(page.locator('[data-pro-hoy="listo"]')).toBeVisible({timeout:60000});await expect(bar).toHaveCount(0);
+  await context.clearCookies({name:'ccr_pasos_negocio'});await page.evaluate(()=>localStorage.clear());
+  await page.goto(home);await expect(page.locator('[data-pro-hoy="listo"]')).toBeVisible({timeout:60000});await expect(bar).toHaveCount(0,{timeout:60000});
  }finally{await page.goto('about:blank').catch(()=>null);await f.cleanup();}
 });
 

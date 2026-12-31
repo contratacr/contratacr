@@ -3412,7 +3412,7 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
   .ccr-perfil-plano > p { margin: 0 -1rem; border-top: 10px solid #f2f3f5; }
   /* The home of «Mi negocio», flat like Mi panel. */
   /* The first steps and the empty notice are flat too: no boxes. */
-  [data-pro-tools] [data-pro-steps] { width: auto; margin: 0 -1rem; padding-inline: 20px; border: 0; border-radius: 0; background: none; }
+  [data-pro-tools] [data-pro-steps] { width: auto; margin: 0 -1rem; padding-inline: 4px 8px; border: 0; border-radius: 0; background: none; }
   [data-pro-hoy-vacio] > * { border: 0; box-shadow: none; }
   .ccr-perfil-plano > p:first-of-type { border-top: 0; }
   .ccr-perfil-plano > div > button[aria-expanded="false"] { min-height: 52px; border-width: 0 0 1px !important; border-color: #eceef1 !important; border-radius: 0 !important; padding-inline: 4px; }
