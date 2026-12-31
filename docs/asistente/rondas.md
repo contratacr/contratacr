@@ -3254,20 +3254,21 @@ La 136 engaña menos pero en español sigue por debajo: cuando el código no ace
 
 ### Corregido (después de la lectura: la versión final no tiene nota limpia)
 - «10 rojos» escrito como `10*1000` ya no se rechaza, y una cifra suelta junto a «rojos» vale en miles (z04, z24).
-- Con «tejas» en el mensaje, el modelo recibe las «tejas» y los «rojos» ya en colones (z21, z24).
+- Con «tejas» de plata (seguidas de coma, punto, «y» o el final) el modelo las recibe en colones, y los «rojos» del mismo mensaje también (z21, z24). Las tejas de techo se quedan como tejas.
 - Un reparto por noches cuenta noches y no personas (z36).
-- Un cambio a media charla sin cifra vieja identificada ("mejor la mitad", "agréguele 8 rojos" después de quitar algo, "if I pay him 150k instead", "actually I told her 55") va al modelo (z10, z17, z37). Guarda nueva (`cambioMalHecho`): no sale el total de antes, y quitar "un fresco" no puede quitar dos renglones. Otro cliente sigue en la herramienta.
+- Un cambio a media charla sin cifra vieja identificada ("mejor la mitad", "agréguele 8 rojos" después de quitar algo, "if I pay him 150k instead", "actually I told her 55") va al modelo (z10, z17, z37). Guarda nueva (`cambioMalHecho`): no sale una respuesta con el mismo total y sin ninguna cifra nueva, y quitar "un fresco" no puede quitar dos renglones. Otro cliente sigue en la herramienta.
 - «Es solo la mitad» bajo un recibo: por código, lo recibido queda y el total es el doble.
 - El recibo ya no mete la fecha y «yo soy…» en el concepto: van en Fecha y Firma (z09).
 
-Repetición de las 40 (sirvió para corregir, no es nota): z04, z09, z10, z21, z24 (primer mensaje), z36 y z37 salen bien, y z17 el segundo mensaje.
+Repetición de las 40 (sirvió para corregir, no es nota): z04, z09, z10, z21, z24 (primer mensaje), z36 y z37 salen bien, y z17 el segundo mensaje. Aparte, y19 de la tanda 136 ("actually I told her 55") ya sale ($165); su tercer mensaje ("10% off") no.
 
 ### Gasto y tamaño
-Unas 1 750 neuronas de 12 000. La ruta sola (esbuild minificado, `--packages=external`, gzip -9): 1 699 990 bytes. Tope 1 700 000: **quedan 10**. No se logró liberar espacio de verdad (quitar textos repetidos no baja el gzip; solo se compartieron dos pantallas, 93 bytes). La próxima ronda tiene que sacar algo entero antes de agregar. 1 970 pruebas pasan; `tsc` bien.
+Unas 1 800 neuronas de 12 000. La ruta sola (esbuild minificado, `--packages=external`, gzip -9): 1 699 989 bytes. Tope 1 700 000: **quedan 11**. Casi no se liberó espacio (quitar textos repetidos no baja el gzip; se compartieron dos pantallas y se acortaron seis frases de corrección al modelo). La próxima ronda tiene que sacar algo entero antes de agregar. 1 973 pruebas pasan; `tsc` bien.
 
 ### Abierto
+- "Quite un fresco" (y17 de la 136): la primera respuesta mala ya no sale (contesta que no pudo), pero en el mensaje siguiente el modelo vuelve a quitar un casado y da ₡14.800 en vez de ₡14.400. **Sigue siendo un monto falso.**
 - Ponerse a mano entre varios (z18: quién le paga a quién): el modelo se equivoca en los signos y la guarda lo rechaza; faltaría hacerlo por código.
 - z17 "cuánto falta pa completar ese adelanto" y z24 "llegó mi primo" siguen sin respuesta.
 - "Cómo contacto a un electricista que vi" contesta "¿Busca electricidad?" (z22); "cómo publico que hago uñas" manda a Soporte (z15).
 - «Nombre: Nombre» encabezando currículum y carta (z12, z13); currículum en inglés pobre (z35); baldosas sin decir el número entero (z32); fracción de caja por precio (z07).
-- La guarda del total compara la última cifra de «total» o «=»: una respuesta que ponga el total viejo en otra parte pasa.
+- La guarda del total solo mira la última cifra de «total» o «=»: una respuesta con el total viejo y además alguna cifra nueva pasa.

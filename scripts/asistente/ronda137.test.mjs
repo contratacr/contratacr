@@ -50,3 +50,19 @@ test('the date and who signs are not the reason of a receipt',()=>{
  const r=recibo(['hagame un recibo, Don Carlos Mora me pago 45000 por arreglar la cañeria hoy 30 de diciembre, yo soy Jose Rojas'],'es');
  assert.match(r,/por arreglar la cañeria\./,r);assert.match(r,/Fecha: 30 de diciembre\nFirma: Jose Rojas/,r);
 });
+test('roof tiles are not money, nor are half a «rojo» five thousand',async()=>{
+ let vistos=0;
+ for(const t of ['50 tejas a 3000 cada una, cuánto es','hay que cambiar 20 tejas del techo a 5 mil, cuánto es','4,5 rojos y 3 tejas, cuánto es']){
+  const r=await con(()=>'Listo.',[t]);vistos+=r.vistos.length;
+  for(const m of r.vistos)assert.doesNotMatch(m.at(-1).content,/₡5000 a|₡2000 del|4,₡/);
+ }
+ assert.ok(vistos);
+});
+test('a change in how many they are keeps the total, and its answer is shown',async()=>{
+ const r=await con(x=>/somos 9/.test(x)?'Total: ₡36.000. Entre 9, cada uno ₡{{36000/9}}.':'Total: ₡36.000. Entre 8, cada uno ₡{{36000/8}}.',['carne 36000 entre 8, cuánto cada uno','perdón, somos 9, no 8']);
+ assert.match(r[1],/4\.000/,r[1]);
+});
+test('«actually I told her 55» is of the model, and its new total is shown',async()=>{
+ const r=await con(x=>/told her/.test(x)?'3 rooms × $55 = ${{3*55}}.':'3 rooms × $50 = ${{3*50}}.',['3 rooms at $50 per room, how much','actually I told her 55 per room'],'en');
+ assert.match(r[1],/165/,r[1]);
+});

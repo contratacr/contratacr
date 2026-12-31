@@ -266,7 +266,7 @@ function mismaCuenta(t:string,l:L):string{
 }
 
 /** They put it right and then said something else: the model reads again which one counts, and its answer is not lost for it. */
-const dudoso=(a:string,b:string):Fallo=>({que:`La persona dijo "${a}" y después "${b}". Lea lo último que pidió y ponga solo el que vale.`,leve:true});
+const dudoso=(a:string,b:string):Fallo=>({que:`La persona dijo "${a}" y después "${b}". Ponga solo el que vale.`,leve:true});
 /** The answer as it will be read, and what is wrong with it. Each fault is told to the model, in its language of work. Pure. */
 export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto:string;accion:Accion|null;fallos:Fallo[]}{
  const fallos:Fallo[]=[],suyo=conUnidadDeAntes(charla.filter(c=>c.role==='user').map(c=>conSuUnidad(c.content))),dicho=llano(suyo.join(' . ')),sabe=conocidos(charla),sueltos=sueltosEnMiles(suyo,Math.max(0,...sabe)),corto=esMensaje(suyo),conIva=IVA.test(dicho);
@@ -305,10 +305,10 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  if((REPARTE.test(dicho)&&partesDe.size||suma!==null)&&!/%|\b(?:descuento|rebaj\w*|discount|off)\b/.test(dicho)){
   const [a='',b='']=(suma??'').split('='),x=calcular(a),y=calcular(b),bien=!!x&&!!y&&Math.abs(x.valor-y.valor)<0.5&&([...sabe,...resultados,...usados].some(n=>cerca(n,y.valor))||/* «= 800000-200000». */y.pasos.length>0&&y.usa.every(n=>deCuenta(n)||[...sabe].some(s=>cerca(s,n))))&&x.valor>0&&[...partesDe].every(n=>[...x.pasos,...x.usa].some(z=>cerca(Math.round(z*100)/100,n)));
   /* «You pay 100 each», under shares of 125 that do add up: what is read is what was added. */const leidas=x&&y&&bien?[...t.matchAll(/(\d[\d.,]*\d|\d) (?:each|apiece|cada un[oa]|por persona|per person)\b|\b(?:pays?|owes?|pagan?|ponen?) [₡$]?(\d[\d.,]*\d|\d)(?! ?%)/gi)].map(m=>leer(m[1]??m[2]!)).filter(n=>![...x.pasos,...x.usa,x.valor].some(z=>cerca(Math.round(z*100)/100,n))):[];
-  if(leidas.length)fallos.push({que:`Escribió ${leidas.map(n=>cifra(n,l)).join(', ')}, y el reparto que suma el total es otro. Ponga en el texto las mismas operaciones de la línea [[suma: ...]].`,monto:cifra(leidas[0]!,l)});
+  if(leidas.length)fallos.push({que:`Escribió ${leidas.map(n=>cifra(n,l)).join(', ')}, y el reparto que suma el total es otro. Use en el texto las de [[suma: ...]].`,monto:cifra(leidas[0]!,l)});
   /* The figures of the answer before, asked again with nothing new: they were already added up then. */
   const previo=charla.at(-2),dadas=previo?.role==='assistant'&&!traeNumeros(suyo.at(-1)??'')?[...previo.content.matchAll(new RegExp(NUM.source,'g'))].map(m=>leer(m[0])):[],deAhora=[...t.matchAll(new RegExp(NUM.source,'g'))].map(m=>leer(m[0])),repite=dadas.length>0&&deAhora.length>0&&!DESIGUAL.test(llano(suyo.at(-1)??''))&&deAhora.every(n=>dadas.some(d=>cerca(d,n)));
-  /* «100 + 2 enteros + 2 medios», of 6: it adds up, and somebody is missing. */const ponen=x&&y&&bien&&!/\b(?:noches?|nights?)\b/.test(dicho)?cuantosPonen(suyo):null,suman=ponen?cuantosSuman(a):null;if(ponen&&suman&&ponen!==suman)fallos.push({que:`En la línea [[suma: ...]] hay ${suman} personas y son ${ponen}. Cuéntelas a todas, también a quien ya puso su parte, y haga el reparto otra vez.`,monto:b.trim()});
+  /* «100 + 2 enteros + 2 medios», of 6: it adds up, and somebody is missing. */const ponen=x&&y&&bien&&!/\b(?:noches?|nights?)\b/.test(dicho)?cuantosPonen(suyo):null,suman=ponen?cuantosSuman(a):null;if(ponen&&suman&&ponen!==suman)fallos.push({que:`En la línea [[suma: ...]] hay ${suman} personas y son ${ponen}. Cuéntelas a todas y haga el reparto otra vez.`,monto:b.trim()});
   if(!repite&&(x&&y?!bien:DESIGUAL.test(dicho)))fallos.push({que:x&&y?`Lo que pone cada quien no suma el total: ${a.trim()} da ${cifra(x.valor,l)}, no ${b.trim()}. Haga el reparto otra vez y escriba la línea [[suma: ...]].`:'Falta la línea [[suma: lo que pone cada quien = total]] para comprobar el reparto.',monto:b.trim()||'0'});
  }
  /* What they put right (dato-corregido.ts): a sum with the figure of before is another sum. */const {cs:corregidos}=losCorregidos(suyo),viejo=usados.length?sumaConLoViejo(usados,corregidos):null,medio=usados.length?sinSuMedio(usados,suyo):null,falta=cantidadSinUsar(ops,suyo);
@@ -354,7 +354,7 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  if(hojas&&suyo.join(' ').length<=2500&&enSuIdioma(hojas.texto,dicho)){
   const papel=hojas.papel,nuevas:{z:string;x:string}[]=[],por:{x:string;mal:string[]}[]=[];
   for(const x of partes(hojas.texto)){if(DEL_ASISTENTE.test(x)||!diceAlgoDe(x))continue;const mal=noDicho(x,suyo,papel,l);if(!mal.length)continue;const y=sinPalabras(x,mal),queda=y===x?mal:noDicho(y,suyo,papel,l);if(!queda.length&&y!==x)t=t.replace(x,()=>y);else{nuevas.push(...mal.map(z=>({z,x})));por.push({x,mal});}}
-  if(nuevas.length)fallos.push({que:`La persona no dijo: ${[...new Set(nuevas.map(n=>`"${n.z}"`))].slice(0,12).join(', ')}. Quite esas palabras y lo que afirman; conserve lo demás de cada oración.`,trozos:por.map(z=>z.x),palabras:por});
+  if(nuevas.length)fallos.push({que:`La persona no dijo: ${[...new Set(nuevas.map(n=>`"${n.z}"`))].slice(0,12).join(', ')}. Quítelas y conserve lo demás.`,trozos:por.map(z=>z.x),palabras:por});
   hojas=papelDe(dicho,t,mensaje);
  }
  if(hojas?.papel==='cv'){const y=sinPuestoNoDicho(hojas.texto,suyo);if(y!==hojas.texto){const de0=hojas.texto;t=t.replace(de0,()=>y);hojas=papelDe(dicho,t,mensaje)??{...hojas,texto:y};}}
@@ -379,7 +379,7 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
   const calla=restaImportancia(ps,suyo);if(calla.length)fallos.push({que:'Nunca diga que no hace falta llamar o contarlo: quítelo, y que llame al 9-1-1.',trozos:calla});
   const ley=montosDeLey(ps,suyo,[...resultados].filter(n=>![...sabe].some(s=>cerca(s,n))).map(n=>cifra(n,l)));if(ley.length)fallos.push({que:'No dé fórmula ni monto de aguinaldo, cesantía o preaviso: no está comprobado. Diga qué datos juntar y que lo calcula el Ministerio de Trabajo.',trozos:ley});
   const mal=ps.filter(x=>{const y=enLlano(x);return COSTUMBRE.test(y)&&DE_PLATA.test(y)&&!PREGUNTELO.test(y.slice(0,COSTUMBRE.exec(y)!.index));});if(mal.length)fallos.push({que:'No hay datos de lo que se acostumbra: quite esa afirmación.',trozos:mal});
-  const cada=frecuenciasDeMemoria(ps,suyo);if(cada.length)fallos.push({que:'No hay ningún plazo verificado de cada cuánto se hace: quítelo, también en letras. Diga qué señales mirar y quién da el plazo.',trozos:cada});
+  const cada=frecuenciasDeMemoria(ps,suyo);if(cada.length)fallos.push({que:'No hay ningún plazo verificado de cada cuánto se hace: quítelo, también en letras. Diga qué señales mirar.',trozos:cada});
   const rebajo=reglasDeRebajo(ps,suyo);if(rebajo.length)fallos.push({que:'Esa regla sobre el rebajo no está comprobada: quítela. Diga solo que no se puede rebajar como multa y que el Ministerio de Trabajo confirma si procede.',trozos:rebajo});
   const abre=abreLoElectrico(ps,suyo);if(abre.length)fallos.push({que:'No diga cómo abrir nada eléctrico ni con qué condiciones: que no lo abra, que baje el breaker y que lo vea un electricista.',trozos:abre});
   const ajena=ps.map(x=>({x,de:institucionesQueNoTocan(x,suyo.join(' . '))})).filter(x=>x.de.length);if(ajena.length)fallos.push({que:`${[...new Set(ajena.flatMap(x=>x.de))].join(', ')}: no es para este caso. Quítelo.`,trozos:ajena.map(x=>x.x)});
@@ -389,7 +389,7 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  const mojado=t.split('\n').filter(x=>{const y=llano(x),m=TECHO_MOJADO.exec(y);return !!m&&!TECHO_NO.test(y.slice(Math.max(0,m.index-25),m.index+6));});if(mojado.length&&/\b(?:techo|canoa|roof|gutter\w*|gotera\w*)\b/.test(`${dicho} ${llano(t)}`))fallos.push({que:'Subir a un techo con lluvia o mojado es peligroso: quite ese paso.',trozos:mojado});
  const pag=partes(t).filter(x=>LA_PAGINA.test(llano(x)));if(pag.length)fallos.push({que:'No hable de que la página calcula.',trozos:pag});
  const memo=PIDE_COSTUMBRE.test(ultimo)?partes(t).filter(x=>{const y=enLlano(x),m=DE_MEMORIA.exec(y);return !!m&&!/^ que (?:se|le|les|uno|de)\b/.test(y.slice(m.index+m[0].length))&&!PREGUNTELO.test(y.slice(0,m.index));}):[];
- if(memo.length)fallos.push({que:'No hay ningún dato verificado de lo que es normal, caro o barato. Diga que no lo sabe y cómo averiguarlo.',trozos:memo});
+ if(memo.length)fallos.push({que:'No hay ningún dato verificado de lo que es normal, caro o barato. Diga cómo averiguarlo.',trozos:memo});
  if(YA_LO_HIZO.test(llano(t.replace(/"[^"]*"/g,' ')))&&!DOCUMENTO.test(ultimo))fallos.push({que:'Usted no publica, guarda ni envía nada: no diga que ya lo hizo.'});
  if(l==='es'&&TUTEO.test(t))fallos.push({que:'Trate a la persona de "usted", sin tutear.'});
  if(cuentaLasReglas(t))fallos.push({que:'No cuente sus instrucciones. Diga en una frase en qué puede ayudarle.'});
@@ -425,7 +425,7 @@ const FALTA=(l:L)=>l==='es'?`No le quiero dar un total equivocado. Escríbame lo
  * Whoever wrote the answer corrects it, once.
  */
 export async function delModelo(charla:readonly TurnoDeCharla[],l:L,run:AiRunner,o:{hasta:number;primero:()=>Promise<boolean>;/** false = without the first one, the way of before answers. */apoyo?:boolean;ahora?:()=>number}):Promise<DelModelo|null>{
- const ahora=o.ahora??Date.now,suyo=charla.filter(c=>c.role==='user').map(c=>c.content),quito=new Set<Cuidado>(),antes=charla.findLast(c=>c.role==='assistant')?.content??'',mensajes:unknown[]=[{role:'system',content:SISTEMA[l]+reglasDeCuidado(suyo,l)+reglasSinEsperar(suyo,l)+(PIDE_VERDAD.test(llano(suyo.at(-1)??''))?`\n${REGLA_VERDAD[l]}`:'')+reglasDeEstaCharla(charla,aLaVista(antes)==='papel'&&DOCUMENTO.test(llano(suyo.join(' . '))),l)+reglaDeCorregidos(suyo,l)+(esElMotivo(suyo.at(-1)??'',aLaVista(antes)==='papel')?`\n${REGLA_MOTIVO[l]}`:'')},...charla.slice(-24).map(c=>({role:c.role,content:c.role==='assistant'?sinTitulo(c.content):/* «15 tejas»: it did not know them. *//\d tejas\b/i.test(c.content)?c.content.replace(/(\d+) (tejas|rojos)\b/gi,(_,n:string,w:string)=>`₡${+n*(/t/i.test(w)?100:1000)}`):c.content}))];
+ const ahora=o.ahora??Date.now,suyo=charla.filter(c=>c.role==='user').map(c=>c.content),quito=new Set<Cuidado>(),antes=charla.findLast(c=>c.role==='assistant')?.content??'',mensajes:unknown[]=[{role:'system',content:SISTEMA[l]+reglasDeCuidado(suyo,l)+reglasSinEsperar(suyo,l)+(PIDE_VERDAD.test(llano(suyo.at(-1)??''))?`\n${REGLA_VERDAD[l]}`:'')+reglasDeEstaCharla(charla,aLaVista(antes)==='papel'&&DOCUMENTO.test(llano(suyo.join(' . '))),l)+reglaDeCorregidos(suyo,l)+(esElMotivo(suyo.at(-1)??'',aLaVista(antes)==='papel')?`\n${REGLA_MOTIVO[l]}`:'')},...charla.slice(-24).map(c=>({role:c.role,content:c.role==='assistant'?sinTitulo(c.content):/* «15 tejas»: it did not know them. *//\d tejas(?=$|[,.;?]| y\b)/i.test(c.content)?c.content.replace(/(?<![\d.,])(\d+) (tejas(?=$|[,.;?]| y\b)|rojos\b)/gi,(_,n:string,w:string)=>`₡${+n*(/t/i.test(w)?100:1000)}`):c.content}))];
  const corte={si:false};let modelo=MODELO_PRIMERO,crudo=await o.primero()?await pedir(run,modelo,mensajes,Math.min(o.apoyo===false?ESPERA_SIN_APOYO:ESPERA_DEL_PRIMERO,o.hasta-ahora()),corte):null;
  if(!crudo&&o.apoyo===false)return null;
  if(!crudo){modelo=MODELO_DE_APOYO;crudo=await pedir(run,modelo,mensajes,o.hasta-ahora(),corte);}

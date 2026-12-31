@@ -49,9 +49,9 @@ export function cifrasNuevas(antes:readonly string[],texto:string,previo=''):num
 const totalDe=(x:string)=>((y?:string)=>y?Number(y.replace(/[.,](?=\d{3}(?!\d))/g,'').replace(',','.')):undefined)((x.match(/(?:total[^\d\n]{0,20}|= ?)[₡$]? ?\d[\d.,]*/gi)??x.match(/\d[\d.,]*/g))?.at(-1)?.match(/\d[\d.,]*\d|\d/g)?.at(-1)),renglones=(x:string):string[]=>x.replace(/[₡$]/g,'').match(/\d+ × \d[\d.,]*\d/g)??[];
 /** After a change (round 137): the total of before is not shown again, and one thing taken off does not take two lines. */
 export const esCambio=(texto:string):boolean=>(t=>/\d|mitad|half|quit|remove|take (?:off|out)|without|\bsin\b|ya no/.test(t)&&(CAMBIA.test(t)||/\b(?:agreg\w*|add|se me olvid\w*|falt[oó] contar|forgot)\b/.test(t)))(plegado(texto));
-export function cambioMalHecho(texto:string,previo:string,nuevo:string):boolean{
+export function cambioMalHecho(texto:string,dichos:readonly string[],previo:string,nuevo:string):boolean{
  if(!esCambio(texto))return false;const t=plegado(texto);
- const a=totalDe(previo);return a!==undefined&&totalDe(nuevo)===a||/\b(?:quit[ea]\w*|remove|take (?:off|out)) (?:un|una|one|a) /.test(t)&&!/ (?:y|and) /.test(t)&&renglones(previo).filter(x=>!renglones(nuevo).includes(x)).length>1;
+ const a=totalDe(previo),sabe=[...dichos,previo].flatMap(x=>numerosDichos(x).flatMap(n=>n.valores));/* In a change of how many they are the total repeats, and the share is new. */return a!==undefined&&totalDe(nuevo)===a&&numerosDichos(nuevo).every(n=>n.valores.some(v=>sabe.includes(v)))||/\b(?:quit[ea]\w*|remove|take (?:off|out)) (?:un|una|one|a) /.test(t)&&!/ (?:y|and) /.test(t)&&renglones(previo).filter(x=>!renglones(nuevo).includes(x)).length>1;
 }
 /** «Es solo la mitad», under a receipt: what it says came in, and the job is twice that. */
 export function soloLaMitad(texto:string,previo:string,l:L):string|null{
