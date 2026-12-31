@@ -4883,5 +4883,10 @@
       "member": "Miembro",
       "read_only": "Solo lectura"
     }
+  },
+  "resenaNombre": {
+    "titulo": "Escribir una reseña · ContrataCR",
+    "enlace": "Escribir una reseña",
+    "buscarNegocio": "Buscar o agregar un negocio"
   }
 }

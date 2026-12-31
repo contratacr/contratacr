@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { ReviewNameSearch } from "./review-name-search";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return { title: locale === "en" ? "Write a review · ContrataCR" : "Escribir una reseña · ContrataCR", robots: { index: false, follow: true } };
+  return { title: (await getTranslations({ locale, namespace: "resenaNombre" }))("titulo"), robots: { index: false, follow: true } };
 }
 
 export default function ReviewSomeonePage() {

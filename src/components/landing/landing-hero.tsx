@@ -479,6 +479,7 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
   const router = useRouter();
   const locale = useLocale();
   const t = useTranslations("landing.hero");
+  const tResena = useTranslations("resenaNombre");
   // BUSCAR RESPONDE AL TOQUE. La búsqueda general (Buscar sin escribir nada)
   // es lo que más se toca de la portada, y su página trae a todos los
   // profesionales: la primera vez de la sesión tardaba hasta 3 s y el botón no
@@ -940,7 +941,7 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
           <Link href="/publicar-solicitud" className="font-extrabold text-white underline decoration-[#7fd3f7] decoration-2 underline-offset-4">{t("pideEnlace")}</Link>
         </p>
         <p className="mt-1.5 text-center text-[12.5px] font-semibold sm:text-[14px] lg:text-left">
-          <Link href="/resenar" data-home-review className="inline-block py-1 text-white/90 underline decoration-white/40 underline-offset-4 drop-shadow">{locale === "en" ? "Write a review" : "Escribir una reseña"}</Link>
+          <Link href="/resenar" data-home-review className="inline-block py-1 text-white/90 underline decoration-white/40 underline-offset-4 drop-shadow">{tResena("enlace")}</Link>
         </p>
 
         {/* Sentinel — IntersectionObserver in navbar watches this */}
