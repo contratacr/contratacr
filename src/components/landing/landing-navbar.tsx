@@ -538,6 +538,11 @@ function DrawerIcon({ children, tono }: { children: ReactNode; tono?: TonoIcono 
   );
 }
 
+/** Phone menu row icon: the line glyph alone, navy, with no circle behind (owner 2026-12-30). */
+function MenuIcon({ children }: { children: ReactNode }) {
+  return <span className="ccr-menu-icono grid h-6 w-6 shrink-0 place-items-center text-[#162543] [&_svg]:h-[22px] [&_svg]:w-[22px] [&_svg]:stroke-[1.8]" aria-hidden="true">{children}</span>;
+}
+
 function ResourceIcon({ name, className = "h-5 w-5 shrink-0" }: { name: string; className?: string }) {
   if (name === "howItWorks") return <ListChecks className={className} />;
   if (name === "helpCenter") return <HelpCircle className={className} />;
@@ -557,7 +562,7 @@ function ResourceIcon({ name, className = "h-5 w-5 shrink-0" }: { name: string; 
 
 /** Leading icon of an option inside «Herramientas» / «Ayuda y soporte» in the phone menu: the row icon, one size smaller. */
 function SubIcon({ name }: { name: string }) {
-  return <span className={ROW_ICON_SM} aria-hidden="true"><ResourceIcon name={name} className="shrink-0" /></span>;
+  return <MenuIcon><ResourceIcon name={name} className="shrink-0" /></MenuIcon>;
 }
 
 // Lo que la dirección de /buscar dice sobre la búsqueda en curso, en un solo
@@ -1066,6 +1071,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const accountDisplayName = getProfessionalDisplayName(
     String(user?.user_metadata?.full_name || user?.user_metadata?.name || "").trim(), accountBusinessName,
   ).primaryDesktop;
+  // The account block of the phone menu shows the whole name, never shortened.
+  const accountFullName = getProfessionalDisplayName(
+    String(user?.user_metadata?.full_name || user?.user_metadata?.name || "").trim(), accountBusinessName,
+  ).primaryFull;
   useEffect(() => {
     let cancelled = false;
     if (!user) {
@@ -1213,7 +1222,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
 
   // Navigation uses the same semibold weight as the panel, with a modest size hierarchy.
   const mobileDrawerItemClass =
-    "ccr-menu-fila flex w-full items-center gap-3 border-b border-[#e5e9ee] min-h-[clamp(48px,6.2dvh,62px)] py-1 text-left text-[16px] font-semibold leading-snug text-[#162543] transition-colors hover:text-[#009FD9]";
+    "ccr-menu-fila flex w-full items-center gap-4 border-b border-[#e5e9ee] py-1 text-left text-[17px] font-semibold leading-snug text-[#162543] transition-colors hover:text-[#009FD9]";
   const mobileDrawerTextClass = "min-w-0 flex-1 whitespace-normal break-words";
 
   // Una sola barra superior: si la pantalla actual publica un título de sección
@@ -1375,13 +1384,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     return currentLocationSuggestions?.length ? currentLocationSuggestions : provinceSuggestions();
   }, [currentLocationSuggestions, navLocation]);
 
-  // The rows share the height of the menu (globals.css), so the networks follow the last option with no empty band. How many
-  // there are depends on the session and the app; the unfolded options of «Ayuda» do not count, or the rows would move.
-  const filasDelMenu = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const nav = filasDelMenu.current;
-    if (nav) nav.style.setProperty("--filas", String(nav.querySelectorAll(".ccr-menu-fila").length));
-  });
   // Lock body scroll while the mobile drawer is open (no scrolling behind it).
   useEffect(() => {
     if (!mobileOpen) return;
@@ -3021,31 +3023,37 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 </button>
               </div>
             </div>
-            <div className="ccr-mobile-drawer-scroll ccr-menu-cuerpo flex min-h-0 flex-1 flex-col overflow-y-auto bg-white px-6 pt-1">
-              <nav ref={filasDelMenu} data-menu-filas className="flex flex-col">
+            <div className="ccr-mobile-drawer-scroll ccr-menu-cuerpo flex min-h-0 flex-1 flex-col overflow-y-auto bg-white px-5 pt-1">
+              {/* Who is signed in, above the options: photo, whole name and the way to «Mi panel» (owner 2026-12-30). */}
+              {user && (
+                <Link href={primaryPanelHref} prefetch={false} onClick={cerrarCajon} data-menu-account className="flex w-full shrink-0 items-center gap-4 border-b border-[#e5e9ee] py-3">
+                  {avatarUrlCuenta
+                    // eslint-disable-next-line @next/next/no-img-element -- account thumbnail of the phone menu
+                    ? <img src={avatarUrlCuenta} alt="" width={52} height={52} className="h-[52px] w-[52px] shrink-0 rounded-full bg-[#e9eef5] object-cover" />
+                    : <span className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-[#e9eef5] text-[#162543]" aria-hidden="true"><UserRound className="h-6 w-6" strokeWidth={1.8} /></span>}
+                  <span className="min-w-0 flex-1">
+                    {accountFullName && <span data-menu-account-name className="block break-words text-[17px] font-bold leading-snug text-[#162543]">{accountFullName}</span>}
+                    <span className="mt-0.5 block text-[14px] font-semibold text-[#007bad]">{t("goToMyPanel")}</span>
+                  </span>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-[#9aa7b6]" aria-hidden="true" />
+                </Link>
+              )}
+              <nav data-menu-filas className="flex shrink-0 flex-col">
                 {/* Home, what is yours, what you browse and the rest (2026-12-30). */}
                 {/* «Inicio» (owner 2026-12-26): the same way home as the logo. */}
                 <Link href="/" data-menu-home onClick={(event) => { cerrarCajon(event); irAlInicio(event); }} className={mobileDrawerItemClass}>
-                  <DrawerIcon><Home /></DrawerIcon>
+                  <MenuIcon><Home /></MenuIcon>
                   <span className={mobileDrawerTextClass}>{locale === "en" ? "Home" : "Inicio"}</span>
                 </Link>
                 {user ? (
                   <>
-                    <Link href={primaryPanelHref} prefetch={false} onClick={cerrarCajon} className={mobileDrawerItemClass} data-menu-account>
-                      {avatarUrlCuenta
-                        // eslint-disable-next-line @next/next/no-img-element -- account thumbnail aligned with a menu row
-                        ? <img src={avatarUrlCuenta} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
-                        : <DrawerIcon><UserRound aria-hidden /></DrawerIcon>}
-                      {/* One short line for everyone (2026-12-30): a long business name took two. */}
-                      <span className={mobileDrawerTextClass}>{t("myPanel")}</span>
-                    </Link>
                     {mostrarOfrecerServicios && (
                       <Link
                         href="/registro/profesional"
                         onClick={cerrarCajon}
-                        className={cn(mobileDrawerItemClass, "text-[#009FD9] hover:bg-[#EBF5FB]")}
+                        className={mobileDrawerItemClass}
                       >
-                        <DrawerIcon><UserRoundPlus /></DrawerIcon>
+                        <MenuIcon><UserRoundPlus /></MenuIcon>
                         <span className={mobileDrawerTextClass}>{t("offerServices")}</span>
                       </Link>
                     )}
@@ -3053,18 +3061,18 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 ) : null}
                 {user && drawerManagesBusiness && (
                   <Link href="/dashboard/negocio" prefetch={false} data-drawer-business onClick={cerrarCajon} className={claseCajon("/dashboard/negocio")}>
-                    <DrawerIcon><Store /></DrawerIcon>
+                    <MenuIcon><Store /></MenuIcon>
                     <span className={mobileDrawerTextClass}>{rotuloDeSuFicha(locale, abreMiNegocio)}</span>
                   </Link>
                 )}
                 {/* Short menu (owner 2026-12-29, as Yelp's): only what is not already in sight. Search and the
                     assistant are in the header, the home page and /servicios, and in the app also in the bottom bar. */}
                 <Link href="/servicios" prefetch={true} onClick={cerrarCajon} className={claseCajon("/servicios")}>
-                  <DrawerIcon><Search /></DrawerIcon>
+                  <MenuIcon><Search /></MenuIcon>
                   <span className={mobileDrawerTextClass}>{t("menuSearch")}</span>
                 </Link>
                 <Link href="/solicitudes" prefetch={true} onClick={(event) => { cerrarCajon(event); navigateNativeMarketplace(event, "/solicitudes"); }} className={claseCajon("/solicitudes")}>
-                    <DrawerIcon><ClipboardList /></DrawerIcon>
+                    <MenuIcon><ClipboardList /></MenuIcon>
                     <span className={mobileDrawerTextClass}>{locale === "en" ? "Requests" : "Solicitudes"}</span>
                   </Link>
                 {/* Desde el menú flotante (30-sep-2026) Proyectos, Promociones y
@@ -3072,12 +3080,12 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     el asistente, crear, notificaciones y el panel. */}
                 {EMPLEOS_VISIBLE && (
                   <Link href="/empleos" prefetch={true} onClick={(event) => { cerrarCajon(event); navigateNativeMarketplace(event, "/empleos"); }} className={claseCajon("/empleos")}>
-                    <DrawerIcon><Briefcase /></DrawerIcon>
+                    <MenuIcon><Briefcase /></MenuIcon>
                     <span className={mobileDrawerTextClass}>{locale === "en" ? "Jobs" : "Empleos"}</span>
                   </Link>
                 )}
                 <Link href="/promociones" prefetch={true} onClick={(event) => { cerrarCajon(event); navigateNativeMarketplace(event, "/promociones"); }} className={claseCajon("/promociones")}>
-                  <DrawerIcon><OfferTagPercentIcon className="h-5 w-5" /></DrawerIcon>
+                  <MenuIcon><OfferTagPercentIcon className="h-5 w-5" /></MenuIcon>
                   <span className={mobileDrawerTextClass}>{locale === "en" ? "Promotions" : "Promociones"}</span>
                 </Link>
                 {/* Same three free tools as the computer menu; the Pro tool groups are reached from the account menu. */}
@@ -3085,7 +3093,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     tools and «ContrataCR Pro» are shown together with the same rows. Production keeps the unfolding list. */}
                 {PRO_UI_ENABLED ? (
                   <Link href="/herramientas" prefetch={false} onClick={cerrarCajon} className={claseCajon("/herramientas")} data-testid="menu-herramientas">
-                    <DrawerIcon><Wrench /></DrawerIcon>
+                    <MenuIcon><Wrench /></MenuIcon>
                     <span className={mobileDrawerTextClass}>{t("tools")}</span>
                   </Link>
                 ) : (
@@ -3097,7 +3105,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     aria-expanded={mobileToolsOpen}
                     data-testid="menu-herramientas"
                   >
-                    <DrawerIcon><Wrench /></DrawerIcon>
+                    <MenuIcon><Wrench /></MenuIcon>
                     <span className="min-w-0 flex-1 whitespace-nowrap">{t("tools")}</span>
                     <ChevronRight className={cn("ccr-menu-flecha-ayuda ml-auto h-[22px] w-[22px] shrink-0 transition-transform duration-300", mobileToolsOpen && "rotate-90")} strokeWidth={2.2} />
                   </button>
@@ -3122,7 +3130,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 {/* Messages has neither the header assistant nor the floating one: there the row stays. */}
                 {pathname?.includes("/mensajes") && (
                   <button type="button" onClick={() => { cerrarCajon(); window.dispatchEvent(new Event("contratacr:open-ai")); }} className={mobileDrawerItemClass}>
-                    <DrawerIcon><Sparkles /></DrawerIcon>
+                    <MenuIcon><Sparkles /></MenuIcon>
                     <span className={mobileDrawerTextClass}>{t("assistant")}</span>
                   </button>
                 )}
@@ -3133,7 +3141,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     className={mobileDrawerItemClass}
                     aria-expanded={mobileHelpOpen}
                   >
-                    <DrawerIcon><HelpCircle /></DrawerIcon>
+                    <MenuIcon><HelpCircle /></MenuIcon>
                     <span className="min-w-0 flex-1 whitespace-nowrap">{locale === "en" ? "Help and support" : "Ayuda y soporte"}</span>
                     {/* La misma flecha «›» de las demás filas; abierta, apunta hacia abajo. */}
                     <ChevronRight className={cn("ccr-menu-flecha-ayuda ml-auto h-[22px] w-[22px] shrink-0 transition-transform duration-300", mobileHelpOpen && "rotate-90")} strokeWidth={2.2} />
@@ -3153,7 +3161,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                           <span className="min-w-0 flex-1 break-words">{t(o.k)}</span>
                         </Link>
                       ))}
-                      <MobileAppStoreMenuLink onClick={cerrarCajon} className="ccr-menu-sub-fila" icono={<span className={ROW_ICON_SM} aria-hidden="true"><Download className="h-4 w-4" /></span>} />
+                      <MobileAppStoreMenuLink onClick={cerrarCajon} className="ccr-menu-sub-fila" icono={<MenuIcon><Download /></MenuIcon>} />
                       <SupportLink onNavigate={cerrarCajon} className="ccr-menu-sub-fila">
                         <SubIcon name="support" />
                         <span className="min-w-0 flex-1 break-words">{t("helpContact")}</span>
@@ -3176,55 +3184,48 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 </div>
 
               </nav>
-            </div>
-            {/* The foot never scrolls away (owner 2026-12-26): signing in, the networks and «Salir» stay in sight however many options there are. */}
-            <div data-menu-pie className={cn("shrink-0 border-t border-[#e5e9ee] bg-white px-6 pb-[max(env(safe-area-inset-bottom),1rem)]", !user && "[@media(max-height:600px)]:pb-[max(env(safe-area-inset-bottom),4px)]")}>
-              {/* Account actions stay together; brand social links finish the drawer. */}
-              {/* Como Angi: «Ingresar» con borde y «Crear cuenta» lleno, separados
-                  de la lista. shrink-0: el cajón es columna flexible y al abrir
-                  «Ayuda y soporte» los botones se encogían. */}
-              {!user && (
-                <div className="mt-3 grid shrink-0 grid-cols-2 gap-3 [@media(max-height:600px)]:mt-2">
-                  <Link href="/registro" prefetch={false} onClick={cerrarCajon} className="order-1 flex h-12 w-full items-center justify-center rounded-full [@media(max-height:600px)]:h-11 border border-[#d6dde5] bg-white text-[15px] font-bold text-[#162543] transition-colors hover:bg-[#f8fafc]">
-                    {t("signUp")}
-                  </Link>
-                  <Link href={loginHref} prefetch={false} onClick={cerrarCajon} className="order-2 flex h-12 w-full items-center justify-center rounded-full [@media(max-height:600px)]:h-11 bg-[#009FD9] text-[15px] font-bold text-white transition-colors hover:bg-[#0089bb]">
-                    {t("login")}
-                  </Link>
-                </div>
-              )}
-
-              {/* 320 px (2026-12-14): English, the three networks and «Salir» did not fit in one line and the footer scrolled
-                  sideways; below 360 px the spacing tightens and the row may wrap instead of overflowing. */}
-              <div data-mobile-menu-footer className="mt-1 flex shrink-0 items-center gap-3 bg-white pt-3">
-                <div data-mobile-menu-account-actions className="contents">
-                <button
-                  type="button"
-                  onPointerDown={(e) => { e.stopPropagation(); switchLang.precargar(); }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    menuTrasIdioma = { alto: altoSobreCabecera, hasta: Date.now() + 4000 };
-                    switchLang(alternateLocale);
-                  }}
-                  className="order-1 inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border border-[#d7e1ea] bg-white px-4 text-[14px] font-semibold text-[#162543] transition-colors hover:bg-[#f8fbfd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
-                >
-                  <Globe2 className="h-4 w-4 shrink-0" />
-                  <span className="min-w-0 break-words">{alternateLanguageLabel}</span>
-                </button>
-                {user && (
+              {/* Right under the last option, scrolling with it (owner 2026-12-30): not pinned to the bottom of the screen. */}
+              <div data-menu-pie className="shrink-0 bg-white pb-[max(env(safe-area-inset-bottom),1rem)]">
+                {!user && (
+                  <div className="mt-4 grid grid-cols-2 gap-3 [@media(max-height:600px)]:mt-2">
+                    <Link href="/registro" prefetch={false} onClick={cerrarCajon} className="order-1 flex h-12 w-full items-center justify-center rounded-full bg-[#eef2f7] text-[15px] font-bold text-[#162543] transition-colors hover:bg-[#e3e9f1]">
+                      {t("signUp")}
+                    </Link>
+                    <Link href={loginHref} prefetch={false} onClick={cerrarCajon} className="order-2 flex h-12 w-full items-center justify-center rounded-full bg-[#009FD9] text-[15px] font-bold text-white transition-colors hover:bg-[#0089bb]">
+                      {t("login")}
+                    </Link>
+                  </div>
+                )}
+                <div data-mobile-menu-footer className="flex items-center justify-between gap-3 bg-white pt-2">
+                  <div data-mobile-menu-account-actions className="contents">
                   <button
                     type="button"
-                    onClick={() => {
-                      setMobileHelpOpen(false);
-                      cerrarCajon();
-                      void handleSignOut();
+                    onPointerDown={(e) => { e.stopPropagation(); switchLang.precargar(); }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      menuTrasIdioma = { alto: altoSobreCabecera, hasta: Date.now() + 4000 };
+                      switchLang(alternateLocale);
                     }}
-                    className="order-3 inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border border-[#d7e1ea] bg-white px-4 text-[14px] font-semibold text-[#162543] transition-colors hover:bg-[#f8fbfd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
+                    className="inline-flex min-h-11 min-w-11 items-center gap-2 text-left text-[15px] font-semibold text-[#162543] transition-colors hover:text-[#009FD9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
                   >
-                    <LogOut className="h-4 w-4 shrink-0" />
-                    <span className="min-w-0 break-words">{locale === "en" ? "Log out" : "Salir"}</span>
+                    <Globe2 className="h-5 w-5 shrink-0" strokeWidth={1.8} />
+                    <span className="min-w-0 break-words">{alternateLanguageLabel}</span>
                   </button>
-                )}
+                  {user && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileHelpOpen(false);
+                        cerrarCajon();
+                        void handleSignOut();
+                      }}
+                      className="ml-auto inline-flex min-h-11 min-w-11 items-center justify-end gap-2 text-right text-[15px] font-semibold text-[#162543] transition-colors hover:text-[#009FD9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
+                    >
+                      <LogOut className="h-5 w-5 shrink-0" strokeWidth={1.8} />
+                      <span className="min-w-0 break-words">{locale === "en" ? "Log out" : "Salir"}</span>
+                    </button>
+                  )}
+                  </div>
                 </div>
               </div>
             </div>

@@ -7419,3 +7419,12 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Web y app (lo que carga la web): el logo sale sin gorro en cabecera, menú, pie y pantalla de carga, y la portada sin nieve. Reemplaza las notas de Navidad anteriores; la ventana "¡Feliz Navidad!" ya había terminado el 25.
 - Para reponer la temporada: quitar la línea "temporada 2026 guardada" de `src/lib/navidad.ts`. Diciembre de 2027 vuelve solo.
 - No cambiaron los iconos ni las imágenes de apertura de las tiendas. No se agregó nada de Año Nuevo.
+
+## Menú del teléfono: diseño nuevo (30-dic)
+
+Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia Mi negocio ni la computadora.
+
+- [ ] Con sesión: arriba foto, nombre completo (dos líneas si es largo, nunca cortado) e "Ir a Mi panel" en azul; ya no hay fila "Mi panel". Abrir el menú varias veces y tras recargar: sin parpadeo del nombre ni de la foto.
+- [ ] Filas: iconos de línea azul oscuro sin círculo, sin flechas (solo Ayuda y, si se despliega, Herramientas), una misma línea fina, 56 px, sin estirarse.
+- [ ] English (izquierda) y Salir (derecha) como texto, justo debajo de la última fila; no pegados al fondo. Sin sesión: Registrarme e Ingresar sin borde y English debajo.
+- [ ] Teléfono pequeño y con "Ayuda y soporte" abierta: todo se alcanza deslizando; la página de atrás no se mueve. Instagram dentro de Ayuda.
