@@ -108,7 +108,7 @@ test("con el asistente, el título no se corta ni se parte en teléfonos angosto
     await page.setViewportSize({ width, height: 700 });
     await abrir(page, { hoy: [citaDeHoy] });
     await expect(page.locator("[data-asistente-cabecera]")).toBeVisible();
-    await expect(page.locator('[data-pro-row="cita"]')).toBeVisible();
+    await expect(page.locator('[data-pro-fila="cita"]')).toBeVisible();
     const titulo = page.locator("[data-negocio-cabecera] [data-panel-section-title]");
     expect(await titulo.evaluate((e) => ({ cortado: e.scrollWidth > e.clientWidth, lineas: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)) })), String(width)).toEqual({ cortado: false, lineas: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -133,10 +133,10 @@ test("una sola lista «Para hoy» en orden de urgencia, con un número en cada s
     pasos: true, cobros, hoy: [citaDeHoy, { ...citaDeHoy, id: "hecha", stage: "completed" }], citas: [cita], solicitudes: [solicitud(0)], cotizaciones: [cotizacion], seguimientos: [seguimiento], ordenes: [orden],
     sugerencias: [{ kind: "quote_waiting", id: "q1", name: "Andrés Solano", days: 5 }, { kind: "customer_without_contact", id: "k9", name: "Ana Mora", days: null }],
   });
-  const filas = page.locator("[data-pro-hoy] [data-pro-row]");
+  const filas = page.locator("[data-pro-hoy] [data-pro-fila]");
   await expect(filas).toHaveCount(7);
   // The quote and its suggestion are one row, in the place of the quote; the appointment that is done is not listed.
-  expect(await filas.evaluateAll((todas) => todas.map((fila) => fila.getAttribute("data-pro-row")))).toEqual(["cita", "seguimiento", "solicitud", "sugerencia", "cobro", "orden", "sugerencia"]);
+  expect(await filas.evaluateAll((todas) => todas.map((fila) => fila.getAttribute("data-pro-fila")))).toEqual(["cita", "seguimiento", "solicitud", "sugerencia", "cobro", "orden", "sugerencia"]);
   await expect(page.locator('[data-pro-suggestion="quote_waiting"]')).toContainText("Cocina");
   await expect(page.locator("[data-pro-hoy]")).not.toContainText("Pintar la sala");
   await expect(page.locator("[data-pro-hoy-vacio], [data-ver-todas]")).toHaveCount(0);
@@ -154,7 +154,7 @@ test("una sola lista «Para hoy» en orden de urgencia, con un número en cada s
 
 test("el número cuenta todo lo pendiente, hasta 99+, y «Ver todo» abre la lista entera", async ({ page }) => {
   await abrir(page, { solicitudes: Array.from({ length: 27 }, (_, n) => solicitud(n)) });
-  const numero = page.locator('[data-pro-tile="leads"] [data-pro-tile-badge]'), filas = page.locator("[data-pro-row]");
+  const numero = page.locator('[data-pro-tile="leads"] [data-pro-tile-badge]'), filas = page.locator("[data-pro-fila]");
   await expect(numero).toHaveText("27");
   await expect(filas).toHaveCount(8);
   await expect(page.locator("[data-pro-tile-badge]")).toHaveCount(1);
@@ -182,7 +182,7 @@ test("la cuadrícula se pinta de una vez y los números llegan sin mover nada", 
 
 test("cada sección y cada fila llevan a su pantalla", async ({ page }) => {
   await abrir(page, { cotizaciones: [cotizacion] });
-  await page.locator('[data-pro-row="cotizacion"] button').click();
+  await page.locator('[data-pro-fila="cotizacion"] button').click();
   await expect.poll(() => page.url()).toContain("tab=pro_estimates");
   await abrir(page);
   await page.locator('[data-pro-tile="agenda"]').click();

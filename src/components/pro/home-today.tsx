@@ -105,7 +105,7 @@ type Renglon={key:string;tipo:string;modulo?:string;icono:ElementType;titulo:Rea
 /** A flat row of «Para hoy»: line icon, two lines and what to do on the right. Nothing is cut off. */
 function Fila({renglon}:{renglon:Renglon}){
  const {icono:Icono,titulo,detalle,dato,abrir,cerrar}=renglon;
- return <li data-pro-row={renglon.tipo} data-pro-view={renglon.modulo} {...renglon.atributos} className="flex items-stretch border-b border-[#eceef1]">
+ return <li data-pro-fila={renglon.tipo} data-pro-view={renglon.modulo} {...renglon.atributos} className="flex items-stretch border-b border-[#eceef1]">
   <button type="button" data-fila-de-registro="" onClick={abrir} className="ccr-toque flex min-h-16 min-w-0 flex-1 items-center gap-3.5 py-3 text-left">
    <Icono aria-hidden strokeWidth={1.75} className="h-6 w-6 shrink-0 text-[#162543]"/>
    <span className="min-w-0 flex-1">
