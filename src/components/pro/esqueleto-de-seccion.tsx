@@ -27,11 +27,10 @@ export function EsqueletoDeSeccion({partes}:{partes:Parte[]}){
  return <div data-panel-loading="" data-pro-section-loading="" className={'space-y-4'+(ya?'':' ccr-delayed-loading')} aria-busy="true" role="status"><span className="sr-only">{t('generic')}</span>{partes.map(dibujar)}</div>;
 }
 
-/** The home while what there is for today arrives: a title and its rows (fila-de-registro.tsx), the shape of each part. */
+/** The rows of «Para hoy» while they arrive (home-today.tsx): flat, with the height of a row. */
 export function EsqueletoDeHoy({filas=3}:{filas?:number}){
  const t=useTranslations('loading');
- return <div data-panel-loading="" data-pro-hoy-esqueleto="" className="space-y-3" aria-busy="true" role="status"><span className="sr-only">{t('generic')}</span>
-  <Skeleton immediate className="h-[25px] w-40 rounded-full"/>
-  <div className="space-y-2">{Array.from({length:filas},(_,n)=><div key={n} className="flex min-h-[72px] items-center gap-3.5 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3.5"><Skeleton immediate className="h-10 w-10 shrink-0 rounded-full"/><div className="min-w-0 flex-1 space-y-2"><Skeleton immediate className="h-4 w-1/2 rounded-full"/><Skeleton immediate className="h-3 w-2/3 rounded-full"/></div></div>)}</div>
+ return <div data-panel-loading="" data-pro-hoy-esqueleto="" aria-busy="true" role="status"><span className="sr-only">{t('generic')}</span>
+  {Array.from({length:filas},(_,n)=><div key={n} className="flex min-h-16 items-center gap-3.5 border-b border-[#eceef1] py-3"><Skeleton immediate className="h-6 w-6 shrink-0 rounded-md"/><div className="min-w-0 flex-1 space-y-2"><Skeleton immediate className="h-4 w-1/2 rounded-full"/><Skeleton immediate className="h-3 w-2/3 rounded-full"/></div></div>)}
  </div>;
 }

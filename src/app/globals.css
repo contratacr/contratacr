@@ -3440,17 +3440,10 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
   .ccr-panel-plano [data-panel-grupo] > :not(p) > span:first-child { width: 22px !important; height: 22px !important; background: none !important; box-shadow: none !important; }
   .ccr-panel-plano > [data-testid="panel-ofrecer-servicios"] { margin-bottom: 14px; }
   .ccr-perfil-plano > p { margin: 0 -1rem; border-top: 10px solid #f2f3f5; }
-  /* The home of «Mi negocio», flat like Mi panel: a gray band between parts, rows divided by a line, larger titles. */
-  [data-pro-tools]:has([data-pro-hoy]) { gap: 0; }
-  [data-pro-hoy] > div { gap: 0; }
-  [data-pro-hoy] > div > section, [data-pro-suggestions] { margin-inline: -1rem; padding: 14px 20px 6px; border-top: 10px solid #f2f3f5; border-bottom: 0; }
-  /* The first steps, the open orders and the shape that waits for the home are flat too: no boxes. */
+  /* The home of «Mi negocio», flat like Mi panel. */
+  /* The first steps and the empty notice are flat too: no boxes. */
   [data-pro-tools] [data-pro-steps] { width: auto; margin: 0 -1rem; padding-inline: 20px; border: 0; border-radius: 0; background: none; }
   [data-pro-hoy-vacio] > * { border: 0; box-shadow: none; }
-  [data-pro-hoy] [data-open-order], [data-pro-hoy] [data-open-orders-pending], [data-pro-hoy] [data-open-orders-ready] { border-width: 0 0 1px; border-color: #eceef1; border-radius: 0; box-shadow: none; padding-inline: 0; }
-  [data-pro-hoy-esqueleto] > div > div { border-width: 0 0 1px; border-color: #eceef1; border-radius: 0; padding-inline: 0; }
-  [data-pro-hoy] h2, [data-pro-suggestions] h2 { font-size: 20px; }
-  [data-pro-hoy] [data-fila-de-registro], [data-pro-suggestions] [data-fila-de-registro] { border-width: 0 0 1px; border-color: #eceef1; border-radius: 0; box-shadow: none; padding-inline: 0; }
   .ccr-perfil-plano > p:first-of-type { border-top: 0; }
   .ccr-perfil-plano > div > button[aria-expanded="false"] { min-height: 52px; border-width: 0 0 1px !important; border-color: #eceef1 !important; border-radius: 0 !important; padding-inline: 4px; }
   .ccr-perfil-plano > div:has(+ p) > button[aria-expanded="false"], .ccr-perfil-plano > div:last-child > button[aria-expanded="false"] { border-bottom-width: 0 !important; }

@@ -7471,7 +7471,7 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ## Guías al día (30 dic)
 
 - Textos corregidos (es/en): "Responder un mensaje" (ícono de Mensajes) y "Cambiar su correo o contraseña" (fila "Perfil").
-- PENDIENTE: volver a tomar las imágenes viejas con scripts/guias/capturar-guias.mjs y subir VERSION_DE_IMAGENES: moreClients-1 y 2, askReviews-1 y 2, accountData-1 y 2, alerts-1 (muestran el Mi panel anterior), services-1 (dice "Agregar categoría") y chooseProposal-1 (dice "Ver solicitud").
+- [ ] Imágenes nuevas (es/en) de moreClients-1 y 2, askReviews-1 y 2, accountData-1 y 2, alerts-1, services-1 y chooseProposal-1 (`VERSION_DE_IMAGENES` 2). Mirarlas en Mi panel > Guías. Se tomaron con la base local y datos inventados. chooseProposal-2 a 4 y los demás pasos no se volvieron a tomar.
 
 ## Mi negocio: inicio, menú y avisos (30 dic)
 
@@ -7536,3 +7536,11 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - Cotización con IVA y luego "el dvr mejor el de 130 mil": da el total nuevo. "quite 10 cupcakes": recalcula.
 - Currículum: "soda como 2 años y depues cuidando una señora": los 2 años solo en la soda.
 - "se me metió un murciélago a la casa": no contesta como si fuera un robo.
+
+
+## Mi negocio: inicio con secciones y «Para hoy» (30 dic)
+
+- [ ] Arriba, seis secciones en 3 columnas (6 en computadora): Solicitudes, Cotizaciones, Citas, Trabajos o Proyectos, Clientes, Cobros. Número rojo solo donde hay pendientes (todo lo pendiente; "99+" como máximo). Se pintan con la página y los números entran sin mover nada. Un integrante de equipo no ve las que su rol no permite.
+- [ ] Debajo, una sola lista «Para hoy»: citas de hoy, seguimientos de hoy o atrasados, solicitudes sin responder, cotizaciones sin respuesta, cobros, órdenes abiertas y sugerencias (con su "✕"). Ocho filas y «Ver todo». Sin nada: "Hoy no tiene pendientes". Reemplaza las notas anteriores sobre el inicio; las citas de otros días quedan en Citas.
+- [ ] Clientes muestra arriba los Seguimientos; Proyectos muestra debajo las Órdenes abiertas (totales y filtros).
+- Probado con la pantalla suelta y datos de mentira (mi-negocio-inicio-unit, teléfono y computadora). Se actualizaron los selectores de pro-home-guide, pro-barra-y-menu, pro-panel-aparte y pro-tools-profile-menu, sin correrlas (piden la base local). Falta: aplicación real y app iPhone/Android. Las órdenes abiertas cuentan como máximo 50 (límite del servidor).

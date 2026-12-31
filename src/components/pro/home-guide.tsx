@@ -1,13 +1,13 @@
 'use client';
 import {createContext,useCallback,useContext,useEffect,useMemo,useState,useSyncExternalStore} from 'react';
-import {Banknote,BadgeCheck,Building2,CalendarCheck,CalendarDays,CheckCircle2,ChevronRight,FileSignature,FolderKanban,Package,ReceiptText,UserRound,UserRoundPlus,X} from 'lucide-react';
+import {Building2,CalendarDays,CheckCircle2,ChevronRight,FileSignature,FolderKanban,Package,UserRound,X} from 'lucide-react';
 import {useLocale} from 'next-intl';
 import {Modal} from '@/components/ui/modal';
 import {FilaDeRegistro} from '@/components/ui/fila-de-registro';
 import {closeProStep,navigatePro} from '@/lib/pro/navigation';
 import {openTeamSpace} from '@/lib/pro/team-navigation';
 import {crTodayISO} from '@/lib/time-cr';
-import {STEPS,STEPS_COOKIE,chooseSuggestions,closeSuggestion,emptyMemory,homeGuideSchema,memorySchema,openedSuggestion,showSuggestions,stepGo,stepsCookie,stepsLeft,stepsScope,suggestionCopy,suggestionId,MAX_SUGGESTIONS,type HomeGo,type HomeGuide,type Memory,type RuleKey,type StepKey,type StepsLeft,type Suggestion} from '@/lib/pro/home-guide';
+import {STEPS,STEPS_COOKIE,chooseSuggestions,closeSuggestion,emptyMemory,homeGuideSchema,memorySchema,openedSuggestion,showSuggestions,stepGo,stepsCookie,stepsLeft,stepsScope,suggestionCopy,suggestionId,MAX_SUGGESTIONS,type HomeGo,type HomeGuide,type Memory,type StepKey,type StepsLeft,type Suggestion} from '@/lib/pro/home-guide';
 import {useProSearchParams} from './use-pro-search-params';
 
 /** What the server painted, until the home asks again (negocio-panel.tsx). */
@@ -50,7 +50,6 @@ function go(to:HomeGo,en:boolean){if(to.tab==='pro_team')openTeamSpace(en);else 
 function useAtHome(){const params=useProSearchParams();return (params.get('tab')??'pro_tools')==='pro_tools'&&!params.get('grupo');}
 
 const STEP_ICON:Record<StepKey,typeof X>={business:Building2,product:Package,customer:UserRound,quote:FileSignature,appointment:CalendarDays,project:FolderKanban};
-const RULE_ICON:Record<RuleKey,typeof X>={invoice_overdue:ReceiptText,appointment_tomorrow:CalendarCheck,quote_accepted:BadgeCheck,quote_waiting:FileSignature,project_without_invoice:Banknote,customer_without_contact:UserRound,product_without_price:Package,expense_without_receipt:ReceiptText,team_invite:UserRoundPlus};
 
 /** One height for the bar whatever its text is (two lines on a phone), and for the notice that takes its place. */
 const BAR='min-h-[100px] sm:min-h-[80px]';
@@ -87,26 +86,19 @@ export function HomeStepsList(){
  </Modal>;
 }
 
-/** «Sugerencias»: at most three, from the records of the business (home-guide.ts). The last of the home, so it pushes nothing. */
-export function HomeSuggestions({onEstado}:{/** Tells the home what there is to show, so everything appears at once. */onEstado?:(estado:'algo'|'nada')=>void}={}){
+/** «Sugerencias»: at most three, from the records of the business (home-guide.ts). The home draws them as rows of «Para hoy». */
+export function useHomeSuggestions(){
  const en=useLocale()==='en',{guide,memory,failed}=useKnown(),home=useAtHome(),today=crTodayISO();
  useEffect(()=>{if(home)ask();},[home]);
  // The ones on screen stay where they are when one is closed; the next one comes in after them.
  const [shown,setShown]=useState<{guide:HomeGuide|null;ids:string[]}>({guide:null,ids:[]});
- const rows=useMemo(()=>{
+ const filas=useMemo(()=>{
   const all=guide?.suggestions??[],chosen=chooseSuggestions(all,memory,today);if(shown.guide!==guide)return chosen;
   const kept=shown.ids.flatMap(id=>all.find(row=>suggestionId(row)===id&&!((memory.hidden[id]??'')>today))??[]);
   return [...kept,...chosen.filter(row=>!kept.includes(row))].slice(0,MAX_SUGGESTIONS);
  },[guide,memory,today,shown]);
- useEffect(()=>{if(!home||!guide||!rows.length)return;const timer=setTimeout(()=>keep(showSuggestions(known.memory,rows,today)),0);return()=>clearTimeout(timer);},[home,guide,rows,today]);
- const close=useCallback((row:Suggestion)=>{setShown({guide,ids:rows.filter(other=>other!==row).map(suggestionId)});keep(closeSuggestion(known.memory,row,today));},[guide,rows,today]);
- const hay=rows.length>0,sabido=!!guide||failed;
- useEffect(()=>{if(sabido)onEstado?.(hay?'algo':'nada');},[sabido,hay,onEstado]);
- if(!rows.length)return null;
- return <section data-pro-suggestions aria-labelledby="pro-suggestions-title" className="space-y-3">
-  <h2 id="pro-suggestions-title" className="text-[17px] font-extrabold text-[#162543]">{en?'Suggestions':'Sugerencias'}</h2>
-  <div className="space-y-2">{rows.map(row=>{const copy=suggestionCopy(row,en);return <FilaDeRegistro key={suggestionId(row)} icono={RULE_ICON[row.kind]} titulo={copy.title} detalle={copy.why} etiqueta={<span className="text-[13px] font-bold text-[#007eae]">{copy.action}</span>} atributos={{'data-pro-suggestion':row.kind}}
-   onClick={()=>{keep(openedSuggestion(known.memory,row));go(copy.go,en);}}
-   menu={<button type="button" data-pro-suggestion-close aria-label={(en?'Remove suggestion: ':'Quitar sugerencia: ')+copy.title} onClick={()=>close(row)} className="grid h-11 w-11 place-items-center rounded-full text-[#68778d] transition-colors hover:bg-[#eef4f8]"><X aria-hidden className="h-4 w-4"/></button>}/>;})}</div>
- </section>;
+ const cerrar=useCallback((row:Suggestion)=>{setShown({guide,ids:filas.filter(other=>other!==row).map(suggestionId)});keep(closeSuggestion(known.memory,row,today));},[guide,filas,today]);
+ const abrir=useCallback((row:Suggestion)=>{keep(openedSuggestion(known.memory,row));go(suggestionCopy(row,en).go,en);},[en]);
+ const mostradas=useCallback((rows:Suggestion[])=>keep(showSuggestions(known.memory,rows,today)),[today]);
+ return {filas,sabido:!!guide||failed,abrir,cerrar,mostradas};
 }

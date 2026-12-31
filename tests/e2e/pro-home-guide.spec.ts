@@ -22,7 +22,7 @@ async function fill(f:Owner,customer:DisposableAccount){
  const context=(await db.rpc('pro_private_estimate_context',{p_actor:owner,p_client:f.clientId,p_kind:null,p_id:null}).throwOnError()).data as {client:{id:string};clientFingerprint:string;source:unknown;issuer:Record<string,unknown>};
  const publication=async(status:string,created:string)=>{const estimate=crypto.randomUUID(),id=crypto.randomUUID();
   await db.rpc('pro_private_estimate_mutate',{p_actor:owner,p_input:{action:'save',actionId:crypto.randomUUID(),estimateId:estimate,revision:0,clientId:context.client.id,refreshClient:false,clientFingerprint:context.clientFingerprint,source:context.source,issuer:{...context.issuer,issuerName:'Emisor'},title:'Cotización '+status,notes:'',currency:'CRC',validUntil:null,lines:[{id:crypto.randomUUID(),description:'Pintura',unit:'m²',qtyMilli:1000,unitPriceCents:100000,discountBps:0,taxBps:1300,catalogProductId:null}]}}).throwOnError();
-  await db.from('pro_private_estimate_publications').insert({owner_id:owner,id,estimate_id:estimate,client_id:f.clientId,version:1,estimate_revision:1,content:{},content_hash:'a'.repeat(64),created_at:created}).throwOnError();
+  await db.from('pro_private_estimate_publications').insert({owner_id:owner,id,estimate_id:estimate,client_id:f.clientId,version:1,estimate_revision:1,content:{title:'Cotización '+status,customer:{name:'Cliente cotizado'},currency:'CRC',totalCents:113000},content_hash:'a'.repeat(64),created_at:created}).throwOnError();
   await db.from('pro_private_estimate_publication_states').upsert({publication_id:id,revision:1,status,recipient_id:status==='accepted'?customer.id:null}).throwOnError();return estimate;};
  const waiting=await publication('awaiting_claim',long),accepted=await publication('accepted',long);await publication('awaiting_claim',new Date().toISOString());
  const draft=crypto.randomUUID();
@@ -83,14 +83,16 @@ for(const language of ['es','en'] as const)test(`Suggestions come from the recor
   const by=(kind:string)=>guide!.suggestions.find(row=>row.kind===kind)!;
   expect(by('invoice_overdue')).toMatchObject({id:made.draft,name:'Cliente que debe',days:10});expect(by('quote_waiting')).toMatchObject({id:made.waiting,days:5});expect(by('quote_accepted').id).toBe(made.accepted);
   expect(by('customer_without_contact').name).toBe('Cliente sin datos');expect(by('project_without_invoice').name).toBe('Cliente con trabajo hecho');
-  await page.goto(home);const section=page.locator('[data-pro-suggestions]'),rows=section.locator('[data-pro-suggestion]');
+  await page.goto(home);const section=page.locator('[data-pro-hoy]'),rows=section.locator('[data-pro-suggestion]');
   await expect(rows).toHaveCount(3,{timeout:60000});await expect(rows.nth(0)).toContainText(t('Cobro vencido de Cliente que debe','Overdue invoice for Cliente que debe'));await expect(rows.nth(0)).toContainText(t('Venció hace 10 días.','It was due 10 days ago.'));
-  await section.scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(page);await shot(page,'sugerencias-'+language,info.project.name,true);
-  // The home keeps its order: the steps, today's things, the suggestions.
-  expect(await page.evaluate(()=>['[data-pro-steps]','[data-pro-hoy]','[data-pro-suggestions]'].map(name=>document.querySelector(name)!.getBoundingClientRect().top).every((top,i,all)=>!i||top>=all[i-1]!))).toBe(true);
-  // Closed: the others stay in their place and the next one comes in last. It stays closed after a reload, without the table of migration 954.
+  await section.scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(page);
+  expect(await rows.evaluateAll(all=>all.every(row=>{const [open,close]=[...row.children].map(node=>node.getBoundingClientRect());return close!.left>=open!.right&&close!.top<open!.bottom;}))).toBe(true);await shot(page,'sugerencias-'+language,info.project.name,true);
+  // The home keeps its order: the steps, the sections, the list of today with the suggestions as rows of it.
+  expect(await page.evaluate(()=>['[data-pro-steps]','[data-pro-tiles]','[data-pro-hoy]'].map(name=>document.querySelector(name)!.getBoundingClientRect().top).every((top,i,all)=>!i||top>=all[i-1]!))).toBe(true);
+  // Closed: the next one comes in. The one of a quote that is in the list takes the row of the quote. It stays closed after a reload,
+  // without the table of migration 954.
   await rows.nth(1).locator('[data-pro-suggestion-close]').click();
-  await expect(rows).toHaveCount(3);expect(await rows.evaluateAll(all=>all.map(row=>row.getAttribute('data-pro-suggestion')))).toEqual(['invoice_overdue','quote_accepted','quote_waiting']);
+  await expect(rows).toHaveCount(3);expect(await rows.evaluateAll(all=>all.map(row=>row.getAttribute('data-pro-suggestion')))).toEqual(['quote_waiting','invoice_overdue','quote_accepted']);
   await page.reload();await expect(rows).toHaveCount(3,{timeout:60000});await expect(section.locator('[data-pro-suggestion="appointment_tomorrow"]')).toHaveCount(0);
   // Each opens its record.
   await section.locator('[data-pro-suggestion="quote_waiting"] button').first().click();await expect.poll(()=>page.url()).toContain(made.waiting);await expect(page.getByLabel(t('Servicio o título','Service or title')).filter({visible:true})).toHaveValue('Cotización awaiting_claim',{timeout:60000});await shot(page,'sugerencia-cotizacion-'+language,info.project.name);

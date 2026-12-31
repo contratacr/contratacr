@@ -36,6 +36,7 @@ import { ProSectionLoading } from "./pro-section-loading";
 import { BarraDelNegocio } from "./barra-del-negocio";
 import { FirstSteps, HomeStepsBar } from "./home-guide";
 import { EsqueletoDeHoy } from "./esqueleto-de-seccion";
+import { TilesDelNegocio } from "./tiles-del-negocio";
 import { ProAccessConfirmed } from "./use-local-pro-access";
 import { NegocioDelMiembro } from "./use-cuenta-del-negocio";
 import { useIsProPhone } from "./use-is-pro-phone";
@@ -207,8 +208,17 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
   };
   const lista = <ListaDelPanel etiqueta={t("menu")} grupos={grupos} inicio={enInicio} rutaInicio={`${base}/pro?tab=pro_tools`} textoInicio={proMenuStartLabel(en)} activo={activo} direccion={direccion} alTocar={alTocar} />;
 
-  // The home paints its steps with the page; what there is for today comes after (simple-workspace.tsx).
-  const accesoAlInicio = useMemo(() => (inicio ? <section data-pro-tools className="flex flex-col gap-6"><HomeStepsBar /><EsqueletoDeHoy /></section> : null), [inicio]);
+  // The home paints its steps and its sections with the page; what there is for today comes after (simple-workspace.tsx).
+  const accesoAlInicio = useMemo(() => (inicio ? (
+    <section data-pro-tools className="flex flex-col gap-6">
+      <HomeStepsBar />
+      <TilesDelNegocio sencillo={sencillo} />
+      <div className="-mx-4 border-t-[10px] border-[#f2f3f5] px-5 pt-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:max-w-3xl lg:border-t-0 lg:px-0">
+        <p className="text-xl font-extrabold text-[#162543]">{en ? "For today" : "Para hoy"}</p>
+        <EsqueletoDeHoy />
+      </div>
+    </section>
+  ) : null), [inicio, sencillo, en]);
 
   return (
     <div data-independent-pro data-negocio-panel className="min-h-screen bg-white text-[#162543] lg:flex">

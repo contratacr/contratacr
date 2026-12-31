@@ -1,5 +1,6 @@
 // «Mi negocio» sin la aplicación (dueño, 2026-12-30): el marco y el inicio reales, con la sesión y las respuestas de mentira.
-// Revisa que el logo no se mueva al abrir el menú, que Mensajes y la campana estén arriba, y lo que el inicio atiende hoy.
+// Revisa que el logo no se mueva al abrir el menú, que Mensajes y la campana estén arriba, las secciones con sus números y la lista
+// «Para hoy».
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { build } from "esbuild";
@@ -31,7 +32,7 @@ test.beforeAll(async () => {
     import {NegocioPanel} from '@/components/pro/negocio-panel';
     import {ProTools} from '@/components/pro/simple-workspace';
     // The real home, with its real parts: only the answers of the server are made up.
-    window.__cuerpo=()=><section data-pro-tools><ProTools taskCenter/></section>;
+    window.__cuerpo=()=><ProTools taskCenter/>;
     createRoot(document.getElementById('raiz')).render(<NegocioPanel inicial={{nombre:'Pinturas Herrera',sencillo:false,lugar:null}}><></></NegocioPanel>);`;
   const resultado = await build({
     stdin: { contents: entrada, resolveDir: process.cwd(), loader: "tsx" }, bundle: true, write: false, format: "iife", jsx: "automatic",
@@ -52,14 +53,20 @@ test.beforeAll(async () => {
 const manana = new Date(Date.now() + 2 * 86_400_000).toISOString();
 const hoyCR = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Costa_Rica" }).format(new Date());
 const cita = { id: "c1", client: "Lucía Méndez", service: "Pintar la sala", stage: "scheduled", start: manana, end: manana, clientId: "k1", cancelled: false };
+const citaDeHoy = { ...cita, id: "c0", service: "Revisar el techo", start: `${hoyCR}T15:00:00Z`, end: `${hoyCR}T16:00:00Z` };
+const solicitud = (n: number) => ({ id: `s${n}`, status: "requested", side: "provider", service: n ? `Trabajo ${n}` : "Pintar el portón", clientName: "Marta Rojas" });
+const orden = { workId: "w1", service: "Portón eléctrico", client: "Ana Mora", status: "En taller", ready: false, balanceCents: 4_500_000 };
 
-type Datos = { hoy?: unknown[]; citas?: unknown[]; solicitudes?: unknown[]; cotizaciones?: unknown[]; seguimientos?: unknown[]; cobros?: object; ordenes?: unknown[]; pasos?: boolean; sugerencias?: unknown[] };
+/** A list in pages of 20, as the server answers it. */
+const pagina = (todas: unknown[], url: URL) => { const desde = Number(url.searchParams.get("after") ?? 0); return { items: todas.slice(desde, desde + 20), nextCursor: desde + 20 < todas.length ? desde + 20 : null }; };
+type Datos = { espera?: Promise<void>;  hoy?: unknown[]; citas?: unknown[]; solicitudes?: unknown[]; cotizaciones?: unknown[]; seguimientos?: unknown[]; cobros?: object; ordenes?: unknown[]; pasos?: boolean; sugerencias?: unknown[] };
 async function abrir(page: Page, datos: Datos = {}) {
-  await page.route("https://negocio.local/**", (route) => {
+  await page.route("https://negocio.local/**", async (route) => {
     const url = new URL(route.request().url());
+    if (url.pathname.startsWith("/api/") && datos.espera) await datos.espera;
     if (url.pathname === "/api/pro/agenda") return route.fulfill({ json: { work: (url.searchParams.get("mode") === "day" ? datos.hoy : datos.citas) ?? [] } });
-    if (url.pathname === "/api/pro/appointment-requests") return route.fulfill({ json: { items: datos.solicitudes ?? [], nextCursor: null } });
-    if (url.pathname === "/api/pro/lead-followups") return route.fulfill({ json: { fingerprint: "0".repeat(32), asOfDayCR: hoyCR, summary: { open: datos.seguimientos?.length ?? 0, overdue: 0, today: 0 }, items: datos.seguimientos ?? [], nextCursor: null } });
+    if (url.pathname === "/api/pro/appointment-requests") return route.fulfill({ json: pagina(datos.solicitudes ?? [], url) });
+    if (url.pathname === "/api/pro/lead-followups") return route.fulfill({ json: { fingerprint: "0".repeat(32), asOfDayCR: hoyCR, summary: { open: datos.seguimientos?.length ?? 0, overdue: 0, today: datos.seguimientos?.length ?? 0 }, items: datos.seguimientos ?? [], nextCursor: null } });
     if (url.pathname === "/api/pro/work-tracking") return route.fulfill({ json: { statuses: ["En taller"], orders: datos.ordenes ?? [], pendingCents: 4_500_000, readyCount: 0 } });
     if (url.pathname === "/api/pro/home-guide") return route.fulfill({ json: { scope: "u:u", memory: null, suggestions: datos.sugerencias ?? [], steps: datos.pasos ? [{ key: "business", done: false, missing: "logo" }, { key: "product", done: true, missing: null }] : null } });
     if (url.pathname === "/api/pro/private-estimates") return route.fulfill({ json: { items: datos.cotizaciones ?? [], nextCursor: null } });
@@ -99,9 +106,9 @@ test("con el asistente, el título no se corta ni se parte en teléfonos angosto
   test.skip((page.viewportSize()?.width ?? 0) >= 1024, "La cabecera es del teléfono.");
   for (const width of [320, 360]) {
     await page.setViewportSize({ width, height: 700 });
-    await abrir(page, { citas: [cita] });
+    await abrir(page, { hoy: [citaDeHoy] });
     await expect(page.locator("[data-asistente-cabecera]")).toBeVisible();
-    await expect(page.locator("[data-pro-proximas-citas]")).toBeVisible();
+    await expect(page.locator('[data-pro-fila="cita"]')).toBeVisible();
     const titulo = page.locator("[data-negocio-cabecera] [data-panel-section-title]");
     expect(await titulo.evaluate((e) => ({ cortado: e.scrollWidth > e.clientWidth, lineas: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)) })), String(width)).toEqual({ cortado: false, lineas: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -116,44 +123,70 @@ test("el inicio sin pendientes lo dice y no muestra botones de opciones", async 
   if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/inicio-vacio-${test.info().project.name}.png` });
 });
 
-test("el inicio muestra las próximas citas y las cotizaciones sin respuesta, y cada fila lleva a su sección", async ({ page }) => {
-  await abrir(page, {
-    citas: [cita],
-    cotizaciones: [{ kind: "standard", id: "q1", key: "standard:q1", title: "Cocina", client: "Andrés Solano", clientId: null, status: "sent", currency: "CRC", totalCents: 8_500_000, at: manana }],
-  });
-  await expect(page.locator("[data-pro-proximas-citas]")).toContainText("Pintar la sala");
-  await expect(page.locator("[data-pro-cotizaciones-sin-respuesta]")).toContainText("Andrés Solano");
-  await expect(page.locator("[data-pro-hoy-vacio]")).toHaveCount(0);
-  await page.locator("[data-pro-cotizaciones-sin-respuesta] [data-fila-de-registro]").click();
-  await expect.poll(() => page.url()).toContain("tab=pro_estimates");
-});
+const cotizacion = { kind: "standard", id: "q1", key: "standard:q1", title: "Cocina", client: "Andrés Solano", clientId: null, status: "sent", currency: "CRC", totalCents: 8_500_000, at: manana };
+const sinPagos = { count: 0, collectedCents: 0, reversedCents: 0, refundedCents: 0 };
+const cobros = { today: hoyCR, from: null, to: null, customers: [{ clientId: "k1", clientName: "Carlos Vega", openCents: 3_200_000, d0_30: 3_200_000, d31_60: 0, d61_90: 0, d90_plus: 0, openInvoices: 1, oldestDays: 12 }], payments: [], paymentTotals: sinPagos, vat: [], vatTotals: { baseCents: 0, taxCents: 0, exoneratedCents: 0 }, paymentsTruncated: false };
+const seguimiento = { kind: "manual", id: "11111111-1111-4111-8111-111111111111", dueDate: hoyCR, note: "Llamar por la tarde", status: "open", revision: 1, updatedAt: `${hoyCR}T12:00:00Z`, title: "Remodelar el baño", clientName: "José Vargas" };
 
-test("el inicio va en el orden de atender, sin botones de píldora bajo las listas", async ({ page }) => {
-  const id = "11111111-1111-4111-8111-111111111111";
-  const sinPagos = { count: 0, collectedCents: 0, reversedCents: 0, refundedCents: 0 };
+test("una sola lista «Para hoy» en orden de urgencia, con un número en cada sección que tiene pendientes", async ({ page }) => {
   await abrir(page, {
-    pasos: true,
-    cobros: { today: hoyCR, from: null, to: null, customers: [{ clientId: "k1", clientName: "Carlos Vega", openCents: 3_200_000, d0_30: 3_200_000, d31_60: 0, d61_90: 0, d90_plus: 0, openInvoices: 1, oldestDays: 12 }], payments: [], paymentTotals: sinPagos, vat: [], vatTotals: { baseCents: 0, taxCents: 0, exoneratedCents: 0 }, paymentsTruncated: false },
-    sugerencias: [{ kind: "quote_waiting", id: "q1", name: "Andrés Solano", days: 5 }],
-    hoy: [{ ...cita, id: "c0", service: "Revisar el techo", start: `${hoyCR}T15:00:00Z`, end: `${hoyCR}T16:00:00Z` }],
-    citas: [cita],
-    solicitudes: [{ id: "s1", status: "requested", side: "provider", service: "Pintar el portón", clientName: "Marta Rojas" }],
-    cotizaciones: [{ kind: "standard", id: "q1", key: "standard:q1", title: "Cocina", client: "Andrés Solano", clientId: null, status: "sent", currency: "CRC", totalCents: 8_500_000, at: manana }],
-    seguimientos: [{ kind: "manual", id, dueDate: hoyCR, note: "Llamar por la tarde", status: "open", revision: 1, updatedAt: `${hoyCR}T12:00:00Z`, title: "Remodelar el baño", clientName: "José Vargas" }],
-    ordenes: [{ workId: "w1", service: "Portón eléctrico", client: "Ana Mora", status: "En taller", ready: false, balanceCents: 4_500_000 }],
+    pasos: true, cobros, hoy: [citaDeHoy, { ...citaDeHoy, id: "hecha", stage: "completed" }], citas: [cita], solicitudes: [solicitud(0)], cotizaciones: [cotizacion], seguimientos: [seguimiento], ordenes: [orden],
+    sugerencias: [{ kind: "quote_waiting", id: "q1", name: "Andrés Solano", days: 5 }, { kind: "customer_without_contact", id: "k9", name: "Ana Mora", days: null }],
   });
-  const partes = ["[data-pro-day-rows]", "[data-pro-proximas-citas]", "[data-pro-day-requests]", "[data-pro-cotizaciones-sin-respuesta]", "[data-lead-followup-summary]", "[data-pro-cobros-pendientes]", "[data-open-orders]", "[data-pro-suggestions]"];
-  for (const parte of partes) await expect(page.locator(parte)).toBeVisible();
-  const altos: number[] = [];
-  for (const parte of partes) altos.push((await page.locator(parte).boundingBox())!.y);
-  expect(altos).toEqual([...altos].sort((a, b) => a - b));
-  // «Ver las…» is a row of the list, never a pill button under it.
-  const filas = page.locator("main [data-ver-todas]");
-  await expect(filas).toHaveCount(5);
-  expect(await filas.evaluateAll((todas) => todas.map((fila) => getComputedStyle(fila).borderTopWidth))).toEqual(["0px", "0px", "0px", "0px", "0px"]);
+  const filas = page.locator("[data-pro-hoy] [data-pro-fila]");
+  await expect(filas).toHaveCount(7);
+  // The quote and its suggestion are one row, in the place of the quote; the appointment that is done is not listed.
+  expect(await filas.evaluateAll((todas) => todas.map((fila) => fila.getAttribute("data-pro-fila")))).toEqual(["cita", "seguimiento", "solicitud", "sugerencia", "cobro", "orden", "sugerencia"]);
+  await expect(page.locator('[data-pro-suggestion="quote_waiting"]')).toContainText("Cocina");
+  await expect(page.locator("[data-pro-hoy]")).not.toContainText("Pintar la sala");
+  await expect(page.locator("[data-pro-hoy-vacio], [data-ver-todas]")).toHaveCount(0);
+  // Tiles in the order of the approved picture; a number only where something is pending.
+  const secciones = page.locator("[data-pro-tile]");
+  expect(await secciones.evaluateAll((todas) => todas.map((a) => [a.getAttribute("data-pro-tile"), a.querySelector("[data-pro-tile-badge]")?.textContent ?? ""]))).toEqual([["leads", "1"], ["quotes", "1"], ["agenda", "1"], ["projects", "1"], ["customers", "1"], ["billing", "1"]]);
+  const [pasos, cuadricula, lista] = await Promise.all(["[data-pro-steps]", "[data-pro-tiles]", "[data-pro-hoy]"].map(async (parte) => (await page.locator(parte).first().boundingBox())!.y));
+  expect(pasos).toBeLessThan(cuadricula);
+  expect(cuadricula).toBeLessThan(lista);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/inicio-con-datos-${test.info().project.name}.png`, fullPage: true });
   await page.locator("[data-lead-followup] button").click();
   await expect.poll(() => page.url()).toContain("solicitudManual=");
+});
+
+test("el número cuenta todo lo pendiente, hasta 99+, y «Ver todo» abre la lista entera", async ({ page }) => {
+  await abrir(page, { solicitudes: Array.from({ length: 27 }, (_, n) => solicitud(n)) });
+  const numero = page.locator('[data-pro-tile="leads"] [data-pro-tile-badge]'), filas = page.locator("[data-pro-fila]");
+  await expect(numero).toHaveText("27");
+  await expect(filas).toHaveCount(8);
+  await expect(page.locator("[data-pro-tile-badge]")).toHaveCount(1);
+  await page.locator("[data-ver-todas]").click();
+  await expect(filas).toHaveCount(27);
+  await page.unrouteAll();
+  await abrir(page, { solicitudes: Array.from({ length: 130 }, (_, n) => solicitud(n)) });
+  await expect(numero).toHaveText("99+");
+});
+
+test("la cuadrícula se pinta de una vez y los números llegan sin mover nada", async ({ page }) => {
+  let contestar = () => {};
+  const espera = new Promise<void>((listo) => { contestar = listo; });
+  await abrir(page, { espera, hoy: [citaDeHoy], solicitudes: [solicitud(0)] });
+  await expect(page.locator("[data-pro-tile]")).toHaveCount(6);
+  await expect(page.locator("[data-pro-tile-badge]")).toHaveCount(0);
+  const lugares = () => page.locator("[data-pro-tile], #pro-hoy-titulo, [data-pro-tiles]").evaluateAll((todas) => todas.map((e) => JSON.stringify(e.getBoundingClientRect())));
+  const antes = await lugares();
+  if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/inicio-esperando-${test.info().project.name}.png` });
+  contestar();
+  await expect(page.locator("[data-pro-tile-badge]")).toHaveCount(2);
+  await expect(page.locator('[data-pro-hoy="listo"]')).toBeVisible();
+  expect(await lugares()).toEqual(antes);
+});
+
+test("cada sección y cada fila llevan a su pantalla", async ({ page }) => {
+  await abrir(page, { cotizaciones: [cotizacion] });
+  await page.locator('[data-pro-fila="cotizacion"] button').click();
+  await expect.poll(() => page.url()).toContain("tab=pro_estimates");
+  await abrir(page);
+  await page.locator('[data-pro-tile="agenda"]').click();
+  await expect.poll(() => page.url()).toContain("tab=pro_agenda");
 });
 
 test("el menú muestra cada grupo con su título y «Volver a ContrataCR» aparte al final", async ({ page }) => {
