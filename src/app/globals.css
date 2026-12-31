@@ -3447,3 +3447,6 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
   .ccr-perfil-plano > div > button[aria-expanded="false"] { min-height: 52px; border-width: 0 0 1px !important; border-color: #eceef1 !important; border-radius: 0 !important; padding-inline: 4px; }
   .ccr-perfil-plano > div:has(+ p) > button[aria-expanded="false"], .ccr-perfil-plano > div:last-child > button[aria-expanded="false"] { border-bottom-width: 0 !important; }
 }
+
+/* The unfold mark of «Ayuda y soporte» in the phone menu: same quiet tone as the arrow of the account block. */
+.ccr-menu-completo .ccr-menu-flecha-ayuda { color: #9aa5b5 !important; width: 20px !important; height: 20px !important; stroke-width: 1.8; }
