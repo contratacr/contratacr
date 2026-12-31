@@ -117,13 +117,28 @@ test('a page opened from another page of the site is not covered again', async (
   expect(await page.evaluate(() => (window as unknown as { __ccrLaunchHandled?: boolean }).__ccrLaunchHandled)).toBe(true);
 });
 
-// Owner 2026-12-31: «Volver a ContrataCR» goes back to a page whose document has no referrer, and the logo flashed.
-test('a page reached by going back inside the open app is not covered', async ({ page }) => {
-  const html = `<!doctype html><html class="ccr-native-app"><head><style>${APP_LINK_COVER_CSS}</style><script>${APP_LINK_PREPAINT}</script></head><body><main>Página</main><div id="ccr-app-link-cover">Logo</div></body></html>`;
-  await page.route('**/launch-back*', r => r.fulfill({ contentType: 'text/html', headers: { 'Cache-Control': 'no-store' }, body: html }));
+// Owner 2026-12-31: «Volver a ContrataCR» goes back to a page whose document has no referrer, and the logo flashed. It is not covered,
+// and it still opens a launch link: the web view may be restoring the history of an earlier process.
+test('a page reached by going back inside the open app is not covered and still resolves its launch link', async ({ page }) => {
+  const html = `<!doctype html><html class="ccr-native-app"><head><style>${APP_LINK_COVER_CSS}</style><script>${APP_LINK_PREPAINT}</script></head><body><main>Página</main><div id="root"><div id="ccr-app-link-cover">Logo</div></div></body></html>`;
+  await page.route('**/launch-back*', r => r.fulfill({ contentType: 'text/html; charset=utf-8', headers: { 'Cache-Control': 'no-store' }, body: html }));
   await page.goto('/launch-back');
   await expect(page.locator('#ccr-app-link-cover')).toBeVisible();
   await page.goto('/launch-back-2');
   await page.goBack();
   await expect(page.locator('#ccr-app-link-cover')).toBeHidden();
+  const mocks: Record<string, string> = {
+    '@/hooks/use-native-app': 'export const useNativeApp=()=>true;',
+    '@capacitor/app': 'export const App={addListener:async()=>({remove:async()=>{}}),getLaunchUrl:()=>new Promise(r=>window.resolveLaunch=r)};',
+    'next/navigation': 'window.moves=[];const router={push:p=>window.moves.push(p),replace:p=>window.moves.push(p)};export const useRouter=()=>router;export const usePathname=()=>"/launch-back";',
+  };
+  const bundle = await build({ stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `import React from 'react';import{createRoot}from'react-dom/client';import{CampaignAppLinks}from'./src/components/mobile/campaign-app-links';import{AppLinkCover}from'./src/components/mobile/app-link-cover';createRoot(document.getElementById('root')).render(<><AppLinkCover/><CampaignAppLinks/></>);` }, bundle: true, write: false, loader: { '.css': 'empty' }, format: 'iife', platform: 'browser', jsx: 'automatic', plugins: [{ name: 'back-launch', setup(b) {
+    b.onResolve({ filter: /.*/ }, a => a.path in mocks ? { path: a.path, namespace: 'back-launch' } : undefined);
+    b.onLoad({ filter: /.*/, namespace: 'back-launch' }, a => ({ contents: mocks[a.path], resolveDir: process.cwd() }));
+  } }] });
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { resolveLaunch?: unknown }).resolveLaunch))).toBe(true);
+  await expect(page.locator('#ccr-app-link-cover')).toBeHidden();
+  await page.evaluate(() => (window as unknown as { resolveLaunch: (v: { url: string }) => void }).resolveLaunch({ url: 'https://contratacr.com/en/solicitudes' }));
+  await expect.poll(() => page.evaluate(() => (window as unknown as { moves: string[] }).moves)).toEqual(['/en/solicitudes']);
 });
