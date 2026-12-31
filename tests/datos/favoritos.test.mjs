@@ -48,6 +48,14 @@ test("there and back, another account cannot, and an account that is deleted lea
     assert.equal((await otra.from("saved_items").insert({ user_id: YO, item_type: "job", item_id: AJENO })).error.code, "42501"); assert.equal((await otra.from("saved_professionals").insert({ client_id: YO, professional_id: MIA })).error.code, "42501");
     for (const quien of [cliente(m, de(null)), cliente(m, de(YO, { sinFactor: true }))]) { const r = await quien.from("saved_items").select("id"); assert.deepEqual(r.data ?? [], []); assert.ok((await quien.from("saved_items").insert({ user_id: YO, item_type: "job", item_id: PROMO })).error); }
     assert.equal(bien(await yo.from("saved_items").select("id")).length, 2);
+    // Proposing a row in the name of another one does not tell whether that one has it: the same "no" with and without it, ignoring what is there or not, as Postgres checks the new row first.
+    for (const [tabla, por, hay, no] of [["saved_items", "user_id,item_type,item_id", { user_id: OTRA, item_type: "job", item_id: AJENO }, { user_id: OTRA, item_type: "job", item_id: MIA }], ["saved_professionals", "client_id,professional_id", { client_id: OTRA, professional_id: SUYA }, { client_id: OTRA, professional_id: EMPRESA }]])
+      for (const ignoreDuplicates of [true, false]) {
+        const dice = async (fila) => { const r = await yo.from(tabla).upsert(fila, { onConflict: por, ignoreDuplicates }); return [r.status, r.error?.code, r.error?.message]; };
+        // A profile that is not there is refused by its key, before anything: the one that is not saved has to be one that exists.
+        const falta = tabla === "saved_professionals" ? { ...no, professional_id: MIA } : no;
+        const sin = await dice(falta); assert.equal(sin[1], "42501", JSON.stringify(sin)); assert.deepEqual(await dice(hay), sin, `${tabla}, ignoring: ${ignoreDuplicates}`);
+      }
     // Nothing of a card can be read in either base.
     for (const base of [m.datos, m.contacto]) for (const { name } of (await base.prepare("select name from sqlite_master where type='table' and name like 'datos_%'").all()).results) { const all = JSON.stringify((await base.prepare(`select * from ${name}`).all()).results); for (const x of ["Titulo-secreto", "Nombre-secreto", "Ficha-borrada"]) assert.ok(!all.includes(x), `${x} is readable in ${name}`); }
     // What is saved here arrives there, and what tells the copy and records it goes on.

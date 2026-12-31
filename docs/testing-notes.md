@@ -75,6 +75,7 @@ Apagado: nada cambia hasta pasar `favoritos` a `d1` (`docs/infra/puerta-de-datos
 - [ ] Guardar y quitar una promoción, un empleo, una solicitud y un profesional: el corazón queda igual al recargar y en otro dispositivo.
 - [ ] Favoritos y Mi panel muestran lo mismo que antes de pasar el área, con sus tarjetas.
 - [ ] Otra cuenta no ve ni quita lo guardado por la primera.
+- [ ] Proponer un guardado a nombre de otra cuenta contesta lo mismo (403) lo tenga ella o no (`tests/datos/favoritos.test.mjs`).
 - [ ] El asistente guarda y quita; "¿ya lo tiene guardado?" contesta bien.
 - [ ] Borrar una cuenta de prueba con un empleo y una promoción que otra cuenta guardó, y que guardó uno propio: la eliminación termina y la otra cuenta ya no los ve.
 - [ ] Regresar el área a `base`: lo guardado con el área en `d1` sigue ahí.

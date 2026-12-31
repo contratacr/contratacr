@@ -53,6 +53,9 @@ export async function escribe(c:Cambio,t:Tabla,metodo:string,q:Consulta,cuerpo:s
  return {filas:out,nuevas:0};
 }
 
+/** The row that was asked for, with what the table puts, only to look at its rule: nothing is numbered, saved nor run. */
+const propuesta=(c:Cambio,t:Tabla,d:Fila):Fila=>{const f:Fila={};for(const [k,col] of Object.entries(t.columnas))f[k]=d[k]!==undefined?valorDe(col,d[k]):t.pone&&Object.hasOwn(t.pone,k)?t.pone[k]!({ahora:c.ahora,fila:f}):null;return f;};
+
 async function mete(c:Cambio,t:Tabla,q:Consulta,body:unknown):Promise<Escrito>{
  const many=Array.isArray(body),rows=many?body:[body];if(!rows.every(esFila))throw new Falla('PGRST102','Empty or invalid json',{status:400});
  if(!rows.length)return {filas:[],nuevas:0};
@@ -77,9 +80,12 @@ async function mete(c:Cambio,t:Tabla,q:Consulta,body:unknown):Promise<Escrito>{
   if(done.has(k)&&!claves[i]!.includes(null)){if(q.repetidas==='ignora')continue;throw new Falla('21000','ON CONFLICT DO UPDATE command cannot affect row a second time',{hint:'Ensure that no rows proposed for insertion within the same command have duplicate constrained values.'});}
   done.add(k);
   if(!old){await mete1(d);continue;}
+  // A row of somebody else: the new one is asked first, as Postgres does before it looks for a conflict. Without this, the answer would tell whether the other one has it.
+  const ajena=!await laVe(c,t,old)||!await cabe(c,t,cambia,old);
+  if(ajena&&!await cabe(c,t,nueva,propuesta(c,t,d)))throw fuera(t);
   if(q.repetidas==='ignora')continue;
   // The row that is already there is not one this person may change: Postgres says which of its two expressions refused.
-  if(!await cabe(c,t,cambia,old)||!await laVe(c,t,old))throw new Falla('42501',`new row violates row-level security policy (USING expression) for table "${t.nombre}"`);
+  if(ajena)throw new Falla('42501',`new row violates row-level security policy (USING expression) for table "${t.nombre}"`);
   const f=await c.cambia(t,old,d);if(!await cabe(c,t,cambia,f)||!await laVe(c,t,f))throw fuera(t);out.push(f);
  }
  return {filas:out,nuevas:n};
