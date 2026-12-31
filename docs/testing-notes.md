@@ -7412,4 +7412,4 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - Probado solo con la pantalla suelta y datos de mentira (tests/e2e/mi-negocio-inicio-unit.spec.ts). Falta: probar en la aplicación real, app iPhone/Android incluida, y correr las pruebas pro-* actualizadas.
 
 ## Pie del menú (30 dic, final)
-- Abajo solo English (izquierda) y Salir (derecha). Instagram está dentro de «Ayuda y soporte».
+- Abajo solo English y Salir, como dos botones iguales. Instagram está dentro de «Ayuda y soporte».
