@@ -1,4 +1,4 @@
-import type {D1Database} from '../directory/d1/read';
+import type {D1Database,D1Statement} from '../directory/d1/read';
 import type {Keys} from '../contact/seal';
 import type {AvisoConLlave} from '../notifications/avisar';
 import type {Cambio} from './decidir';
@@ -52,6 +52,10 @@ export type Tabla={
  antes?:(vieja:Fila|null,nueva:Fila|null,c:Cambio)=>Fila|null|Promise<Fila|null>;
  /** What an AFTER trigger did. */
  despues?:(vieja:Fila|null,nueva:Fila|null,c:Cambio)=>void|Promise<void>;
+ /** A total that a change of these rows leaves in another table. It is written at the end of the same step, so it sees all of it. `claves`: the rows of `en` to send to Supabase. */
+ total?:(cambios:readonly (readonly [vieja:Fila|null,nueva:Fila|null])[],c:Cambio)=>{en:string;claves:Fila[];sql:string;valores:unknown[]}|null;
+ /** What is worked out again when the table arrives from Supabase, in the step that leaves its area here. */
+ llega?:(db:D1Database,now:number)=>D1Statement[];
  /** Only read here: the copy of that area (data-d1), which must be complete and recent. */
  copia?:string;
  /** Its truth is in Supabase and it is asked there, only inside of another one (fuera.ts). `suya`: the column that says whose a row is, when each person sees their own besides the public ones. */

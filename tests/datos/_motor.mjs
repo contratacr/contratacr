@@ -52,6 +52,8 @@ export async function motor({ cambios = [], fuente = null } = {}) {
   for (const s of sentencias(PRUEBA)) await datos.prepare(s).run();
   // The tests put an area where they want it; the order of the steps has its own test.
   await datos.prepare("drop trigger datos_areas_orden").run();
+  // Also the one between `resenas` and `negocios` (0088): negocios-promedio.test.mjs proves it.
+  for (const t of ["datos_areas_promedio_ida", "datos_areas_promedio_vuelta"]) await datos.prepare(`drop trigger if exists ${t}`).run();
   const llama = async (que, args = [], mas = {}) => (await (await mf.dispatchFetch("http://datos/", { method: "POST", body: JSON.stringify({ que, args, ...mas }) })).json());
   const claro = async (...a) => { const r = await llama(...a); if (r.fallo) throw new Error(r.fallo); return r.v; };
   const filas = async (sql, ...v) => (await datos.prepare(sql).bind(...v).all()).results;

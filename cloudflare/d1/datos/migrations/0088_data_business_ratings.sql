@@ -1,0 +1,4 @@
+-- With the places in D1, the stars of each one are summed from the reviews of D1 (src/lib/datos/promedio.ts). So `negocios` only leaves Supabase with `resenas` already here, and `resenas` only goes back once
+-- the places are in Supabase again, which then sums them itself (999). Written by hand or not, the other order is refused.
+create trigger datos_areas_promedio_ida before update of estado on datos_areas when new.area='negocios' and new.estado='yendo' and old.estado='base' and not exists(select 1 from datos_areas where area='resenas' and estado='d1') begin select raise(abort,'resenas has to be in d1 first');end;
+create trigger datos_areas_promedio_vuelta before update of estado on datos_areas when new.area='resenas' and new.estado='volviendo' and exists(select 1 from datos_areas where area='negocios' and estado<>'base') begin select raise(abort,'negocios has to be back in base first');end;

@@ -7613,3 +7613,8 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - [ ] Filas: iconos de línea azul oscuro sin círculo, sin flechas (solo Ayuda y, si se despliega, Herramientas), una misma línea fina, 56 px, sin estirarse.
 - [ ] English (izquierda) y Salir (derecha) como texto, justo debajo de la última fila; no pegados al fondo. Sin sesión: Registrarme e Ingresar sin borde y English debajo.
 - [ ] Teléfono pequeño y con "Ayuda y soporte" abierta: todo se alcanza deslizando; la página de atrás no se mueve. Instagram dentro de Ayuda.
+
+## Puerta de datos: estrellas de un negocio en D1 (30 dic, apagado)
+
+- En test y producción no cambia nada: `negocios` sigue en `base` y Supabase suma como siempre (999 cambia la función, sin aplicar).
+- Probado solo en local. Al encender algún día: pasar primero `resenas`; escribir, cambiar y ocultar una reseña y ver las estrellas en la ficha y en la lista. Al regresar, primero `negocios` y después `resenas`.

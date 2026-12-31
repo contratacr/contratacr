@@ -143,6 +143,7 @@ async function pasada(v:Viaje,desde:number,partes:number):Promise<Estado>{
  // The door believes "it is in Supabase" for ten seconds: before that nobody may find it here.
  if(await compara(v,tablas,p,partes,desde)||!desde||now-desde<ESPERA_MS)return 'yendo';
  const last:D1Statement[]=[];for(const t of tablas)if(t.auto)last.push(e.db.prepare(`insert into datos_numeros(tabla,n) select ?1,max(coalesce(max(${t.auto}),0),?2) from ${t.en} where 1 on conflict(tabla) do update set n=max(n,excluded.n)`).bind(t.nombre,t.desde??0));
+ for(const t of tablas)last.push(...t.llega?.(e.db,now)??[]);
  await v.da(last,'d1',null,{desde:now});return 'd1';
 }
 /** One part of the trips there are. `partes`: pages of this time. */

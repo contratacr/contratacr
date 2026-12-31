@@ -144,6 +144,21 @@ test("there and back with the real 987, 997, 998 and 999, and an account that is
   } finally { await n.stop(); await cierra(); }
 });
 
+test("the places arrive with the stars of the reviews that D1 has, also of one written while they were on their way, and Supabase gets them back", { timeout: 200_000 }, async () => {
+  const { pg, url, cierra } = await conEllas(), n = await motor({ fuente: { url, llave: "llave-del-sitio" } });
+  try {
+    const lugar = uid(960), T = "2026-01-02T03:04:05.123456+00:00";
+    await pg.exec(`insert into dir_places(id,slug,vertical_id,name,attributes,rating_avg,rating_count,created_at,updated_at) values('${lugar}','estrellas','restaurant','Estrellas','{}',5,1,'${T}','${T}')`);
+    await n.datos.prepare("update datos_areas set estado='d1' where area='resenas'").run();
+    for (const [k, rating, estado] of [[1, 4, "published"], [2, 3, "published"], [3, 1, "hidden"]])
+      await n.datos.prepare("insert into datos_dir_reviews(id,place_id,author_id,author_name_snapshot,rating,comment,moderation_status,moderation_reason,revision,created_at,updated_at) values(?1,?2,?3,'Visita',?4,'Bien',?5,?6,1,?7,?7)").bind(uid(970 + k), lugar, uid(60 + k), rating, estado, estado === "hidden" ? "Publicidad" : null, T).run();
+    const ida = await va(n, "negocios"); assert.equal(ida.estado, "d1", ida.aviso);
+    assert.deepEqual(await n.filas("select rating_count,rating_avg from datos_dir_places where id=?1", lugar), [{ rating_count: 2, rating_avg: 3.5 }]);
+    await n.claro("minuto", [], { ms: (n.reloj += 20_000) });
+    assert.deepEqual((await pg.query("select rating_count,rating_avg::float a from dir_places where id=$1", [lugar])).rows, [{ rating_count: 2, a: 3.5 }]);
+  } finally { await n.stop(); await cierra(); }
+});
+
 test("what a claim leaves in a place: where its verification came from is written only when it goes up", { timeout: 100_000 }, async () => {
   const d = cliente(m, SITIO), lugar = uid(8001), claim = uid(9990);
   const pon = (n, nivel) => d.rpc("dir_claim_place_set", { p_place: lugar, p_actor: ANA, p_action: uid(9990 + n), p_claim_status: "claimed", p_level: nivel, p_claim: claim });

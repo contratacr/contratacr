@@ -1,6 +1,7 @@
 import type {Cambio} from '../decidir';
 import {bitacoraDe,BORRADO,corta,entre,NADIE,nunca,pone,recibosDe} from '../directorio';
 import {Falla} from '../errores';
+import {sumaDe} from '../promedio';
 import {columnas,type Fila,type Tabla} from '../tipos';
 import {canonica} from '../valores';
 
@@ -43,6 +44,12 @@ export const resenas:Tabla={permisos,
    :!['published','hidden'].includes(String(f.moderation_status))?`${t}moderation_status_check`:reply!==null&&(!entre(corta(reply),1,1000)||conDireccion(reply))?`${t}owner_reply_check`:f.owner_reply_revision!==null&&Number(f.owner_reply_revision)<=0?`${t}owner_reply_revision_check`
    :f.owner_reply_status!==null&&!['published','hidden'].includes(String(f.owner_reply_status))?`${t}owner_reply_status_check`:r<0.5||r>5||r*2!==Math.floor(r*2)?`${t}rating_check`:Number(f.revision)<=0?`${t}revision_check`:null;},
  antes:async(v,n,c)=>{const out=protege(v,n,c);await libre(v,out,c);return out;},
+ // With the places here, their stars are summed here; in Supabase, its trigger does it when the review arrives.
+ total:(cambios,c)=>{
+  if(c.busca('dir_places')?.en!=='datos_dir_places')return null;
+  const lugares=[...new Set(cambios.filter(([v,n])=>n&&(!v||v.rating!==n.rating||v.moderation_status!==n.moderation_status)).map(([,n])=>n!.place_id))];
+  return lugares.length?{en:'dir_places',claves:lugares.map(id=>({id})),...sumaDe(lugares)}:null;
+ },
  relaciones:[{tabla:'dir_places',aqui:'place_id',alla:'id',uno:true,llave:'dir_reviews_place_id_fkey'},{tabla:'dir_review_flags',aqui:'id',alla:'review_id',uno:false,llave:'dir_review_flags_review_id_fkey'},{tabla:'dir_review_helpful_votes',aqui:'id',alla:'review_id',uno:false,llave:'dir_review_helpful_votes_review_id_fkey'},
   {tabla:'dir_review_reply_history',aqui:'id',alla:'review_id',uno:false,llave:'dir_review_reply_history_review_id_fkey'}],
 };

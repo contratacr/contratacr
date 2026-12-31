@@ -182,6 +182,11 @@ export class Cambio{
    if(g.cambios.length)add(db.prepare(`update ${t.en} set ${cols.map((c,i)=>t.clave.includes(c)?'':`${c}=j.${at(i)}`).filter(Boolean).join(',')} from json_each(?1) j where ${t.clave.map(c=>`${t.en}.${c}=j.${at(cols.indexOf(c))}`).join(' and ')}`).bind(json(g.cambios)),{t,filas});
    if(g.nuevas.length)add(db.prepare(`insert into ${t.en}(${cols.join(',')}) select ${cols.map((_,i)=>at(i)).join(',')} from json_each(?1)`).bind(json(g.nuevas)),{t,filas});
   }
+  // After every row of the step is written.
+  for(const t of tablas.keys()){
+   const x=t.total?.([...this.puestos.values()].filter(p=>p.t===t).map(p=>[p.vieja,p.nueva] as const),this);if(!x)continue;
+   add(db.prepare(x.sql).bind(...x.valores));for(const k of x.claves)espejo.push([x.en,JSON.stringify(k)]);
+  }
   if(espejo.length){
    // One number for every change of this base: a row that is sent twice, or late, never goes back (datos_versiones, 987).
    add(db.prepare("insert into datos_numeros(tabla,n) values('espejo',1) on conflict(tabla) do update set n=n+1"));

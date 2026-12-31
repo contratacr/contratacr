@@ -1,6 +1,7 @@
 import {dirNormalize} from '../../directory/d1/encode';
 import {bitacoraDe,enTexto,entre,nunca,pone,recibosDe} from '../directorio';
 import {Falla} from '../errores';
+import {sumaAlLlegar} from '../promedio';
 import {columnas,type Fila,type Tabla} from '../tipos';
 
 // The main data of the businesses (migrations 270, 272 and later of Supabase): the place, its hours, its history, who manages it, its photos, their reports and the documents of the claims. What is left of the area is
@@ -52,7 +53,7 @@ const juntas=(f:Fila,...k:string[])=>k.map(x=>String(f[x]??'')).join(' ');
 const largo=(v:unknown,a:number,b:number)=>v===null||entre(v,a,b);
 const cumple=(v:unknown,r:RegExp)=>v===null||r.test(String(v));
 export const lugares:Tabla={permisos,
- nombre:'dir_places',en:'datos_dir_places',clave:['id'],unicas:{dir_places_slug_key:['slug']},
+ nombre:'dir_places',en:'datos_dir_places',clave:['id'],unicas:{dir_places_slug_key:['slug']},llega:sumaAlLlegar,
  columnas:columnas('id:uuid slug:texto vertical_id:texto name:texto name_normalized:texto? country_code:texto currency:texto admin_area_1:texto? admin_area_2:texto? admin_area_3:texto? locality:texto? address_line:texto? lat:numero(9,6)? lng:numero(9,6)? location_precision:texto phone:texto? website:texto? email:texto? attributes:json status:texto verification_level:texto rating_avg:numero(3,2)? rating_count:entero revision:entero created_at:hora updated_at:hora claim_status:texto search_haystack:texto?'),
  // `search_tsv` is only of the search, which Supabase answers over the mirror.
  generadas:{name_normalized:f=>dirNormalize(f.name as string),search_haystack:f=>{const a=(objeto(f.attributes)?f.attributes:{}) as Fila,de=(k:string)=>a[k]==null?'':typeof a[k]==='object'?enTexto(a[k]):String(a[k]);
