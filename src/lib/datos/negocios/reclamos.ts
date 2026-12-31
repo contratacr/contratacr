@@ -16,7 +16,7 @@ const HEX=/^[a-f0-9]{64}$/,CORREO=/^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)
 /** dir_website_host */
 const anfitrion=(url:unknown)=>{const m=/^https?:\/\/([^/:?#]+)/.exec(url==null?'':String(url));return m?m[1]!.toLowerCase().replace(/^www\./,'')||null:null;};
 /** dir_mask_destination */
-const tapa=(v:unknown):string|null=>{if(v==null)return null;const s=String(v),at=s.indexOf('@');return at>=0?`${s.slice(0,s.split('@')[0]!.length>=4?2:1)}***@${s.split('@')[1]}`:`*** ${s.replace(/[^0-9]/g,'').slice(-4)}`;};
+export const tapa=(v:unknown):string|null=>{if(v==null)return null;const s=String(v),at=s.indexOf('@');return at>=0?`${s.slice(0,s.split('@')[0]!.length>=4?2:1)}***@${s.split('@')[1]}`:`*** ${s.replace(/[^0-9]/g,'').slice(-4)}`;};
 
 /** What says where the data of a place came from, and who has owned it: from the tables of the area in a decision or in a reading. */
 type Mira={fuera:Fuera;/** Where a datum of a place came from, the newest first. */dichos:(lugar:unknown,campo:string)=>Promise<Fila[]>;historia:(lugar:unknown,accion:string)=>Promise<Fila[]>;duennos:(lugar:unknown)=>Promise<Fila[]>};
@@ -42,7 +42,7 @@ async function correoElegible(m:Mira,p:Fila,ahora:number):Promise<boolean>{
  for(const x of f){const k=clase.get(x.source_id)!;if(AJENOS.includes(k)?reciente(x.observed_at):k!=='staff'&&reciente(x.recorded_at)&&!await confiable(x))return false;}
  return true;
 }
-const sms=async(x:Fuera)=>(await x.lee('dir_claim_settings?select=sms_enabled&limit=1'))[0]?.sms_enabled===true;
+export const sms=async(x:Fuera)=>(await x.lee('dir_claim_settings?select=sms_enabled&limit=1'))[0]?.sms_enabled===true;
 
 /** dir_claim_evidence_ok (680), with what SQL does when a part is missing: it does not say "false", and only a "false" is refused. So a review of documents without any, and a look up of Hacienda without its
  * score, pass here as in Postgres; the routes of the site ask for them before. */

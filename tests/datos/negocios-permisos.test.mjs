@@ -136,6 +136,14 @@ test("a business is added and changed only by the site for who it says: not by h
   assert.deepEqual(await m.filas("select count(*) n from datos_dir_places where slug='gimnasio-nuevo'"), [{ n: 0 }]);
 });
 
+test("the code to the phone and the permit of a pharmacy: only the site, only for who added the business and still owns it", { timeout: 60_000 }, async () => {
+  const pedidos = [["dir_owner_phone_send_code", { placeId: LUGAR, codeHash: "a".repeat(64) }], ["dir_owner_phone_verify", { placeId: LUGAR, codeHash: "a".repeat(64) }], ["dir_admin_pharmacy_verify", { actionId: id(), placeId: LUGAR, revision: 1, permitNumber: "PS-1", evidence: { kind: "document", reference: "abc" } }]];
+  for (const quien of [de(OTRA), de(DUENNA), { rol: "anon", persona: null }, de(DUENNA, { cerrada: true })]) for (const [f, p_input] of pedidos) no(await cliente(m, quien).rpc(f, { p_actor: DUENNA, p_input }), "42501");
+  // An owner that did not add it, another account and a manager: the same answer as for a place that is not there.
+  for (const actor of [DUENNA, OTRA, ENCARGADO]) for (const [f, p_input] of pedidos.slice(0, 2)) no(await d.rpc(f, { p_actor: actor, p_input }), "P0002");
+  assert.deepEqual(await m.filas("select count(*) n from datos_dir_place_phone_checks"), [{ n: 0 }]);
+});
+
 test("what is read by hand is of the table of the area: hidden there, it is not shown although the copy still publishes it", { timeout: 60_000 }, async () => {
   const lee = () => Promise.all(["dir_place_reviews_public", "dir_place_questions_public", "dir_place_about_public", "dir_place_offers_public", "dir_place_events_public", "dir_place_photos_public", "dir_place_attribute_state"].map(async (f) => [f, bien(await d.rpc(f, { p_slug: SLUG }))]));
   const antes = await lee(); assert.ok(antes.every(([, v]) => v !== null), JSON.stringify(antes));

@@ -5,7 +5,7 @@ export const ANA = uid(1), LUIS = uid(2), EVA = uid(3);
 const P = (n) => uid(900 + n);
 export const LUGARES = [["soda-uno", "restaurant", "published", "Soda Uno ñ", "Escazú", "San José", 4.25, 3], ["soda-dos", "restaurant", "published", "Soda Dos", null, "Heredia", null, 0], ["oculto", "restaurant", "hidden", "Oculto", null, null, null, 0], ["cerrado", "restaurant", "closed_permanently", "Cerrado", "Liberia", null, null, 0], ["farmacia", "pharmacy", "published", "Farmacia", null, null, null, 0], ["super", "grocery", "published", "Súper", null, null, null, 0]]
   .map(([slug, vertical_id, status, name, locality, admin_area_1, rating_avg, rating_count], i) => ({ id: uid(101 + i), slug, vertical_id, status, name, locality, admin_area_1, rating_avg, rating_count, attributes: [{ delivery: true, wifi: "x" }, { paymentMethods: ["sinpe"] }][i] ?? {} }));
-export const VERTICALES = [["restaurant", true, false], ["pharmacy", true, true], ["grocery", false, false]].map(([id, active, requires_license]) => ({ id, active, requires_license, name_es: `Es ${id}`, name_en: `En ${id}` }));
+export const VERTICALES = [["restaurant", true, false], ["pharmacy", true, true], ["grocery", false, false]].map(([id, active, requires_license]) => ({ id, active, requires_license, name_es: `Es ${id}`, name_en: `En ${id}`, ...(id === "pharmacy" ? { attribute_keys: ["licenseNumber"] } : {}) }));
 
 /** Tables whose truth is still in Supabase: they are not in D1, and the engine asks for them (_fuente.mjs answers here). An area adds its own in AJENAS, and their names in FUERA. */
 export const FUERA = ["profiles", "professionals", "employer_profiles", "moderation_holds"];

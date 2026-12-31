@@ -121,7 +121,7 @@ export const origen:Tabla={permisos:{service_role:{select:true,insert:true}},
 export const recibos:Tabla={...recibosDe('negocios','and=(or(input->>mediaId.not.is.null,and(input->>userId.not.is.null,input->>placeId.not.is.null),and(input->>claimId.not.is.null,input->>brandSlug.is.null,or(input->>method.not.is.null,result->>sendsLeft.not.is.null,result->>verified.not.is.null,result->>verificationLevel.not.is.null,result->>placeStatus.not.is.null)),and(input->>placeId.not.is.null,input->>revision.not.is.null,result->>verificationLevel.not.is.null),result->>expired.not.is.null))'),selladas:['input','result']};
 /** The log never changes, except to take out the words of who deletes their account. */
 // Its snapshots of a place carry its phone and e-mail.
-export const bitacora:Tabla={...bitacoraDe('negocios','kind=in.(photo,claim,place)',4_000_000_000_000),selladas:['before','after'],antes:(v,n,c)=>{if(!v||(n&&c.marcas.has('olvida')))return n;throw nunca();}};
+export const bitacora:Tabla={...bitacoraDe('negocios','kind=in.(photo,claim,place,permit)',4_000_000_000_000),selladas:['before','after'],antes:(v,n,c)=>{if(!v||(n&&c.marcas.has('olvida')))return n;throw nunca();}};
 
 const RUTA_DOC=/^dir-claims\/[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,100}$/;
 /** dir_claim_uploads (277): who uploaded which document for a claim. The file is in the private storage; never changed, and only the erasing of an account takes a row. */
@@ -173,4 +173,20 @@ export const sucesos:Tabla={permisos:{service_role:{select:true,insert:true}},
  revisa:f=>!unoDe(['opened','code_sent','code_failed','approved','rejected','expired','withdrawn'],f.event)?'dir_place_claim_events_event_check':null,
  antes:(v,n)=>{if(!v)return n;throw nunca();},
  relaciones:[{tabla:'dir_place_claims',aqui:'claim_id',alla:'id',uno:true,llave:'dir_place_claim_events_claim_id_fkey'}],
+};
+/** The code to the phone of a business its owner added (680, 750): one row a place. */
+export const chequeos:Tabla={permisos,
+ nombre:'dir_place_phone_checks',en:'datos_dir_place_phone_checks',clave:['place_id'],selladas:['otp_hash'],
+ columnas:columnas('place_id:uuid user_id:uuid otp_hash:texto? otp_expires_at:hora? otp_attempts:corto sends:corto window_started_at:hora last_sent_at:hora? verified_at:hora? created_at:hora'),
+ pone:{otp_attempts:()=>0,sends:()=>0,...pone('window_started_at','created_at')},
+ revisa:f=>{const t='dir_place_phone_checks_';return (f.otp_hash===null)!==(f.otp_expires_at===null)?`${t}check`:Number(f.otp_attempts)<0||Number(f.otp_attempts)>5?`${t}otp_attempts_check`
+  :f.otp_hash!==null&&!HEX.test(String(f.otp_hash))?`${t}otp_hash_check`:Number(f.sends)<0||Number(f.sends)>3?`${t}sends_check`:null;},
+ relaciones:delLugar('dir_place_phone_checks_place_id_fkey'),
+};
+/** The health permits of the pharmacies (277): never changed. */
+export const permisosSalud:Tabla={permisos:{service_role:{select:true,insert:true}},
+ nombre:'dir_place_permits',en:'datos_dir_place_permits',clave:['id'],
+ columnas:columnas('id:uuid place_id:uuid permit_number:texto authority:texto evidence:json verified_by:uuid action_id:uuid created_at:hora'),pone:pone('created_at'),
+ antes:(v,n)=>{if(!v)return n;throw nunca();},
+ relaciones:delLugar('dir_place_permits_place_id_fkey'),
 };

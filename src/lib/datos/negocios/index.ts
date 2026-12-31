@@ -8,10 +8,11 @@ import {valor} from '../valores';
 import {administrador,dejaSinEncargado,nivelSin,reclamoEnLugar} from './encargados';
 import {creaEquipo,creaPropio,pideAlta} from './altas';
 import {borraBorradores} from './borrador';
+import {compruebaTelefono,mandaAlTelefono,permisoDeFarmacia} from './comprobaciones';
 import {cambiaAtributos,cambiaPropio} from './duenno';
 import {cambiaLugar} from './lugar';
 import {abreReclamo,abreRevisado,cierra,decideEquipo,fila as cola_reclamos,leeCierre,mandaCodigo,opciones,retira,revisa,revisaCodigo,vence,ver,type Cierre} from './reclamos';
-import {bitacora,denuncias,documentos,encargados,fotos,historial,horas,lugares,origen,reclamos,recibos,sucesos} from './tablas';
+import {bitacora,denuncias,documentos,encargados,fotos,historial,horas,lugares,origen,reclamos,recibos,sucesos,chequeos,permisosSalud} from './tablas';
 
 // The photos of the businesses, the documents of the claims and who manages a place (docs/infra/puerta-de-datos.md). The place and who manages it are read from the tables of the area; the review a photo goes with is asked of Supabase until the reviews are here.
 const TOPES={resena:5,dia:20,lugar:80,denuncias:20,documentos:5,documentosDia:20};
@@ -176,7 +177,7 @@ async function cola(x:Lectura,{p_filter,p_limit}:Fila):Promise<unknown>{
 
 const solo=['service_role'] as const,escritura=(args:string,f:(c:Cambio,a:Fila)=>Promise<unknown>)=>({args:argumentos(args),pueden:solo,escribe:f});
 export const negocios:Area={
- nombre:'negocios',tablas:[lugares,horas,historial,encargados,reclamos,sucesos,fotos,denuncias,documentos,origen,recibos,bitacora],
+ nombre:'negocios',tablas:[lugares,horas,historial,encargados,reclamos,sucesos,fotos,denuncias,documentos,origen,recibos,bitacora,chequeos,permisosSalud],
  funciones:{
   dir_claim_upload_record:escritura('p_actor:uuid p_input:json',documento),
   dir_claim_open:escritura('p_actor:uuid p_input:json',abreReclamo),
@@ -203,6 +204,9 @@ export const negocios:Area={
   dir_admin_place_create:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,copias:['dir_verticals'],escribe:creaEquipo},
   dir_owner_place_update:escritura('p_actor:uuid p_member:uuid p_input:json',cambiaPropio),
   dir_owner_place_attributes_write:escritura('p_actor:uuid p_member:uuid p_input:json',cambiaAtributos),
+  dir_owner_phone_send_code:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,escribe:mandaAlTelefono},
+  dir_owner_phone_verify:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,copias:['dir_verticals'],escribe:compruebaTelefono},
+  dir_admin_pharmacy_verify:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,copias:['dir_verticals'],escribe:permisoDeFarmacia},
   dir_place_manager_mutate:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,escribe:administrador},
   dir_place_photo_object:{args:argumentos('p_id:uuid p_staff:si?'),pueden:solo,copias:['dir_places'],lee:objetoDe},
   dir_admin_photo_queue:{args:argumentos('p_filter:texto? p_limit:entero?'),pueden:solo,copias:['dir_places'],lee:cola},
@@ -212,7 +216,7 @@ export const negocios:Area={
  olvidaAlFinal:borraBorradores,
  olvida:async(c,persona)=>{
   const suyas=await c.filas(fotos,{uploader_id:persona}),mias=suyas.filter(m=>m.origin==='user');
-  const reportes=await c.filas(denuncias,{reporter_id:persona}),papeles=await c.filas(documentos,{uploader_id:persona});
+  const reportes=await c.filas(denuncias,{reporter_id:persona}),papeles=await c.filas(documentos,{uploader_id:persona}),codigos=await c.filas(chequeos,{user_id:persona});
   // Its captions in the log of the team, and in the receipt of who decided.
   const decididas=mias.length?await c.filas(bitacora,{sql:`t.kind='photo' and t.target_id in(select value from json_each(?1))`,valores:[JSON.stringify(mias.map(m=>m.id))]}):[];
   // Everything is read before anything is written. Who decided is never who uploaded, so these are not the receipts of this account.
@@ -235,6 +239,7 @@ export const negocios:Area={
   for(const g of decididas){const after=g.after as Fila;if(!('caption' in after))continue;const {caption:_,...queda}=after;void _;await c.cambia(bitacora,g,{after:queda});}
   for(const m of mias)if(m.status!=='removed'||[m.caption,m.alt_es,m.alt_en].some(v=>v!==null))await c.cambia(fotos,m,{status:'removed',caption:null,alt_es:null,alt_en:null,revision:Number(m.revision)+1,updated_at:c.ahora});
   for(const d of papeles)await c.borra(documentos,d);
+  for(const k of codigos)await c.borra(chequeos,k);
   for(const f of reportes)await c.cambia(denuncias,f,{reporter_id:null,visitor_hash:await sha(crypto.randomUUID()),input_hash:'0'.repeat(64),message:f.status==='open'?f.message:null});
  },
 };

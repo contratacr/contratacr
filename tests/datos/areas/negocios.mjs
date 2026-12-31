@@ -1,4 +1,5 @@
 // The place with its hours and history, who manages it (dir_place_manager_mutate), the photos of the businesses and the documents of the claims, as src/app/api/lugar/[slug]/fotos, src/app/api/fotos-lugar/[id], the panel of the team and the two reclamo/documentos routes ask for them.
+import { createHash } from "node:crypto";
 import { ANA, EVA, LUIS } from "../_llamadas.mjs";
 import { uid } from "../_motor.mjs";
 
@@ -14,7 +15,7 @@ export const AJENAS = {
   dir_places: [["foto-uno", "published", "claimed", "restaurant", "unverified"], ["foto-dos", "published", "unclaimed", "restaurant", "unverified"], ["foto-oculto", "hidden", "claimed", "restaurant", "unverified"], ["foto-farmacia", "published", "unclaimed", "pharmacy", "unverified"], ["foto-lleno", "closed_permanently", "unclaimed", "restaurant", "unverified"]]
     .map(([slug, status, claim_status, vertical_id, verification_level], i) => ({ id: P(i + 1), slug, status, claim_status, vertical_id, verification_level, name: `Foto ${i + 1}`, attributes: {} })),
   dir_place_managers: [[1, 1, ANA, "active"], [2, 3, ANA, "active"], [3, 1, JEFE, "revoked"], [4, 2, ANA, "active"]].map(([n, p, user_id, status]) => ({ id: uid(8200 + n), place_id: P(p), user_id, role: "owner", status, granted_by: ANA, claim_id: YA, ...(status === "revoked" ? { revoked_at: T, revoke_reason: "staff" } : {}) })),
-  dir_data_sources: ["owner", "community", "openverse", "osm", "contratacr", "staff", "equipo"].map((id) => ({ id, allows_phone: ["owner", "osm", "contratacr", "staff", "equipo"].includes(id), active: true, name: id, kind: ["owner", "osm", "staff"].includes(id) ? id : "partner", license: "x", attribution: "x", public_attribution: false })),
+  dir_data_sources: ["owner", "community", "openverse", "osm", "contratacr", "staff", "equipo"].map((id) => ({ id, allows_phone: ["owner", "osm", "contratacr", "staff", "equipo"].includes(id), active: true, name: id, kind: id === "contratacr" ? "staff" : ["owner", "osm", "staff"].includes(id) ? id : "partner", license: "x", attribution: "x", public_attribution: false })),
   dir_reviews: [{ id: R, place_id: P(2), author_id: LUIS, author_name_snapshot: "Luis", rating: 5, comment: "Muy bueno, con foto.", moderation_status: "published", revision: 1, created_at: "2020-01-01T00:00:00+00:00", updated_at: "2020-01-01T00:00:00+00:00" }],
 };
 export const FUERA = ["dir_data_sources", "dir_claim_settings", "profiles"];
@@ -237,6 +238,11 @@ const delEquipo = (d, n, place = {}, mas = {}, who = JEFE) => d.rpc("dir_admin_p
 const corrige = (d, n, input, who = DOS, member = null) => d.rpc("dir_owner_place_update", { p_actor: who, p_member: member, p_input: { actionId: A(6000 + n), placeId: lugarDe(1), ...input } });
 const contacto = (d, n, revision, place, who) => corrige(d, n, { revision, action: "contact", place }, who);
 const atributos = (d, n, revision, attributes, who = DOS, place = lugarDe(1)) => d.rpc("dir_owner_place_attributes_write", { p_actor: who, p_member: null, p_input: { actionId: A(6200 + n), placeId: place, revision, attributes } });
+const aTel = (d, n, huella = "a", who = DOS, mas = {}) => d.rpc("dir_owner_phone_send_code", { p_actor: who, p_input: { placeId: lugarDe(n), codeHash: huella.repeat(64), ...mas } });
+const delTel = (d, n, huella = "a", who = DOS, mas = {}) => d.rpc("dir_owner_phone_verify", { p_actor: who, p_input: { placeId: lugarDe(n), codeHash: huella.repeat(64), ...mas } });
+// The id of the place that the team creates with the action A(5807), as dir_derived_uuid makes it.
+const FARMACIA = createHash("md5").update(`ccr-dir:${A(5807)}:place`).digest("hex").replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12}).*/, "$1-$2-4$3-8$4-$5");
+const permiso = (d, n, mas = {}, who = JEFE) => d.rpc("dir_admin_pharmacy_verify", { p_actor: who, p_input: { actionId: A(6600 + n), placeId: FARMACIA, revision: 2, permitNumber: "PS-123", evidence: { kind: "document", reference: " Permiso 123 ", note: "  " }, ...mas } });
 const todoDe = (id, nombre) => [
   t(`el lugar de ${nombre}`, (d) => d.from("dir_places").select("slug,name,phone,website,email,address_line,attributes,status,verification_level,revision,claim_status").eq("id", id)),
   t(`el horario de ${nombre}`, (d) => d.from("dir_place_hours").select("weekday,seq,opens,closes").eq("place_id", id).order("weekday").order("seq")),
@@ -273,6 +279,24 @@ const ALTAS = [
   t("ese pedido de atributos otra vez", (d) => atributos(d, 2, 7, { sinpe: true, parking: false })), t("sin sinpe", (d) => atributos(d, 3, 8, { sinpe: false, parking: null })), t("sin decir de sinpe", (d) => atributos(d, 4, 9, { sinpe: null, accessible: true })),
   ...todoDe(lugarDe(1), "el propio al final"),
   t("quitar el segundo", (d) => d.rpc("dir_place_mutate", { p_actor: DOS, p_input: { action: "status", actionId: A(6400), placeId: lugarDe(2), revision: 3, status: "removed" } })), t("uno quitado no se corrige", (d) => d.rpc("dir_owner_place_update", { p_actor: DOS, p_member: null, p_input: { actionId: A(6401), placeId: lugarDe(2), revision: 4, action: "hours", hours: [] } })),
+  // The code to the phone of a draft of its owner (3 is one of DOS).
+  ...["anon", "ana", "eva"].flatMap((who) => [t("pedir el código al teléfono no", (d) => aTel(d, 3), who), t("comprobar el teléfono no", (d) => delTel(d, 3), who), t("permiso de farmacia no", (d) => permiso(d, 1), who)]),
+  t("código sin persona", (d) => aTel(d, 3, "a", null)), t("código mal pedido", (d) => aTel(d, 3, "a", DOS, { otra: 1 })), t("huella que no es", (d) => aTel(d, 3, "a", DOS, { codeHash: "x" })), t("código de un lugar que no es suyo", (d) => aTel(d, 3, "a", LUIS)), t("código de uno quitado", (d) => aTel(d, 2)),
+  t("comprobar sin pedir", (d) => delTel(d, 3)), t("pedir el código", (d) => dias(aTel(d, 3))), t("otro antes del minuto", (d) => aTel(d, 3, "b")),
+  t("código equivocado", (d) => delTel(d, 3, "c")), t("comprobar mal pedido", (d) => delTel(d, 3, "a", DOS, { otra: 1 })), t("comprobar el de otro", (d) => delTel(d, 3, "a", LUIS)),
+  t("el código bueno", (d) => delTel(d, 3)), t("el código bueno otra vez", (d) => delTel(d, 3)), t("pedir después de publicado", (d) => aTel(d, 3, "b")), ...todoDe(lugarDe(3), "el del teléfono"),
+  t("su código", (d) => d.from("dir_place_phone_checks").select("user_id,otp_hash,otp_attempts,sends").eq("place_id", lugarDe(3))),
+  t("la comprobación de otra persona", (d) => d.from("dir_place_phone_checks").insert({ place_id: lugarDe(1), user_id: LUIS }).select("sends")), t("no se le manda código", (d) => aTel(d, 1)),
+  t("con código de otra persona", (d) => d.from("dir_place_phone_checks").update({ otp_hash: "a".repeat(64), otp_expires_at: hace(-1) }).eq("place_id", lugarDe(1)).select("sends")), t("no se comprueba el de otra persona", (d) => delTel(d, 1)),
+  t("tres códigos hoy", (d) => d.from("dir_place_phone_checks").update({ user_id: DOS, sends: 3 }).eq("place_id", lugarDe(1)).select("sends")), t("el cuarto no", (d) => aTel(d, 1)),
+  t("se le quita el primero", (d) => d.from("dir_place_managers").update({ status: "revoked", revoked_at: T, revoke_reason: "staff" }).eq("place_id", lugarDe(1)).select("status")), t("ya sin él no pide código", (d) => aTel(d, 1)),
+  t("una farmacia del equipo", (d) => delEquipo(d, 7, { name: "Farmacia Del Equipo", vertical: "pharmacy" })),
+  ...[{ actionId: "x" }, { placeId: null }, { revision: "1" }, { evidence: null }, { permitNumber: "a" }, { authority: "x" }, { evidence: { kind: "otra", reference: "abc" } }, { evidence: { kind: "document", reference: "ab" } }, { evidence: { kind: "document", reference: "abc", otra: 1 } }, { otra: 1 }].map((m, i) => t(`permiso mal pedido ${i}`, (d) => permiso(d, 2, m))),
+  t("permiso de un lugar que no hay", (d) => permiso(d, 3, { placeId: uid(999) })), t("permiso de lo que no es farmacia", (d) => permiso(d, 4, { placeId: lugarDe(3), revision: 9 })), t("permiso con revisión pasada", (d) => permiso(d, 5, { revision: 1 })),
+  t("el permiso", (d) => permiso(d, 1)), t("el permiso otra vez", (d) => permiso(d, 1)), t("ese permiso cambiado", (d) => permiso(d, 1, { permitNumber: "OTRO-1" })),
+  t("la farmacia", (d) => d.from("dir_places").select("attributes,status,verification_level,revision").eq("id", FARMACIA)), t("sus permisos", (d) => d.from("dir_place_permits").select("id,permit_number,authority,evidence,verified_by").eq("place_id", FARMACIA)),
+  t("una farmacia sin publicar", (d) => propio(d, 9, { name: "Farmacia Propia", vertical: "pharmacy" }, {}, TRES)), t("su permiso la publica", (d) => permiso(d, 6, { placeId: lugarDe(9), revision: 3, authority: "Colegio", evidence: { kind: "inspection", reference: "visita", note: " vista " } })),
+  t("la que se publicó", (d) => d.from("dir_places").select("attributes,status,verification_level,revision").eq("id", lugarDe(9))), t("la historia de la que se publicó", (d) => d.from("dir_place_history").select("action,revision,after").eq("place_id", lugarDe(9)).order("revision")), t("su permiso", (d) => d.from("dir_place_permits").select("permit_number,authority,evidence").eq("place_id", lugarDe(9))),
   t("los borradores de la nueva", (d) => d.rpc("dir_account_draft_places", { p_user: DOS })), t("los borradores de la que pidió", (d) => d.rpc("dir_account_draft_places", { p_user: TRES })),
 ];
 
@@ -343,5 +367,6 @@ export const CAMBIOS = [["negocios/encargados.ts", "if(!mio)throw", "if(false)th
   ...[["(c.method='owner_created' or c.self_signup=1)", "1"], ["and o.status in('open','code_sent')) order", "and 0) order"], ["!siguen.has(f.claimant_id)", "true"]].map(([a, b]) => ["negocios/aqui.ts", a, b]),
   ...[["'owner_created' and t.created_at>?2\",p_actor,c.hace(DIA))>=3", "'owner_created' and t.created_at>?2\",p_actor,c.hace(DIA))>=9"], ["x.status==='published'&&", ""], ["x.estado==='draft'&&", "false&&"], ["<0.0007&&", "<0&&"], ["canonico(a.input)!==canonico(i)", "false"], ["||'slug' in pl", ""]].map(([a, b]) => ["negocios/altas.ts", a, b]),
   ...[["!['published','draft','hidden'].includes(String(p.status))", "false"], ["await editable(c,p_actor,p_member,pid);\n const r=", "const r="], ["x!=='sinpe'", "true"], ["!llaves.includes(k)||", ""], ["letras(v)>500", "false"]].map(([a, b]) => ["negocios/duenno.ts", a, b]),
+  ...[["if(p.status!=='draft')throw pendiente();\n if(!await", "if(!await"], ["if(van>=3)", "if(van>=9)"], ["c.ms-60_000", "c.ms-0"], ["if(k&&k.user_id!==actor)", "if(false)"], ["if(k.otp_hash!==huella)", "if(false)"], ["!k||k.user_id!==actor||", "!k||"], ["p.vertical_id!=='pharmacy'", "false"], ["if(suyas.some(m=>m.claim_id===r.id))", "if(true)"]].map(([a, b]) => ["negocios/comprobaciones.ts", a, b]),
   ...[["if(p.revision!==rev)throw", "if(false)throw"], ["if(p||rev!==0)throw", "if(false)throw"], ["ds.allows_phone!==true&&", "false&&"], ["ds.kind!=='staff')", "false)"], ["if(p!.status==='removed'&&", "if(false&&"], ["!llaves.includes(k)", "false"], ["&&p_actor===IMPORTADOR", ""], ["throw invalido('The vertical of a place cannot change')", "void 0"]].map(([a, b]) => ["negocios/lugar.ts", a, b]),
   [I, "if(u.uploader_id!==actor||u.claim_id!==cid||", "if("], [I, "if(await c.una(reclamos,{id:cid})||", "if("], [I, "||await c.cuenta(documentos,'t.claim_id=?1 and t.uploader_id<>?2',cid,actor)", ""], [I, ">=TOPES.documentos||", ">=99||"], [I, ">=TOPES.documentosDia", ">=999"], [TB, "clave:['path'],permisos:{service_role:{select:true,insert:true}}", "clave:['path'],permisos:{service_role:{select:true,insert:true,update:true}}"]];

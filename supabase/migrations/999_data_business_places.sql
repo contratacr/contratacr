@@ -10,11 +10,11 @@ end $$;
 
 insert into public.datos_tablas(tabla,area,siguen) values('dir_places','negocios','{area_sync_note,area_sync_note_row,area_sync_note_place,area_sync_note_view,area_sync_note_listing,dir_sync_note_place}'),
  ('dir_place_hours','negocios','{area_sync_note_place,dir_sync_note_child}'),('dir_place_history','negocios','{}'),('dir_place_managers','negocios','{area_sync_note,area_sync_note_row,dir_sync_note_child}'),
- ('dir_place_claims','negocios','{area_sync_note_view}'),('dir_place_claim_events','negocios','{}');
+ ('dir_place_claims','negocios','{area_sync_note_view}'),('dir_place_claim_events','negocios','{}'),('dir_place_phone_checks','negocios','{}'),('dir_place_permits','negocios','{}');
 -- Its parts of the tables of the whole directory grow with everything that is written of a place (who says each datum, the receipts of dir_place_mutate), the changes of who manages it and the claims (a claim of a brand also carries `claimId`: it is not of this area).
 update public.datos_tablas set parte='d.field in(''name'',''vertical'',''address'',''admin_areas'',''location'',''phone'',''website'',''email'',''attributes'',''hours'',''media'',''status'',''verification'')' where area='negocios' and tabla='dir_field_provenance';
 update public.datos_tablas set parte='d.input->>''mediaId'' is not null or (d.input->>''userId'' is not null and d.input->>''placeId'' is not null) or (d.input->>''claimId'' is not null and d.input->>''brandSlug'' is null and (d.input->>''method'' is not null or d.result->>''sendsLeft'' is not null or d.result->>''verified'' is not null or d.result->>''verificationLevel'' is not null or d.result->>''placeStatus'' is not null)) or (d.input->>''placeId'' is not null and d.input->>''revision'' is not null and d.result->>''verificationLevel'' is not null) or d.result->>''expired'' is not null' where area='negocios' and tabla='dir_place_actions';
-update public.datos_tablas set parte='d.kind in(''photo'',''claim'',''place'')' where area='negocios' and tabla='dir_moderation_log';
+update public.datos_tablas set parte='d.kind in(''photo'',''claim'',''place'',''permit'')' where area='negocios' and tabla='dir_moderation_log';
 
 -- dir_reviews_aggregate (274) and, first, whether the places are closed. It runs as whoever writes the review, who does not read datos_tablas: the closing is seen by its trigger.
 create or replace function public.dir_reviews_aggregate() returns trigger
@@ -45,8 +45,8 @@ create or replace function public.dir_account_erase_drafts(p_user uuid) returns 
 language plpgsql security invoker set search_path=public,pg_temp as $$
 declare p public.dir_places;d uuid;was jsonb;aid uuid;
 begin
- -- With the places in D1 the engine already erased the drafts (negocios/borrador.ts), and here their names say so. What is of them in tables that stay here goes now; nothing is written where there is nothing,
- -- because a closed table stops even that.
+ -- With the places in D1 the engine already erased the drafts (negocios/borrador.ts), and here their names say so. What is of them in tables that stay here goes now.
+ -- No row of a closed table is touched: nothing is written where there is nothing.
  for d in select distinct c.place_id from public.dir_place_claims c join public.dir_places x on x.id=c.place_id
    where (c.claimant_id=p_user or exists(select 1 from public.dir_place_managers m where m.place_id=c.place_id and m.user_id=p_user)) and x.status='removed' and x.name='Cuenta eliminada' order by 1 loop
   if exists(select 1 from public.dir_place_about where place_id=d) then delete from public.dir_place_about where place_id=d;end if;

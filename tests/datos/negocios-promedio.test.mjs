@@ -13,7 +13,7 @@ const bien = (r) => { assert.equal(r.error, null, JSON.stringify(r.error)); retu
 const JEFE = uid(4);
 
 test("Supabase: it sums while the places are open, not while they are closed, and sums them all again when they open", { timeout: 100_000 }, async () => {
-  const tablas = ["dir_place_history", "dir_place_managers", "dir_place_claims", "dir_place_claim_events", "dir_claim_uploads", "dir_place_media", "dir_place_media_flags"];
+  const tablas = ["dir_place_history", "dir_place_managers", "dir_place_claims", "dir_place_claim_events", "dir_claim_uploads", "dir_place_media", "dir_place_media_flags", "dir_place_phone_checks", "dir_place_permits"];
   const { pg, cierra } = await supabase({ antes: `create table dir_places(id uuid primary key,rating_avg numeric(3,2),rating_count int not null default 0,check((rating_avg is null)=(rating_count=0)));
     create table dir_reviews(id uuid primary key,place_id uuid not null references dir_places(id),rating numeric(2,1) not null,moderation_status text not null default 'published');
     create table dir_place_hours(id int);${tablas.map((t) => `create table ${t}(id int);`).join("")}
