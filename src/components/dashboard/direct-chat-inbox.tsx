@@ -336,7 +336,17 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   useLayoutEffect(() => { activeThreadRef.current = activeId; }, [activeId]);
   const [draft, setDraft] = useState(initialPendingDraft.payload?.draftMessage ?? "");
   const [query, setQuery] = useState("");
-  const [archivedCount, setArchivedCount] = useState(0);
+  // «Ver archivadas» solo sale si hay alguna (dueño, 2026-12-31). El número se recuerda: al volver o recargar, el enlace
+  // está desde la primera pintada; hasta saberlo no se muestra, para que no aparezca y desaparezca.
+  const archivedCountKey = userId ? `chat:archived-count:${userId}` : null;
+  const cachedArchivedCount = useDashboardCacheSnapshot<number>(archivedCountKey);
+  const [archivedCountState, setArchivedCountState] = useState<number | null>(null);
+  const archivedCount = archivedCountState ?? cachedArchivedCount ?? 0;
+  const setArchivedCount = useCallback((next: number | ((count: number) => number)) => setArchivedCountState((previous) =>
+    typeof next === "function" ? next(previous ?? (archivedCountKey ? getDashboardCache<number>(archivedCountKey) : null) ?? 0) : next), [archivedCountKey]);
+  useEffect(() => {
+    if (archivedCountKey && archivedCountState !== null) setDashboardCache(archivedCountKey, archivedCountState);
+  }, [archivedCountKey, archivedCountState]);
   // Los bloqueados son una bandeja aparte y no un filtro de la principal: son
   // conversaciones que ya no reciben nada, y mezclarlas con las vivas obligaría
   // a distinguirlas en cada fila.
@@ -812,22 +822,26 @@ export function DirectChatInbox({ alCambiarSubvista }: {
         setActiveId((current) => current || (pendingDraft ? DRAFT_CONVERSATION_ID : negocioAbiertoRef.current ? null : conversacionAlLado(rows[0]?.id)));
       }
       if (showArchived) {
-        setArchivedCount(json.conversations?.length ?? 0);
+        setArchivedCount(rows.length);
       } else if (!quiet) {
         // El conteo de archivadas es una segunda petición completa (seis
         // consultas en el servidor). En una recarga silenciosa —la que dispara
         // cada mensaje que llega— no cambia nada que se vea, así que solo se
         // pide cuando la persona abre o recarga Mensajes de verdad.
         fetch("/api/direct-chat?status=archived", { cache: "no-store" })
-          .then((archivedRes) => archivedRes.ok ? archivedRes.json() : { conversations: [] })
+          // A read that failed says nothing: the number known stays.
+          .then((archivedRes) => archivedRes.ok ? archivedRes.json() : null)
           .then((archivedJson) => {
-            if (!isCurrent()) return;
+            if (!archivedJson || !isCurrent()) return;
             const archivadas = Array.isArray(archivedJson.conversations) ? archivedJson.conversations as Conversation[] : [];
             // Ya vino la lista entera: queda lista para cuando se abra la bandeja.
             bandejasRef.current.archived = archivadas;
-            setArchivedCount(archivadas.length);
+            // A chat moved a moment ago counts where it went, even if this answer left before the server knew.
+            const contadas = new Set(archivadas.map((fila) => fila.id));
+            movimientosPendientes.current.forEach((destino, id) => { if (destino === "archived") contadas.add(id); else contadas.delete(id); });
+            setArchivedCount(contadas.size);
           })
-          .catch(() => { if (isCurrent()) setArchivedCount(0); });
+          .catch(() => {});
         // Los bloqueados se piden en el mismo momento y por la misma razón: la
         // entrada solo existe si hay algo adentro, así que hace falta saberlo
         // antes de pintar la lista. Quien nunca bloqueó no ve una puerta vacía.
@@ -842,7 +856,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       setListaFallida(true);
       setError(err instanceof Error ? err.message : isEn ? "Could not load messages." : "No se pudieron cargar los mensajes.");
     } finally { if (isCurrent()) setLoading(false); }
-  }, [inboxCacheKey, isEn, pendingDraft, pendingDraftPayload, showArchived, user?.id, userId]);
+  }, [inboxCacheKey, isEn, pendingDraft, pendingDraftPayload, setArchivedCount, showArchived, user?.id, userId]);
 
   const loadThread = useCallback(async (id: string, quiet = false, vacia = false) => {
     if (id === DRAFT_CONVERSATION_ID) {
@@ -1587,6 +1601,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       const json = await res.json().catch(() => ({}));
       setError(json.error || (isEn ? "Could not update the conversation." : "No se pudo actualizar la conversación."));
       bandejasRef.current[destino] = null;
+      setArchivedCount((count) => archivar ? Math.max(0, count - 1) : count + 1);
       void loadConversations(true);
       return;
     }
@@ -1776,7 +1791,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       icon={MessageSquareMore}
       title={tChat("emptyTitle")}
       description={tChat("emptyDescription")}
-      action={(
+      action={archivedCount > 0 && (
         <button type="button" onClick={() => updateArchiveView(true)} className="inline-flex items-center justify-center gap-1.5 text-sm font-bold text-[#008fc4] hover:underline">
           {tChat("viewArchived")}
           {/* Cuántas hay, con la misma pastilla que la fila "Archivados" de la lista. */}
@@ -2026,7 +2041,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               <SeparadorDeChat />
             </button>
           )}
-          {!vistaBloqueados && !showArchived && (nativeApp || archivedCount > 0) && (
+          {!vistaBloqueados && !showArchived && archivedCount > 0 && (
             // Como WhatsApp: el icono suelto, del alto de la palabra y centrado
             // en la columna de las fotos, para que «Archivados» empiece donde
             // empiezan los nombres y se lea con su mismo tamaño y color.

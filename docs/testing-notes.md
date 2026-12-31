@@ -8009,3 +8009,9 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 - [ ] /guias-de-precios/unhas y /guias-de-precios/depilacion: Gel X y cejas con su rango y las fuentes nuevas, con enlaces que abren.
 - [ ] /guias-de-precios/masajes, /unhas y /peluqueria: drenaje, manicure sin gel y corte de mujer muestran un típico más bajo que antes.
 
+
+## 2026-12-31 · Mensajes: «Ver archivadas» solo cuando hay algo archivado
+- [ ] Sin conversaciones archivadas no sale «Archivados» ni «Ver archivadas», en la app, la web y con la lista vacía o no.
+- [ ] Archivar una conversación lo muestra al momento (con su número); desarchivar la última deja «No hay conversaciones archivadas» con la flecha de vuelta, y al volver el enlace ya no está.
+- [ ] Al recargar con algo archivado, el enlace no aparece y desaparece.
+- Prueba: `tests/e2e/mensajes-sin-parpadeo.spec.ts`.
