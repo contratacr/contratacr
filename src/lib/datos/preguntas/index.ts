@@ -1,4 +1,4 @@
-import {dirPlaces,PUBLICO} from '../copias';
+import {PUBLICO} from '../copias';
 import type {Cambio} from '../decidir';
 import {administra,BORRADO,corta,DIA,entre,esPedido,letras,limpio,NADIE,olvidaRecibos,permite,recibo,texto,uuidDe} from '../directorio';
 import {Falla} from '../errores';
@@ -7,7 +7,7 @@ import {bitacora,conEnlace,denuncias,MOTIVOS,preguntas as tabla,recibos,respuest
 
 const TOPES={preguntas:5,delLugar:30,respuestas:20,porPregunta:3,denuncias:20},tope=(m:string,hint:string)=>new Falla('54000',m,{hint});
 /** Whether the place is seen by everybody (dir_place_public), and its state. */
-const lugar=async(c:Cambio,col:'id'|'slug',v:unknown)=>(await c.lee([dirPlaces.en],['id','open','status'],`select p.id c0,${PUBLICO} c1,p.status c2 from dir_places p where p.${col}=?1`,v))[0];
+const lugar=async(c:Cambio,col:'id'|'slug',v:unknown)=>{const L=c.busca('dir_places')!.en;return (await c.lee([L],['id','open','status'],`select p.id c0,${PUBLICO} c1,p.status c2 from ${L} p where p.${col}=?1`,v))[0];};
 
 /** dir_question_ask. The lock by person is the step: what is counted is counted again when it is saved. */
 async function pregunta(c:Cambio,{p_actor,p_input}:Fila,maneja:unknown):Promise<unknown>{
@@ -73,7 +73,7 @@ async function modera(c:Cambio,{p_actor,p_input}:Fila):Promise<unknown>{
 }
 /** dir_place_questions_public */
 async function publicas(x:Lectura,{p_slug}:Fila):Promise<unknown>{
- const donde=`(select p.id from dir_places p where p.slug=?1 and ${PUBLICO})`,last=`select q.id from ${tabla.en} q where q.place_id=${donde} and q.status='published' order by q.created_at desc,q.id desc limit 30`;
+ const donde=`(select p.id from ${x.en('dir_places')} p where p.slug=?1 and ${PUBLICO})`,last=`select q.id from ${tabla.en} q where q.place_id=${donde} and q.status='published' order by q.created_at desc,q.id desc limit 30`;
  const [n,qs,as]=await x.db.batch<Fila>([x.db.prepare(`select ${donde} id,(select count(*) from ${tabla.en} q where q.place_id=${donde} and q.status='published') n`).bind(p_slug),
   x.db.prepare(`select q.id,q.author_name_snapshot name,q.body,q.created_at from ${tabla.en} q where q.id in(${last}) order by q.created_at desc,q.id desc`).bind(p_slug),
   x.db.prepare(`select a.question_id,a.id,a.author_name_snapshot name,a.body,a.is_owner,a.created_at from ${respuestas.en} a where a.question_id in(${last}) and a.status='published' order by a.is_owner desc,a.created_at,a.id`).bind(p_slug)]);
@@ -88,7 +88,7 @@ async function cola(x:Lectura,{p_filter,p_limit}:Fila):Promise<unknown>{
   const w=filter==='flagged'?`t.id in(select f.target_id from ${denuncias.en} f where f.target_kind='${kind}' and f.status='open') and ${flagged}`:filter==='hidden'?"t.status='hidden'":'t.created_at>?2';
   return kind==='question'?`select 'question' kind,t.id,t.place_id,t.author_id,t.author_name_snapshot name,t.body,0 is_owner,t.status,t.moderation_reason reason,t.created_at at,null question from ${en} t where ${w}`
    :`select 'answer',t.id,q.place_id,t.author_id,t.author_name_snapshot,t.body,t.is_owner,t.status,t.moderation_reason,t.created_at,q.body from ${en} t cross join ${tabla.en} q on q.id=t.question_id where ${w}`;};
- const part=(kind:string)=>`select * from(${of(kind)} order by t.created_at desc limit ?1)`,q=x.db.prepare(`select i.*,p.slug,p.name place from(${part('question')} union all ${part('answer')}) i join dir_places p on p.id=i.place_id order by i.at desc limit ?1`);
+ const part=(kind:string)=>`select * from(${of(kind)} order by t.created_at desc limit ?1)`,q=x.db.prepare(`select i.*,p.slug,p.name place from(${part('question')} union all ${part('answer')}) i join ${x.en('dir_places')} p on p.id=i.place_id order by i.at desc limit ?1`);
  const {results}=await(filter==='flagged'||filter==='hidden'?q.bind(most):q.bind(most,new Date(Date.parse(x.ahora)-30*DIA).toISOString())).all<Fila>();if(!results.length)return [];
  const {results:fs}=await x.db.prepare(`select f.* from json_each(?1) j cross join ${denuncias.en} f where f.target_kind=j.value->>'$[0]' and f.target_id=j.value->>'$[1]' and f.status='open' order by f.created_at`).bind(JSON.stringify(results.map(i=>[i.kind,i.id]))).all<Fila>(),flags=await x.abre(denuncias,fs);
  return results.map(i=>({targetKind:i.kind,targetId:i.id,slug:i.slug,placeName:i.place,authorId:i.author_id,name:i.name,body:i.body,isOwner:i.is_owner===1,status:i.status,reason:i.reason,createdAt:i.at,question:i.question,
@@ -113,7 +113,8 @@ export const preguntas:Area={
   const qs=await c.filas(tabla,{author_id:persona}),as=await c.filas(respuestas,{sql:'t.author_id=?1 and t.member_id is null and t.is_owner=0',valores:[persona]}),flags=await c.filas(denuncias,{reporter_id:persona});
   const shown=[...corta(String(name??''))].slice(0,80).join(''),mine=name===null?[]:await c.filas(respuestas,{sql:'(t.member_id=?1 or(t.author_id=?1 and t.member_id is null)) and t.is_owner=1 and t.author_name_snapshot=?2',valores:[persona,shown]});
   const of=new Map<unknown,unknown>();for(const a of mine)of.set(a.id,(await c.una(tabla,{id:a.question_id}))!.place_id);
-  const names=new Map(of.size?(await c.fuera.lee(`dir_places?select=id,name&id=in.(${[...new Set(of.values())].join(',')})`)).map(p=>[p.id,[...String(p.name)].slice(0,80).join('')]):[]);
+  const ids=[...new Set(of.values())].map(String),sus=!ids.length?[]:c.fuera.negocios?await c.fuera.negocios.lugares('id',ids):await c.fuera.lee(`dir_places?select=id,name&id=in.(${ids.join(',')})`);
+  const names=new Map(sus.map(p=>[p.id,[...String(p.name)].slice(0,80).join('')]));
   for(const q of qs)await erase(tabla,q);for(const a of as)await erase(respuestas,a);
   for(const a of mine){const n=names.get(of.get(a.id));if(n&&n!==a.author_name_snapshot)await c.cambia(respuestas,a,{author_name_snapshot:n});}
   for(const f of flags)await c.cambia(denuncias,f,{reporter_id:null,message:f.status==='open'?f.message:null});

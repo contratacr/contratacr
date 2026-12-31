@@ -58,20 +58,25 @@ export const bitacoraDe=(area:string,parte:string,desde:number):Tabla=>({permiso
  revisa:f=>f.reason!==null&&!entre(f.reason,1,1000)?'dir_moderation_log_reason_check':null,
  antes:(v,n)=>{if(!v)return n;throw nunca();},
 });
-/** The places that somebody manages, now. */
+/** The places that somebody manages, now: from their table when `negocios` is here, and asked of Supabase while it is not. Never from the copy. */
 export async function administra(x:Fuera,persona:unknown):Promise<Set<string>>{
- if(typeof persona!=='string')return new Set();const r=await x.lee(`dir_place_managers?select=place_id&user_id=eq.${persona}&status=eq.active&limit=1000`);return new Set(r.map(m=>String(m.place_id)));
+ if(typeof persona!=='string')return new Set();if(x.negocios)return new Set(await x.negocios.manejados(persona));const r=await x.lee(`dir_place_managers?select=place_id&user_id=eq.${persona}&status=eq.active&limit=1000`);return new Set(r.map(m=>String(m.place_id)));
+}
+/** Whether a person manages this place now. */
+export async function maneja(x:Fuera,lugar:unknown,persona:unknown):Promise<boolean>{
+ if(typeof persona!=='string')return false;if(x.negocios)return (await x.negocios.manejados(persona,String(lugar))).length>0;
+ return (await x.lee(`dir_place_managers?select=id&place_id=eq.${String(lugar)}&user_id=eq.${persona}&status=eq.active&limit=1`)).length>0;
 }
 /** dir_business_role_of and dir_business_allows: whether a member of a team may do this for the business. */
 export async function permite(x:Fuera,miembro:string,duenno:string,que:string):Promise<boolean>{
  const r=await x.llama('dir_business_role_of',{p_member:miembro,p_owner:duenno});return typeof r==='string'&&await x.llama('dir_business_allows',{p_role:r,p_capability:que})===true;
 }
-/** dir_tool_authorize: the manager of a claimed place, or a person of their team whose role allows it. Asked of Supabase until the businesses are here. */
+/** dir_tool_authorize: the manager of a claimed place, or a person of their team whose role allows it. The team is of Supabase. */
 export async function autoriza(x:Fuera,actor:unknown,miembro:unknown,lugar:unknown,que:'read'|'listing.publish'):Promise<Fila>{
  if(typeof actor!=='string'||typeof lugar!=='string')throw new Falla('22023','Invalid tool access');
- const p=(await x.lee(`dir_places?select=id,slug,name,vertical_id,claim_status&id=eq.${lugar}`))[0];
+ const p=(x.negocios?await x.negocios.lugares('id',[lugar]):await x.lee(`dir_places?select=id,slug,name,vertical_id,claim_status&id=eq.${lugar}`))[0];
  if(!p)throw new Falla('P0002','Place not found');
- if(p.claim_status!=='claimed'||!(await x.lee(`dir_place_managers?select=id&place_id=eq.${lugar}&user_id=eq.${actor}&status=eq.active&limit=1`)).length)throw new Falla('42501','Only the manager of a claimed place',{hint:'dir_tool_not_manager'});
+ if(p.claim_status!=='claimed'||!await maneja(x,lugar,actor))throw new Falla('42501','Only the manager of a claimed place',{hint:'dir_tool_not_manager'});
  if(typeof miembro==='string'&&miembro!==actor&&!await permite(x,miembro,actor,que))throw new Falla('42501','Role does not allow this',{hint:'dir_tool_role'});
  return p;
 }

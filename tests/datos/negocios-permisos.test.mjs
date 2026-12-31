@@ -1,0 +1,128 @@
+// Run: node --test tests/datos/negocios-permisos.test.mjs
+// Who may act for a business, with `negocios` here and while it is not (docs/infra/puerta-de-datos.md). Each of the three places that say who manages (the table of the area, the copy of every minute and Supabase) is
+// changed on its own: with the area here only its table counts, and while it is in Supabase only Supabase. Everybody is invented.
+import assert from "node:assert/strict";
+import test, { after, before } from "node:test";
+import { cliente, de, motor, SITIO, uid } from "./_motor.mjs";
+import { siembra } from "./_siembra.mjs";
+
+const DUENNA = uid(41), ENCARGADO = uid(42), OTRA = uid(43), AUTORA = uid(44), LUGAR = uid(7700), SLUG = "permiso-uno";
+const bien = (r) => { assert.equal(r.error, null, JSON.stringify(r.error)); return r.data; };
+const no = (r, code, hint) => { assert.equal(r.error?.code, code, JSON.stringify(r)); if (hint) assert.equal(r.error.hint, hint, JSON.stringify(r.error)); };
+let m, d, n = 0, G = {};
+const id = () => uid(7_000_000 + ++n);
+
+const mete = async (tabla, o) => { const k = Object.keys(o); await m.datos.prepare(`insert into ${tabla}(${k}) values(${k.map((_, i) => `?${i + 1}`)})`).bind(...Object.values(o)).run(); };
+const copia = (o) => ({ _k: o.id, _h: "x", _at: 1, _seen: 1, ...o });
+const prepara = async (cambios = []) => {
+  m = await motor({ cambios }); await siembra(m); d = cliente(m, SITIO);
+  const base = { id: LUGAR, slug: SLUG, vertical_id: "restaurant", name: "Permiso Uno", status: "published", claim_status: "claimed" };
+  await mete("datos_dir_places", base); const { claim_status: _, ...enCopia } = base; void _; await mete("dir_places", copia({ ...enCopia, claim_status: "claimed" }));
+  await mete("dir_place_details", copia({ id: LUGAR, attributes: "{}" }));
+  m.fuente.filas.dir_places.push({ ...base, verification_level: "unverified", attributes: {} });
+  for (const [quien, role] of [[DUENNA, "owner"], [ENCARGADO, "manager"]]) {
+    const g = { id: id(), place_id: LUGAR, user_id: quien, role, status: "active" }; G[quien] = g.id;
+    await mete("datos_dir_place_managers", { ...g, granted_by: DUENNA, claim_id: uid(999) }); await mete("dir_place_managers", copia(g)); m.fuente.filas.dir_place_managers.push({ ...g });
+  }
+};
+before(() => prepara(), { timeout: 120_000 });
+after(() => m.stop());
+
+/** Whether this person manages the place in the table of the area, and in what Supabase says. The copy stays as it was: active. */
+const enD1 = (quien, si) => m.datos.prepare(`update datos_dir_place_managers set status=?2,revoked_at=?3,revoke_reason=?4 where id=?1`).bind(G[quien], ...si ? ["active", null, null] : ["revoked", "2026-01-02T03:04:05+00:00", "staff"]).run();
+const enSupabase = (quien, si) => { m.fuente.filas.dir_place_managers.find((x) => x.id === G[quien]).status = si ? "active" : "revoked"; };
+
+const pregunta = (quien) => d.rpc("dir_question_ask", { p_actor: quien, p_input: { actionId: id(), questionId: id(), slug: SLUG, body: "¿Abren el domingo?", authorName: "Persona" } });
+const resena = async () => { const reviewId = id(); bien(await d.rpc("dir_review_submit", { p_actor: AUTORA, p_input: { actionId: id(), reviewId, slug: SLUG, revision: 0, rating: 4, comment: "Muy bueno todo", authorName: "Persona" } })); return reviewId; };
+let laResena;
+const contesta = (quien, reviewId) => d.rpc("dir_review_reply_write", { p_actor: quien, p_member: null, p_input: { actionId: id(), reviewId, reply: `Gracias ${n}` } });
+const porContestar = (quien) => d.rpc("dir_review_reply_targets", { p_actor: quien, p_slug: SLUG });
+const puedeVotar = async (quien) => bien(await d.rpc("dir_place_reviews_sorted", { p_slug: SLUG, p_sort: "recientes", p_after: null, p_actor: quien })).canVote;
+const voto = (quien) => d.rpc("dir_review_helpful_vote", { p_actor: quien, p_slug: SLUG, p_review_id: laResena, p_helpful: true });
+const atributo = (quien) => d.rpc("dir_place_attribute_answer", { p_actor: quien, p_input: { slug: SLUG, key: "parking", answer: "yes" } });
+const oferta = (quien) => d.rpc("dir_owner_offer_write", { p_actor: quien, p_member: null, p_input: { op: "end", offerId: id(), placeId: LUGAR } });
+const acerca = (quien) => d.rpc("dir_owner_place_about_write", { p_actor: quien, p_member: null, p_input: { actionId: id(), placeId: LUGAR, about: "Cocina de casa" } });
+const evento = (quien) => d.rpc("dir_event_mutate", { p_actor: quien, p_member: null, p_input: { actionId: id(), action: "create", eventId: id(), placeId: LUGAR, event: { title: "Feria del sábado", startsAt: new Date(Date.now() + 5 * 86_400_000).toISOString() } } });
+const lectura = (quien) => d.rpc("dir_owner_offers_read", { p_actor: quien, p_member: null, p_place: LUGAR });
+const foto = (quien) => { const mediaId = id(); return d.rpc("dir_place_photo_add", { p_actor: quien, p_member: null, p_input: { actionId: id(), mediaId, slug: SLUG, sha256: n.toString(16).padStart(64, "0"), width: 800, height: 600, path1600: `dir-places/${mediaId}/1600.webp`, path800: `dir-places/${mediaId}/800.webp`, path320: `dir-places/${mediaId}/320.webp`, url: `https://contratacr.com/api/fotos-lugar/${mediaId}` } }).then((r) => ({ ...r, mediaId })); };
+const quita = (quien, mediaId) => d.rpc("dir_place_photo_remove", { p_actor: quien, p_member: null, p_input: { actionId: id(), mediaId } });
+
+/** Everything that only who manages the place may do: refused. */
+const nada = async (quien) => {
+  no(await contesta(quien, laResena), "42501", "dir_reply_not_manager");
+  assert.equal(bien(await porContestar(quien)), null);
+  no(await oferta(quien), "42501", "dir_tool_not_manager"); no(await acerca(quien), "42501", "dir_tool_not_manager"); no(await evento(quien), "42501", "dir_tool_not_manager"); no(await lectura(quien), "42501", "dir_tool_not_manager");
+};
+
+test("with negocios here, who is taken off stops at once, although the copy and Supabase still say they manage", { timeout: 120_000 }, async () => {
+  laResena = await resena();
+  const suya = await foto(ENCARGADO); assert.equal(bien(suya).photo.status, "approved");
+  m.fuente.pedidas.length = 0;
+  no(await pregunta(ENCARGADO), "42501", "dir_qa_own_place"); no(await atributo(ENCARGADO), "42501", "dir_attr_own_place"); no(await voto(ENCARGADO), "42501", "review_vote_self");
+  assert.equal(await puedeVotar(ENCARGADO), false); assert.equal(bien(await porContestar(ENCARGADO)).length, 1); bien(await lectura(ENCARGADO)); bien(await acerca(ENCARGADO));
+  await enD1(ENCARGADO, false);
+  await nada(ENCARGADO);
+  assert.equal(await puedeVotar(ENCARGADO), true);
+  assert.equal(bien(await foto(ENCARGADO)).photo.status, "pending", "a picture of somebody who no longer manages waits for the team");
+  // Its own picture it may still take away; the one of the business of another manager, no.
+  const deLaDuenna = await foto(DUENNA); bien(deLaDuenna); no(await quita(ENCARGADO, deLaDuenna.mediaId), "42501", "dir_photo_not_owner");
+  bien(await pregunta(ENCARGADO)); bien(await atributo(ENCARGADO)); bien(await voto(ENCARGADO));
+  assert.ok(!m.fuente.pedidas.some((p) => /dir_place(s|_managers)$/.test(p)), `asked of Supabase: ${m.fuente.pedidas}`);
+  await enD1(ENCARGADO, true);
+});
+
+test("with negocios here, another account can do nothing of it, and who is only in the copy or in Supabase neither", { timeout: 120_000 }, async () => {
+  await nada(OTRA);
+  const deLaDuenna = await foto(DUENNA); bien(deLaDuenna); no(await quita(OTRA, deLaDuenna.mediaId), "42501", "dir_photo_not_owner");
+  assert.equal(bien(await foto(OTRA)).photo.status, "pending");
+  // The team never moderates what is of its own place.
+  const pendiente = await foto(OTRA);
+  no(await d.rpc("dir_admin_photo_moderate", { p_actor: DUENNA, p_input: { actionId: id(), mediaId: pendiente.mediaId, decision: "approve", expectedStatus: "pending" } }), "42501", "dir_review_self_moderation");
+});
+
+test("a closed account asks for nothing by itself", { timeout: 60_000 }, async () => {
+  // What a suspension stops in a business is checked by the routes of the site, before any of this: the engine does not know it, as the SQL functions do not.
+  const cerrada = cliente(m, de(DUENNA, { cerrada: true }));
+  for (const t of ["dir_places", "dir_place_managers"]) no(await cerrada.from(t).select("id"), "42501");
+  no(await cerrada.rpc("dir_owner_offers_read", { p_actor: DUENNA, p_member: null, p_place: LUGAR }), "42501");
+  no(await cliente(m, de(DUENNA)).rpc("dir_owner_offers_read", { p_actor: DUENNA, p_member: null, p_place: LUGAR }), "42501");
+});
+
+test("what is read by hand is of the table of the area: hidden there, it is not shown although the copy still publishes it", { timeout: 60_000 }, async () => {
+  const lee = () => Promise.all(["dir_place_reviews_public", "dir_place_questions_public", "dir_place_about_public", "dir_place_offers_public", "dir_place_events_public", "dir_place_photos_public", "dir_place_attribute_state"].map(async (f) => [f, bien(await d.rpc(f, { p_slug: SLUG }))]));
+  const antes = await lee(); assert.ok(antes.every(([, v]) => v !== null), JSON.stringify(antes));
+  await m.datos.prepare("update datos_dir_places set status='hidden' where id=?1").bind(LUGAR).run();
+  try {
+    // The offers of a place that is not published are an empty list, and the text about it too, as in SQL.
+    for (const [f, v] of await lee()) assert.ok(v === null || (Array.isArray(v) && !v.length), `${f}: ${JSON.stringify(v)}`);
+    no(await pregunta(OTRA), "P0002"); no(await atributo(OTRA), "P0002"); no(await voto(OTRA), "P0002");
+  } finally { await m.datos.prepare("update datos_dir_places set status='published' where id=?1").bind(LUGAR).run(); }
+});
+
+test("while negocios is in Supabase, only Supabase says who manages: not the table of the area nor the copy", { timeout: 120_000 }, async () => {
+  for (const estado of ["base", "yendo"]) {
+    await m.estado("negocios", estado);
+    enSupabase(ENCARGADO, false); await enD1(ENCARGADO, true);
+    for (const f of [oferta, acerca, evento, lectura]) no(await f(ENCARGADO), "42501", "dir_tool_not_manager");
+    no(await contesta(ENCARGADO, laResena), "42501", "dir_reply_not_manager");
+    enSupabase(ENCARGADO, true); await enD1(ENCARGADO, false);
+    bien(await lectura(ENCARGADO)); bien(await acerca(ENCARGADO)); bien(await contesta(ENCARGADO, laResena));
+    for (const f of [oferta, acerca, evento, lectura]) no(await f(OTRA), "42501", "dir_tool_not_manager");
+  }
+});
+
+test("coming back, the table of the area is still the one that decides", { timeout: 60_000 }, async () => {
+  await m.estado("negocios", "volviendo"); enSupabase(ENCARGADO, true); await enD1(ENCARGADO, false);
+  await nada(ENCARGADO);
+  await m.estado("negocios", "base"); bien(await lectura(ENCARGADO));
+});
+
+// The comparator runs with every area here: the mistakes on purpose in what is asked of Supabase are noticed by this file.
+test("a mistake on purpose in what is asked of Supabase is noticed", { timeout: 200_000 }, async () => {
+  for (const [antes, despues, porLugar] of [["&status=eq.active&limit=1`", "&limit=1`", true], ["&status=eq.active&limit=1000", "&limit=1000", false]]) {
+    await m.stop(); await prepara([["directorio.ts", antes, despues]]);
+    const reviewId = porLugar ? null : await resena();
+    await m.estado("negocios", "base"); enSupabase(ENCARGADO, false);
+    bien(await (porLugar ? lectura(ENCARGADO) : contesta(ENCARGADO, reviewId)));
+  }
+});

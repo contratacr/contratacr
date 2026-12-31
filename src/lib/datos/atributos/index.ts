@@ -1,5 +1,5 @@
 import {ATTR_QUESTION_KEYS,attrKnown} from '../../directory/place-questions';
-import {dirPlaces,PUBLICO} from '../copias';
+import {PUBLICO} from '../copias';
 import type {Cambio} from '../decidir';
 import {administra,DIA,esPedido,texto} from '../directorio';
 import {Falla} from '../errores';
@@ -19,7 +19,7 @@ type Antes={maneja:Set<string>;lugar:{vertical_id:string;attributes:Fila}|null};
 async function contesta(c:Cambio,{p_actor,p_input}:Fila,antes:unknown):Promise<unknown>{
  if(p_actor===null||!esPedido(p_input,'slug','key','answer')||!['yes','no','unsure'].includes(texto(p_input,'answer')??''))throw new Falla('22023','Invalid answer');
  const {maneja,lugar}=antes as Antes,quien=p_actor as string,k=texto(p_input,'key'),answer=texto(p_input,'answer');
- const p=(await c.lee([dirPlaces.en],['id','open'],`select p.id c0,${PUBLICO} c1 from dir_places p where p.slug=?1`,texto(p_input,'slug')))[0];if(!p?.open||!lugar)throw new Falla('P0002','Place not found');
+ const L=c.busca('dir_places')!.en,p=(await c.lee([L],['id','open'],`select p.id c0,${PUBLICO} c1 from ${L} p where p.slug=?1`,texto(p_input,'slug')))[0];if(!p?.open||!lugar)throw new Falla('P0002','Place not found');
  const keys=preguntadas(lugar.vertical_id);if(k===null?!keys.length:!keys.includes(k)||attrKnown(lugar.attributes,k))throw new Falla('22023','Not asked here',{hint:'dir_attr_not_asked'});
  if(maneja.has(String(p.id)))throw new Falla('42501','The business edits its own details',{hint:'dir_attr_own_place'});
  const una=k===null?null:await c.una(tabla,{place_id:p.id,key:k,user_id:quien});
@@ -32,15 +32,17 @@ async function contesta(c:Cambio,{p_actor,p_input}:Fila,antes:unknown):Promise<u
 }
 /** dir_place_attribute_state */
 async function ve(x:Lectura,{p_slug,p_actor}:Fila):Promise<unknown>{
- const [p,l]=await x.db.batch<Fila>([x.db.prepare(`select p.vertical_id,d.attributes from dir_places p join dir_place_details d on d._k=p._k where p.slug=?1 and ${PUBLICO}`).bind(p_slug),
-  x.db.prepare(`select a.key,sum(a.answer='yes') y,sum(a.answer='no') n,max(a.user_id is ?2) mia from ${T} a where a.place_id=(select p.id from dir_places p where p.slug=?1) group by a.key`).bind(p_slug,p_actor)]);
+ // With `negocios` here the place keeps its own details; while it is not, they are in their copy.
+ const L=x.en('dir_places'),propia=L!=='dir_places';
+ const [p,l]=await x.db.batch<Fila>([x.db.prepare(`select p.vertical_id,${propia?'p':'d'}.attributes from ${L} p${propia?'':' join dir_place_details d on d._k=p._k'} where p.slug=?1 and ${PUBLICO}`).bind(p_slug),
+  x.db.prepare(`select a.key,sum(a.answer='yes') y,sum(a.answer='no') n,max(a.user_id is ?2) mia from ${T} a where a.place_id=(select p.id from ${L} p where p.slug=?1) group by a.key`).bind(p_slug,p_actor)]);
  const o=p!.results[0];return o?estado(o.vertical_id,JSON.parse(String(o.attributes??'{}')) as Fila,l!.results,p_actor===null?[]:l!.results.filter(f=>f.mia===1).map(f=>String(f.key))):null;
 }
 export const atributos:Area={
  nombre:'atributos',tablas:[tabla],
  funciones:{
   dir_place_attribute_answer:{args:argumentos('p_actor:uuid p_input:json'),pueden:['service_role'],copias:['dir_places'],escribe:contesta,antes:async(x,{p_actor,p_input}):Promise<Antes>=>{
-   const slug=esObjeto(p_input)?texto(p_input,'slug'):null,[maneja,l]=await Promise.all([administra(x,p_actor),slug===null?[]:x.lee(`dir_places?${new URLSearchParams({select:'vertical_id,attributes',slug:`eq.${slug}`})}`)]);return {maneja,lugar:(l[0]??null) as Antes['lugar']};}},
+   const slug=esObjeto(p_input)?texto(p_input,'slug'):null,[maneja,l]=await Promise.all([administra(x,p_actor),slug===null?[]:x.negocios?x.negocios.lugares('slug',[slug]):x.lee(`dir_places?${new URLSearchParams({select:'vertical_id,attributes',slug:`eq.${slug}`})}`)]);return {maneja,lugar:(l[0]??null) as Antes['lugar']};}},
   dir_place_attribute_state:{args:argumentos('p_slug:texto p_actor:uuid?'),pueden:['service_role'],copias:['dir_places','dir_place_details'],lee:ve},
  },
  // What it said goes on counting, of nobody: Supabase leaves the code of the account that is no longer there.

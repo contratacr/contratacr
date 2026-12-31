@@ -1,13 +1,13 @@
 import {PUBLICO} from '../copias';
 import type {Cambio} from '../decidir';
-import {autoriza,corta,DIA,entre,enTexto,esPedido,olvidaRecibos,recibo,texto,uuidDe} from '../directorio';
+import {autoriza,corta,DIA,entre,enTexto,esPedido,maneja,olvidaRecibos,recibo,texto,uuidDe} from '../directorio';
 import {Falla} from '../errores';
 import {argumentos,type Area,type Fila,type Fuera,type Lectura} from '../tipos';
 import {valor} from '../valores';
 import {administrador,dejaSinEncargado,leeSinEncargado,type SinEncargado} from './encargados';
 import {bitacora,denuncias,documentos,encargados,fotos,historial,horas,lugares,origen,recibos} from './tablas';
 
-// The photos of the businesses, the documents of the claims and who manages a place (docs/infra/puerta-de-datos.md). For the photos and the documents: the place, who manages it, the review a photo goes with and the claims are asked of Supabase until they are here.
+// The photos of the businesses, the documents of the claims and who manages a place (docs/infra/puerta-de-datos.md). The place and who manages it are read from the tables of the area; the review a photo goes with and the claims are asked of Supabase until they are here.
 const TOPES={resena:5,dia:20,lugar:80,denuncias:20,documentos:5,documentosDia:20};
 const objeto=(v:unknown):v is Fila=>typeof v==='object'&&v!==null&&!Array.isArray(v);
 const limpio=(v:string|null)=>corta((v??'').replace(/\s+/g,' '))||null;
@@ -21,8 +21,8 @@ async function publico(x:Fuera,p:Fila):Promise<boolean>{
  const v=(await x.lee(`dir_verticals?select=active,requires_license&id=eq.${String(p.vertical_id)}`))[0];
  return !!v&&v.active===true&&(v.requires_license!==true||p.verification_level==='license_verified');
 }
-const LUGAR='dir_places?select=id,slug,status,claim_status,vertical_id,verification_level';
-const maneja=async(x:Fuera,lugar:unknown,persona:unknown)=>typeof persona==='string'&&(await x.lee(`dir_place_managers?select=id&place_id=eq.${String(lugar)}&user_id=eq.${persona}&status=eq.active&limit=1`)).length>0;
+// These functions only run with the area here: the place and who manages it are its own.
+const lugarPor=async(x:Fuera,por:'id'|'slug',v:unknown):Promise<Fila|undefined>=>(await x.negocios!.lugares(por,[String(v)]))[0];
 
 /** dir_place_photo_add. The lock of the place is the step. */
 async function sube(c:Cambio,{p_actor,p_member,p_input}:Fila):Promise<unknown>{
@@ -34,7 +34,7 @@ async function sube(c:Cambio,{p_actor,p_member,p_input}:Fila):Promise<unknown>{
   ||!entre(cap??'x',1,200)||/(https?:\/\/|www\.)/i.test(cap??'')||!ruta('path1600',1600)||!ruta('path800',800)||!ruta('path320',320)||!['supabase','r2'].includes(texto(i,'store')??'supabase')
   ||('category' in i&&!['menu','food','interior','exterior','other'].includes(texto(i,'category')??''))||!new RegExp(`^https://[a-z0-9.-]+(:[0-9]+)?/api/fotos-lugar/${mid}$`).test(texto(i,'url')??''))throw mal();
  const prior=await recibo(c,recibos,actor,aid,i);if(prior)return prior;
- const slug=texto(i,'slug'),p=slug&&/^[a-z0-9](?:[a-z0-9-]{1,78}[a-z0-9])$/.test(slug)?(await c.fuera.lee(`${LUGAR}&slug=eq.${slug}`))[0]:undefined;
+ const slug=texto(i,'slug'),p=slug&&/^[a-z0-9](?:[a-z0-9-]{1,78}[a-z0-9])$/.test(slug)?await lugarPor(c.fuera,'slug',slug):undefined;
  if(!p||!await publico(c.fuera,p))throw new Falla('P0002','Place not found');
  // Who publishes at once: a manager of the claimed place, or a team member allowed to publish listings.
  let propia=false;
@@ -87,7 +87,7 @@ async function denuncia(c:Cambio,{p_actor,p_input}:Fila):Promise<unknown>{
  const quien=actor??vh!,h=await sha(enTexto({who:quien,media:mid,reason,message:msg}));
  const prior=await c.una(denuncias,{id:fid});if(prior){if(prior.input_hash!==h)throw new Falla('22023','Flag id reused');return {ok:true};}
  const m=await c.una(fotos,{id:mid});if(!m||m.status!=='active')throw new Falla('P0002','Photo not found');
- const p=(await c.fuera.lee(`${LUGAR}&id=eq.${String(m.place_id)}`))[0];if(!p||!await publico(c.fuera,p))throw new Falla('P0002','Photo not found');
+ const p=await lugarPor(c.fuera,'id',m.place_id);if(!p||!await publico(c.fuera,p))throw new Falla('P0002','Photo not found');
  if(actor!==null&&m.uploader_id===actor)throw new Falla('42501','Cannot report your own photo',{hint:'dir_photo_own_flag'});
  if(await c.una(denuncias,actor!==null?{media_id:mid,reporter_id:actor}:{media_id:mid,visitor_hash:vh}))return {ok:true};
  // Who reported is one of two columns: each one has its index.
@@ -138,17 +138,17 @@ async function documento(c:Cambio,{p_actor,p_input}:Fila):Promise<unknown>{
  return {path,kind:texto(i,'kind')};
 }
 
-const SITIO_LUGAR=`(select p.id from dir_places p where p.slug=?1 and ${PUBLICO})`;
+const L=lugares.en,SITIO_LUGAR=`(select p.id from ${L} p where p.slug=?1 and ${PUBLICO})`;
 /** dir_place_photos_public */
 async function publicas(x:Lectura,{p_slug}:Fila):Promise<unknown>{
  if(typeof p_slug!=='string'||!/^[a-z0-9](?:[a-z0-9-]{1,78}[a-z0-9])$/.test(p_slug))return null;
- const [p,fs]=await x.db.batch<Fila>([x.db.prepare(`select p.id from dir_places p where p.slug=?1 and ${PUBLICO}`).bind(p_slug),x.db.prepare(`select m.* from ${F} m where m.place_id=${SITIO_LUGAR} and m.status='active' and m.origin<>'seed' order by m.sort,m.created_at desc,m.id`).bind(p_slug)]);
+ const [p,fs]=await x.db.batch<Fila>([x.db.prepare(`select p.id from ${L} p where p.slug=?1 and ${PUBLICO}`).bind(p_slug),x.db.prepare(`select m.* from ${F} m where m.place_id=${SITIO_LUGAR} and m.status='active' and m.origin<>'seed' order by m.sort,m.created_at desc,m.id`).bind(p_slug)]);
  return p!.results.length?fs!.results.map(comoFoto):null;
 }
 /** dir_place_photo_object */
 async function objetoDe(x:Lectura,{p_id,p_staff}:Fila):Promise<unknown>{
  const filtro=p_staff===true?"m.status<>'removed'":`m.status='active' and ${PUBLICO}`;
- const m=(await x.db.prepare(`select m.path_1600,m.path_800,m.path_320,m.status,m.photo_store,m.attribution from ${F} m join dir_places p on p.id=m.place_id where m.id=?1 and m.origin<>'seed' and ${filtro}`).bind(p_id).all<Fila>()).results[0];
+ const m=(await x.db.prepare(`select m.path_1600,m.path_800,m.path_320,m.status,m.photo_store,m.attribution from ${F} m join ${L} p on p.id=m.place_id where m.id=?1 and m.origin<>'seed' and ${filtro}`).bind(p_id).all<Fila>()).results[0];
  return m?{path1600:m.path_1600,path800:m.path_800,path320:m.path_320,status:m.status,store:m.photo_store,attribution:m.attribution==null?null:JSON.parse(String(m.attribution))}:null;
 }
 /** dir_admin_photo_queue */
@@ -160,7 +160,7 @@ async function cola(x:Lectura,{p_filter,p_limit}:Fila):Promise<unknown>{
  const sin=`not exists(select 1 from ${D} f where f.media_id=m.id and f.status='open')`;
  const ids=filtro==='flagged'?reportadas:filtro==='pending'?`select * from(select m.id,coalesce(${ultima},m.created_at) k from ${F} m where m.status='pending' and m.origin<>'seed' order by k desc limit ?1)`:`${reportadas} and m.status<>'removed' union all ${otras(`m.origin<>'seed' and m.status<>'removed' and ${sin}`)}`;
  // A reported one that was removed is still in the reports, not among all.
- const {results}=await x.db.prepare(`select i.k,m.*,p.slug,p.name place from(select * from(${ids}) order by k desc limit ?1) i cross join ${F} m on m.id=i.id join dir_places p on p.id=m.place_id order by i.k desc`).bind(most).all<Fila>();if(!results.length)return [];
+ const {results}=await x.db.prepare(`select i.k,m.*,p.slug,p.name place from(select * from(${ids}) order by k desc limit ?1) i cross join ${F} m on m.id=i.id join ${L} p on p.id=m.place_id order by i.k desc`).bind(most).all<Fila>();if(!results.length)return [];
  const abiertas=await x.abre(denuncias,(await x.db.prepare(`select f.* from json_each(?1) j cross join ${D} f where f.media_id=j.value and f.status='open' order by f.created_at desc`).bind(JSON.stringify(results.map(m=>m.id))).all<Fila>()).results);
  const resenas=results.map(m=>m.review_id).filter(v=>typeof v==='string'),comentarios=new Map(resenas.length?(await x.fuera.lee(`dir_reviews?select=id,comment&id=in.(${[...new Set(resenas)].join(',')})`)).map(r=>[r.id,r.comment]):[]);
  return results.map(r=>{const m:Fila={...r,attribution:r.attribution==null?null:JSON.parse(String(r.attribution))},mias=abiertas.filter(f=>f.media_id===m.id),a=(m.attribution??{}) as Fila,de=(k:string,si='')=>a[k]==null?si:String(a[k]);

@@ -74,8 +74,10 @@ export type Funcion={
  antes?:(x:Fuera,args:Fila)=>Promise<unknown>;
 }&({/** With `antes`, what it gave is the third value. */lee:(x:Lectura,args:Fila,antes?:unknown)=>Promise<unknown>}|{escribe:(c:Cambio,args:Fila,antes:unknown)=>Promise<unknown>});
 /** What is still in Supabase: `lee`, rows of a table with a filter of the API; `llama`, a function that only reads. */
-export type Fuera={lee:(ruta:string)=>Promise<Fila[]>;llama:(nombre:string,args:Fila)=>Promise<unknown>};
-export type Lectura={fuera:Fuera;/** The arguments that were given: one that is left out is null, and its default is of the function. */dados:ReadonlySet<string>;db:D1Database;quien:Quien;ahora:string;abre:(tabla:Tabla,filas:Fila[])=>Promise<Fila[]>;huella:(v:string)=>Promise<string>};
+export type Fuera={lee:(ruta:string)=>Promise<Fila[]>;llama:(nombre:string,args:Fila)=>Promise<unknown>;/** Only with `negocios` here: then nothing of a place nor of who manages it is asked of Supabase. */negocios?:Negocios};
+/** The places and who manages them, from their own tables (negocios/aqui.ts). */
+export type Negocios={lugares:(por:'id'|'slug',valores:readonly string[])=>Promise<Fila[]>;/** The places that a person manages now; with `lugar`, only that one. */manejados:(persona:string,lugar?:string)=>Promise<string[]>};
+export type Lectura={fuera:Fuera;/** The table of a name, for a statement written by hand: the one of its area when it is here, the copy while it is not. */en:(n:string)=>string;/** The arguments that were given: one that is left out is null, and its default is of the function. */dados:ReadonlySet<string>;db:D1Database;quien:Quien;ahora:string;abre:(tabla:Tabla,filas:Fila[])=>Promise<Fila[]>;huella:(v:string)=>Promise<string>};
 export type Area={nombre:string;tablas:readonly Tabla[];funciones:Readonly<Record<string,Funcion>>;
  /** An account is being deleted: what is left of it in this area. */
  olvida?:(c:Cambio,persona:string,antes:unknown)=>Promise<void>;/** What `olvida` needs of Supabase, before. */antesDeOlvidar?:(x:Fuera,persona:string)=>Promise<unknown>};

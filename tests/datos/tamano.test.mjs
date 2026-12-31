@@ -31,8 +31,11 @@ const LLENA = [
   `insert into datos_moderation_marks(kind,id,retenida,at) ${serie(1_000)} select 'offer',${id(8)},1,${dia} from s`,
   `insert into dir_places(_k,_h,_at,_seen,id,slug,name,vertical_id,status,rating_count) ${serie(N)} select 'g'||n,'x',1,1,${id(1)},'negocio-'||n,'Negocio '||n,'restaurant','published',3 from s`,
   `insert into dir_place_details(_k,_h,_at,_seen,id,attributes) select _k,_h,_at,_seen,id,'{}' from dir_places`,
+  // With `negocios` here they are read from its tables: as many as in the copy.
+  `insert into datos_dir_places(id,slug,vertical_id,name,status,rating_count) ${serie(N)} select ${id(1)},'negocio-'||n,'restaurant','Negocio '||n,'published',3 from s`,
   `insert into datos_dir_place_attribute_answers(place_id,key,user_id,answer,created_at,updated_at) ${serie(N)} select iif(n<=1000,'${DOS}',${id(1)}),'parking',${id(9)},'yes',${dia},${dia} from s`,
   `insert into dir_place_managers(_k,_h,_at,_seen,id,place_id,user_id,status) ${serie(20_000)} select 'g'||n,'x',1,1,${id(2)},${id(1)},${id(9)},'active' from s`,
+  `insert into datos_dir_place_managers(id,place_id,user_id,role,granted_by) ${serie(20_000)} select ${id(2)},${id(1)},${id(9)},'manager',${id(9)} from s`,
   `insert into datos_dir_questions(id,place_id,author_id,author_name_snapshot,body,status,created_at) ${serie(N)} select ${id(3)},iif(n<=800,'${DOS}',${id(1)}),${id(9)},'Persona','¿Abren hoy?',iif(n%50,'published','hidden'),${dia} from s`,
   `insert into datos_dir_answers(id,question_id,author_id,author_name_snapshot,is_owner,body,status,created_at) ${serie(N)} select ${id(4)},${id(3)},${id(9, "n+1")},'Persona',0,'Sí','published',${dia} from s`,
   `insert into datos_dir_qa_flags(id,target_kind,target_id,reporter_id,reason,status,resolved_by,resolved_at,created_at) ${serie(20_000)} select ${id(5)},'question',${id(3)},${id(9)},'spam',iif(n<=300,'open','dismissed'),iif(n<=300,null,'${uid(4)}'),iif(n<=300,null,${B}),${dia} from s`,

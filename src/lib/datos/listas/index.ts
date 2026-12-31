@@ -1,5 +1,5 @@
 import type {Cambio} from '../decidir';
-import {dirPlaces,PUBLICO} from '../copias';
+import {PUBLICO} from '../copias';
 import {recibo} from '../directorio';
 import {Falla} from '../errores';
 import {argumentos,type Area,type Fila,type Lectura} from '../tipos';
@@ -31,7 +31,7 @@ async function cambiaLista(c:Cambio,{p_actor,p_input}:Fila):Promise<unknown>{
   if(old.revision!==rev)throw new Falla('PT409','List changed');
   const next={revision:rev+1};
   if(act==='add'||act==='remove'){
-   const place=(await c.lee([dirPlaces.en],['id','open'],`select p.id c0,${PUBLICO} c1 from dir_places p where p.slug=?1`,String(text('slug'))))[0];
+   const L=c.busca('dir_places')!.en,place=(await c.lee([L],['id','open'],`select p.id c0,${PUBLICO} c1 from ${L} p where p.slug=?1`,String(text('slug'))))[0];
    if(!place)throw new Falla('P0002','Place unavailable');pid=place.id as string;
    const it=await c.una(items,{list_id:lid,place_id:pid});
    if(act==='add'){
@@ -59,8 +59,8 @@ const zona=(p:Fila)=>[p.locality,p.admin_area_1].filter(x=>x!==null).join(', ');
 /** dir_saved_lists_mine. */
 async function mias(x:Lectura,{p_actor,p_slug}:Fila):Promise<unknown>{
  const [ls,ps]=await x.db.batch<Fila>([
-  x.db.prepare(`select l.id,l.name,l.revision,l.share_token,l.created_at,exists(select 1 from ${items.en} i join dir_places p on p.id=i.place_id where i.list_id=l.id and i.removed_at is null and p.slug=?2) has from ${tabla.en} l where l.owner_id=?1 and l.status='active' order by l.created_at,l.id`).bind(p_actor,p_slug),
-  x.db.prepare(`select i.list_id,p.slug,p.name,p.vertical_id,p.locality,p.admin_area_1 from ${tabla.en} l join ${items.en} i on i.list_id=l.id join dir_places p on p.id=i.place_id where l.owner_id=?1 and l.status='active' and i.removed_at is null and ${PUBLICO} order by i.added_at desc`).bind(p_actor)]);
+  x.db.prepare(`select l.id,l.name,l.revision,l.share_token,l.created_at,exists(select 1 from ${items.en} i join ${x.en('dir_places')} p on p.id=i.place_id where i.list_id=l.id and i.removed_at is null and p.slug=?2) has from ${tabla.en} l where l.owner_id=?1 and l.status='active' order by l.created_at,l.id`).bind(p_actor,p_slug),
+  x.db.prepare(`select i.list_id,p.slug,p.name,p.vertical_id,p.locality,p.admin_area_1 from ${tabla.en} l join ${items.en} i on i.list_id=l.id join ${x.en('dir_places')} p on p.id=i.place_id where l.owner_id=?1 and l.status='active' and i.removed_at is null and ${PUBLICO} order by i.added_at desc`).bind(p_actor)]);
  const open=await x.abre(tabla,ls!.results);
  return open.map((l,i)=>{const its=ps!.results.filter(p=>p.list_id===l.id).map(p=>({slug:p.slug,name:p.name,vertical:p.vertical_id,area:zona(p)}));
   return {listId:l.id,name:l.name,revision:l.revision,shareToken:l.share_token,createdAt:l.created_at,count:its.length,hasPlace:p_slug===null?null:ls!.results[i]!.has===1,places:its};});
@@ -69,7 +69,7 @@ async function mias(x:Lectura,{p_actor,p_slug}:Fila):Promise<unknown>{
 async function compartida(x:Lectura,{p_token}:Fila):Promise<unknown>{
  if(typeof p_token!=='string'||!/^[a-f0-9]{32}$/.test(p_token))return null;
  const h=await x.huella(p_token),[l,ps]=await x.db.batch<Fila>([x.db.prepare(`select name from ${tabla.en} where share_token_h=?1 and status='active'`).bind(h),
-  x.db.prepare(`select p.slug,p.name,p.vertical_id,v.name_es,v.name_en,p.locality,p.admin_area_1,p.rating_avg,p.rating_count from ${tabla.en} l join ${items.en} i on i.list_id=l.id join dir_places p on p.id=i.place_id join dir_verticals v on v.id=p.vertical_id where l.share_token_h=?1 and l.status='active' and i.removed_at is null and ${PUBLICO} order by i.added_at desc`).bind(h)]);
+  x.db.prepare(`select p.slug,p.name,p.vertical_id,v.name_es,v.name_en,p.locality,p.admin_area_1,p.rating_avg,p.rating_count from ${tabla.en} l join ${items.en} i on i.list_id=l.id join ${x.en('dir_places')} p on p.id=i.place_id join dir_verticals v on v.id=p.vertical_id where l.share_token_h=?1 and l.status='active' and i.removed_at is null and ${PUBLICO} order by i.added_at desc`).bind(h)]);
  return l!.results[0]?{name:l!.results[0].name,places:ps!.results.map(p=>({slug:p.slug,name:p.name,vertical:p.vertical_id,verticalNameEs:p.name_es,verticalNameEn:p.name_en,area:zona(p),rating:p.rating_avg,ratingCount:p.rating_count}))}:null;
 }
 

@@ -6,7 +6,7 @@ import {argumentos,type Area,type Fila,type Fuera,type Lectura} from '../tipos';
 import {valor} from '../valores';
 import {acerca,bitacora,conEnlace,eventos,historia,ofertas,recibos} from './tablas';
 
-// The offers, the text "about" and the events of a business. Who manages a place and its state are asked of Supabase until `negocios` is here.
+// The offers, the text "about" and the events of a business. Who manages a place and its state are asked of Supabase while `negocios` is there, and read from its tables once it is here.
 const TOPES={ofertas:5,eventosDia:10,eventosVivos:60};
 const objeto=(v:unknown):v is Fila=>typeof v==='object'&&v!==null&&!Array.isArray(v);
 /** CR has no summer time. */
@@ -114,22 +114,22 @@ async function modera(c:Cambio,{p_actor,p_input}:Fila):Promise<unknown>{
  await c.inserta(recibos,{actor_id:actor,action_id:aid,input:i,result});return result;
 }
 
-const lugarDe=`(select p.id from dir_places p where p.slug=?1 and p.status in('published','closed_permanently'))`;
+const lugarDe=(x:Lectura)=>`(select p.id from ${x.en('dir_places')} p where p.slug=?1 and p.status in('published','closed_permanently'))`;
 /** dir_place_about_public */
 async function acercaPublico(x:Lectura,{p_slug}:Fila):Promise<unknown>{
- const r=await x.db.prepare(`select a.about from ${acerca.en} a where a.place_id=${lugarDe}`).bind(p_slug).all<Fila>();return r.results[0]?.about??null;
+ const r=await x.db.prepare(`select a.about from ${acerca.en} a where a.place_id=${lugarDe(x)}`).bind(p_slug).all<Fila>();return r.results[0]?.about??null;
 }
 const corto=(o:Fila)=>({id:o.id,title:o.title,terms:o.terms,startsOn:o.starts_on,endsOn:o.ends_on,onCheckin:o.on_checkin===1});
 /** dir_place_offers_public */
 async function ofertasPublicas(x:Lectura,{p_slug}:Fila):Promise<unknown>{
- const {results}=await x.db.prepare(`select o.* from ${ofertas.en} o where o.place_id=(select p.id from dir_places p where p.slug=?1 and p.status='published') and o.status='active' and o.ends_on>=?2 and o.starts_on<=?2 order by o.ends_on,o.created_at`).bind(p_slug,hoy(x.ahora)).all<Fila>();
+ const {results}=await x.db.prepare(`select o.* from ${ofertas.en} o where o.place_id=(select p.id from ${x.en('dir_places')} p where p.slug=?1 and p.status='published') and o.status='active' and o.ends_on>=?2 and o.starts_on<=?2 order by o.ends_on,o.created_at`).bind(p_slug,hoy(x.ahora)).all<Fila>();
  return results.map(corto);
 }
 /** dir_place_events_public */
 async function eventosDeLugar(x:Lectura,{p_slug}:Fila):Promise<unknown>{
  if(typeof p_slug!=='string'||!/^[a-z0-9](?:[a-z0-9-]{1,78}[a-z0-9])$/.test(p_slug))return null;
- const [p,es]=await x.db.batch<Fila>([x.db.prepare(`select p.id from dir_places p where p.slug=?1 and ${PUBLICO}`).bind(p_slug),
-  x.db.prepare(`select e.* from ${eventos.en} e where e.place_id=(select p.id from dir_places p where p.slug=?1 and ${PUBLICO}) and e.status='published' and e.moderation_status='published' and e.starts_at>=?3 and coalesce(e.ends_at,e.starts_at)>=?2 order by e.starts_at,e.id`).bind(p_slug,x.ahora,new Date(Date.parse(x.ahora)-14*DIA).toISOString().slice(0,19))]);
+ const [p,es]=await x.db.batch<Fila>([x.db.prepare(`select p.id from ${x.en('dir_places')} p where p.slug=?1 and ${PUBLICO}`).bind(p_slug),
+  x.db.prepare(`select e.* from ${eventos.en} e where e.place_id=(select p.id from ${x.en('dir_places')} p where p.slug=?1 and ${PUBLICO}) and e.status='published' and e.moderation_status='published' and e.starts_at>=?3 and coalesce(e.ends_at,e.starts_at)>=?2 order by e.starts_at,e.id`).bind(p_slug,x.ahora,new Date(Date.parse(x.ahora)-14*DIA).toISOString().slice(0,19))]);
  if(!p!.results.length)return null;
  return es!.results.map(e=>({id:e.id,title:e.title,startsAt:e.starts_at,endsAt:e.ends_at,priceText:e.price_text,description:e.description}));
 }
@@ -137,7 +137,7 @@ async function eventosDeLugar(x:Lectura,{p_slug}:Fila):Promise<unknown>{
 async function cartelera(x:Lectura,{p_from,p_province,p_vertical,p_limit,p_offset}:Fila):Promise<unknown>{
  const d=(p_from??hoy(x.ahora)) as string,lim=Math.min(Math.max(Number(p_limit??30),1),60),off=Math.min(Math.max(Number(p_offset??0),0),5000);
  const desde=Date.parse(`${d}T06:00:00Z`),iso=(ms:number)=>`${new Date(ms).toISOString().slice(0,19)}+00:00`;
- const vigentes=`from ${eventos.en} e cross join dir_places p on p.id=e.place_id where e.status='published' and e.moderation_status='published' and e.starts_at>=?2 and coalesce(e.ends_at,e.starts_at)>=?1 and p.status='published'`;
+ const vigentes=`from ${eventos.en} e cross join ${x.en('dir_places')} p on p.id=e.place_id where e.status='published' and e.moderation_status='published' and e.starts_at>=?2 and coalesce(e.ends_at,e.starts_at)>=?1 and p.status='published'`;
  const filtro=`${vigentes} and (?3 is null or p.admin_area_1=?3) and (?4 is null or p.vertical_id=?4) and ${PUBLICO}`,a=[iso(desde),iso(desde-14*DIA)],b=[...a,p_province??null,p_vertical??null];
  const [n,ps,es]=await x.db.batch<Fila>([x.db.prepare(`select count(*) n ${filtro}`).bind(...b),x.db.prepare(`select distinct p.admin_area_1 a ${vigentes} and p.admin_area_1 is not null`).bind(...a),
   x.db.prepare(`select e.id,e.title,e.starts_at,e.ends_at,e.price_text,e.description,p.slug,p.name,p.vertical_id,p.admin_area_1,p.locality ${filtro} order by e.starts_at,e.id limit ?5 offset ?6`).bind(...b,lim,off)]);
@@ -164,7 +164,7 @@ async function misEventos(x:Lectura,_:Fila,antes:unknown):Promise<unknown>{
 async function cola(x:Lectura,{p_filter,p_limit}:Fila):Promise<unknown>{
  const most=Math.min(Math.max(Number(p_limit??50),1),200),filtro=p_filter??'new';
  const w=filtro==='new'?"t.reviewed=0 and t.moderation_status='published'":filtro==='hidden'?"t.moderation_status='hidden'":'t.updated_at>?2';
- const q=x.db.prepare(`select e.*,p.slug,p.name place from(select * from ${eventos.en} t where ${w} order by t.updated_at desc limit ?1) e cross join dir_places p on p.id=e.place_id order by e.updated_at desc`);
+ const q=x.db.prepare(`select e.*,p.slug,p.name place from(select * from ${eventos.en} t where ${w} order by t.updated_at desc limit ?1) e cross join ${x.en('dir_places')} p on p.id=e.place_id order by e.updated_at desc`);
  const {results}=await(filtro==='new'||filtro==='hidden'?q.bind(most):q.bind(most,new Date(Date.parse(x.ahora)-30*DIA).toISOString())).all<Fila>();
  return results.map(e=>({...comoEvento(e),slug:e.slug,placeName:e.place,reviewed:e.reviewed===1}));
 }

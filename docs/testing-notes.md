@@ -12,6 +12,8 @@ Apagado y **todavía no se puede encender**: `negocios` no está completa (`docs
 - [ ] Quien no administra un negocio no puede agregar ni quitar encargados.
 - [ ] El dueño agrega un encargado; el encargado no puede agregar ni quitar al dueño, y sí puede salirse.
 - [ ] Al borrar la cuenta del único encargado, el negocio queda sin reclamar y con su historial.
+- [ ] Al quitar a un encargado, en ese mismo momento deja de poder contestar reseñas y preguntas, publicar ofertas, eventos o "Sobre el negocio", y sus fotos quedan por aprobar.
+- [ ] Otra cuenta no puede nada de eso.
 
 ## Currículum, contactos y reglas de publicaciones por la puerta de datos (2026-12-30)
 
