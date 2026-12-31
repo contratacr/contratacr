@@ -13,5 +13,8 @@ const leerJerga=unaVezLeido((x:string):{y:string;tomados:string[]}=>{const tomad
  .replace(/\b([a-z]+|\d+) rojos?\b/g,(m,a:string)=>/^\d+$/.test(a)||numerosDichos(a).length?`${a} mil`:m)
  .replace(/\b(\d{1,2}) (?:and a half|y medi[oa]) (?=(?:hours?|hrs?|days?|weeks?|months?|horas?|dias?|semanas?|metros?|meters?|yards?)\b)/g,'$1.5 ').replace(/\b(\d{1,2}) (horas?|dias?|semanas?|metros?|kilos?|hours?|days?|weeks?) (?:y medi[oa]|and a half)\b/g,'$1.5 $2') .replace(/\ba grand and a half\b/g,'1500').replace(/((?:\b[a-z]+[ -]){0,2}(?:\b[a-z]+|\d+)) (?:and a half (?:thousand|grand|k)|(?:thousand|grand) and a half)\b/g,(m,a:string)=>{const n=numerosDichos(a).at(-1);return n&&n.end===a.length?`${a.slice(0,n.index)}${(n.valores[0]!+0.5)*1000}`:m;}).replace(/\ba grand\b/g,'1 thousand').replace(/\bgrand\b/g,'thousand').replace(/\ba thousand\b/g,'one thousand')
  .replace(/(\d)\s*(?:mil|k)\b/g,'$1 mil').replace(/(\d)([a-z])/g,'$1 $2');return {y,tomados};},100);
+/** What goes to a model, written in colones so that no zero is lost: «15 rojos», «2 rojos y medio», «2 melones y medio», and «tejas» when they are money (roof tiles stay). */
+const PLATA=/(?<![\d.,])(\d+) (tejas(?=$|[,.;?!]| y\b| (?:m[aá]s|menos|plus) \d+ (?:rojos|tejas|mil)\b| de adelanto\b)|(?<=\b(?:pag[oó]|pagaron|dio|dieron|dar|cobr[eéoó]) \d+ )tejas\b|rojos y medio\b(?! (?:d[ií]a|hora|mes|año|kilo|metro))|rojos\b(?! y med)|mel[oó]n(?:es)? y medio)/gi;
+export const enColones=(x:string):string=>x.replace(PLATA,(_,n:string,w:string)=>`₡${(+n+(/medio$/i.test(w)?.5:0))*(/^t/i.test(w)?100:/^m/i.test(w)?1e6:1000)}`);
 /** `tomados`: here goes what each word was read as. */
 export const conJerga=(x:string,tomados:string[]):string=>{const r=leerJerga(x);tomados.push(...r.tomados);return r.y;};

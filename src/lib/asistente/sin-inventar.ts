@@ -41,7 +41,7 @@ export const cambioLaCuenta=(antes:readonly string[],texto:string):boolean=>[...
 export function cifrasNuevas(antes:readonly string[],texto:string,previo=''):number[]|null{
  const xs=[...antes.slice(-6),texto],nuevas:number[]=[];
  for(const [i,x] of xs.entries()){const t=plegado(x);if(!i||!CAMBIA.test(t)||!xs.slice(0,i).some(y=>/\d/.test(y)))continue;
-  const c=/\b(?:perdon|sorry|actually|mejor|en realidad|no \d+)\b/.test(t)&&losCorregidos(xs.slice(0,i+1),true).cs.find(y=>y.turno===i);if(!c)return null;nuevas.push(c.nuevo);}
+  const c=/\b(?:perdon|sorry|actually|mejor|en realidad|no \d+)\b/.test(t)&&losCorregidos(xs.slice(0,i+1),true).cs.find(y=>y.turno===i);if(c)nuevas.push(c.nuevo);/* Round 140: an earlier one with no old figure is done with, if the answer on screen has all it said. */else{const ns=numerosDichos(x).filter(n=>n.valores[0]!>1),hay=numerosDichos(previo).flatMap(p=>p.valores);if(i===xs.length-1||!ns.length||!ns.every(n=>n.valores.some(v=>hay.includes(v))))return null;}}
  /* Said after it, and the answer before already had them: what comes next is built on that one. */return !CAMBIA.test(plegado(texto))&&nuevas.every(v=>numerosDichos(previo).some(n=>n.valores.includes(v)))?[]:nuevas;
 }
 
@@ -53,6 +53,21 @@ export function cambioMalHecho(texto:string,dichos:readonly string[],previo:stri
  if(!esCambio(texto))return false;const t=plegado(texto);
  const a=totalDe(previo),sabe=[...dichos,previo].flatMap(x=>numerosDichos(x).flatMap(n=>n.valores));/* In a change of how many they are the total repeats, and the share is new. */return a!==undefined&&totalDe(nuevo)===a&&numerosDichos(nuevo).every(n=>n.valores.some(v=>sabe.includes(v)))||/\b(?:quit[ea]\w*|remove|take (?:off|out)) (?:un|una|one|a) /.test(t)&&!/ (?:y|and) /.test(t)&&renglones(previo).filter(x=>!renglones(nuevo).includes(x)).length>1;
 }
+/** «Kevin puso las carnes, 32 mil», after a split (round 140): what one paid is part of the total and counts as theirs; it is not taken off before splitting. */
+export function unoPuso(texto:string,antes:readonly string[],l:L):string|null{
+ const q=/^\W*(?:(?:pero|y|but|and|ah|oh),? )?(\p{L}+|(?:mi|my) \p{L}+) (?:ya )?(?:puso|puse|pag(?:[oó]|u[eé])|compr[oéó]|paid|bought|covered|brought|put in)(?!\p{L})/iu.exec(texto),t=plegado(texto);
+ if(!q||!/\b(?:como qued\w*|como hacemos|cuanto|how much|now what|who owes|what now|leave)\b/.test(t)||/\b(?:aparte|extra|ademas|tambien|on top|separate\w*|also|besides|cada|each)\b/.test(t))return null;
+ const montos=(x:string)=>numerosDichos(x).flatMap(n=>n.valores[0]!>=(/\$|dollars?|dolares/i.test(x)?5:1000)?[n.valores[0]!]:[]),suyo=montos(texto);if(suyo.length!==1)return null;
+ for(const y of antes.slice(-3).reverse()){
+  const p=plegado(y),m=/\b(?:somos|entre|between|split (?:it )?) ?(\d{1,2})\b|\b(\d{1,2}) (?:of us|people|personas|amigos|friends)\b/.exec(p),T=montos(y);if(!m)continue;
+  const n=Number(m[1]??m[2]),x=suyo[0]!;if(T.length!==1||!(n>1&&x<T[0]!)||!/\b(?:cada|each|split|entre|a cuanto)\b/.test(p))return null;
+  const s=/\$|dollars?|dolares/i.test(y)?'$':'₡',d=(v:number)=>`${s}${cifra(Math.round(v*100)/100,l)}`,c=T[0]!/n,yo=/^(?:yo|i)$/i.test(q[1]!),quien=yo?l==='es'?'usted':'you':q[1]!.replace(/^mi /i,'su ').replace(/^my /i,'your '),Q=quien[0]!.toUpperCase()+quien.slice(1),r=x-c;
+  return l==='es'?`Lo que ${yo?'usted puso':`puso ${quien}`} es parte de los ${d(T[0]!)}, así que se reparte igual: ${d(T[0]!)} ÷ ${n} = ${d(c)} cada uno.\n${Q} ya puso ${d(x)}: ${r>0?`se le devuelven ${d(r)}`:r<0?`le falta poner ${d(-r)}`:'ya quedó al día'}. Los demás ponen ${d(c)} cada uno.\nSi eso iba aparte de la cuenta, dígamelo.`
+   :`What ${yo?'you':quien} paid is part of the ${d(T[0]!)}, so the split stays the same: ${d(T[0]!)} ÷ ${n} = ${d(c)} each.\n${Q} already paid ${d(x)}: ${r>0?`${yo?'you get':'gets'} ${d(r)} back`:r<0?`${d(-r)} still to pay`:'all settled'}. The others pay ${d(c)} each.\nIf that was on top of the bill, tell me.`;
+ }
+ return null;
+}
+
 /** «Es solo la mitad», under a receipt: what it says came in, and the job is twice that. */
 export function soloLaMitad(texto:string,previo:string,l:L):string|null{
  const m=/(?:la suma de|the sum of) ([₡$])(\d[\d.,]*\d)[^\n]*/.exec(previo);if(!m||!/^(?:(?:ah|pero|y|and|no|but),? )*(?:(?:es|era|fue|thats|that is|that was|its|it is) )?(?:solo|apenas|only|just) (?:la )?(?:mitad|half)\b/.test(plegado(texto).replace(/['’]/g,'')))return null;

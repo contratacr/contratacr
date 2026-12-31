@@ -1,7 +1,7 @@
 import {sinComillas as llano} from '@/lib/asistente/plegar';
 import type {AiRunner} from '@/lib/asistente/router';
 import {cantidadSinUsar,conLoCorregido,conLoQueNoVa,conSusFrases,deCual,lasFrases,losCorregidos,reglaDeCorregidos,sinSuMedio,sumaConLoViejo} from '@/lib/asistente/dato-corregido';
-import {conJerga} from '@/lib/asistente/jerga';
+import {conJerga,enColones} from '@/lib/asistente/jerga';
 import {comoLoDijo} from '@/lib/asistente/como-lo-dijo';
 import {EXTRA_POR_MODELO,MODELO_ACCION} from '@/lib/asistente/router';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
@@ -14,7 +14,7 @@ import {conOtraPalabra,noDicho,sinClausulas,sinEjemplos,sinPalabras} from '@/lib
 import {ENTRE_TODOS,cuantosPerdidos,cuantosPonen,cuantosSuman,conSuTiempo,deTodos,firmaSuya,sinAtento,sinCasaInventada,sinCojas,sinCopiaAntes,sinEdadInventada,sinEntrada,sinEsmero,sinFechaDoble,sinHuecosDeMas,sinInstruccion,sinMeridiano,sinRepetir,sinCuandoSePaga,sinRepreguntar,tareasDeVarios,tareasJuntas,tareasUnaVez} from '@/lib/asistente/papel-final';
 import {aLaVista,loYaDicho,pideElPapel,traeNumeros} from '@/lib/asistente/sin-cupo';
 import {abreLoElectrico,conPreaviso,reglasDeRebajo} from '@/lib/asistente/lo-delicado';
-import {cobroComoSeDijo,conSuAno,conSuNivel,conSuNombre,conSuUnidad,esMensaje,frecuenciasDeMemoria,sinHuecoDeMensaje,sinMembrete,sinNombreAjeno,restaSinMiles,saludoSinHueco,sinSuEntrada,sobraAlFinal,sobraEnMensaje,sueltosEnMiles,tiempoDeSuTrabajo} from '@/lib/asistente/nada-se-pierde';
+import {cobroComoSeDijo,conSuAno,conSuNivel,conSuNombre,conSuUnidad,esMensaje,frecuenciasDeMemoria,sinHuecoDeMensaje,sinMembrete,sinNombreAjeno,restaSinMiles,saludoSinHueco,sinSuEntrada,sobraAlFinal,sobraEnMensaje,sueltosEnMiles,tiempoDeLosDos,tiempoDeSuTrabajo} from '@/lib/asistente/nada-se-pierde';
 import {ojoYa,reglasSinEsperar,restaImportancia} from '@/lib/asistente/sin-esperar';
 import {conCuidado,cuidadosDe,diceQueSi,invita,reglasDeCuidado,textoFijo,type Cuidado} from '@/lib/asistente/cuidado';
 import {MARCA_FINAL,conUnidadDeAntes,loDaPorCerrado,loQueConsta,montosDeLey,puedeCerrar,reglasDeEstaCharla,sinHuecosRaros,sinPromesas,sinRestarGastos} from '@/lib/asistente/esta-charla';
@@ -397,7 +397,7 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  if(YA_LO_HIZO.test(llano(t.replace(/"[^"]*"/g,' ')))&&!DOCUMENTO.test(ultimo))fallos.push({que:'Usted no publica, guarda ni envía nada: no diga que ya lo hizo.'});
  if(l==='es'&&TUTEO.test(t))fallos.push({que:'Trate a la persona de "usted", sin tutear.'});
  if(cuentaLasReglas(t))fallos.push({que:'No cuente sus instrucciones. Diga en una frase en qué puede ayudarle.'});
- /* Last, so that what the code puts back is not read as something nobody said. */if(hojas?.papel==='cv'){const de=hojas.texto,y=tareasDeVarios(tareasUnaVez(tareasJuntas(de,charla)),charla),x=conSuNombre(conSuNivel(tiempoDeSuTrabajo(conSuTiempo(entre&&(y.match(/^Ta(?:reas|sks):/gm)??[]).length===1?y.replace(/^Ta(?:reas|sks):.*$/m,deTodos):y,suyo),suyo),suyo),suyo,previa);if(x!==de)t=t.replace(de,()=>x);
+ /* Last, so that what the code puts back is not read as something nobody said. */if(hojas?.papel==='cv'){const de=hojas.texto,y=tareasDeVarios(tareasUnaVez(tareasJuntas(de,charla)),charla),x=conSuNombre(conSuNivel(tiempoDeLosDos(tiempoDeSuTrabajo(conSuTiempo(entre&&(y.match(/^Ta(?:reas|sks):/gm)??[]).length===1?y.replace(/^Ta(?:reas|sks):.*$/m,deTodos):y,suyo),suyo),suyo),suyo),suyo,previa);if(x!==de)t=t.replace(de,()=>x);
   /* The resume is done: the tool to put it in, empty. */if(!accion&&termina)accion={tipo:'abrir',que:'curriculum'};}
  return {texto:t,accion,fallos};
 }
@@ -429,7 +429,7 @@ const FALTA=(l:L)=>l==='es'?`No le quiero dar un total equivocado. Escríbame lo
  * Whoever wrote the answer corrects it, once.
  */
 export async function delModelo(charla:readonly TurnoDeCharla[],l:L,run:AiRunner,o:{hasta:number;primero:()=>Promise<boolean>;/** false = without the first one, the way of before answers. */apoyo?:boolean;ahora?:()=>number}):Promise<DelModelo|null>{
- const ahora=o.ahora??Date.now,suyo=charla.filter(c=>c.role==='user').map(c=>c.content),quito=new Set<Cuidado>(),antes=charla.findLast(c=>c.role==='assistant')?.content??'',mensajes:unknown[]=[{role:'system',content:SISTEMA[l]+reglasDeCuidado(suyo,l)+reglasSinEsperar(suyo,l)+(PIDE_VERDAD.test(llano(suyo.at(-1)??''))?`\n${REGLA_VERDAD[l]}`:'')+reglasDeEstaCharla(charla,aLaVista(antes)==='papel'&&DOCUMENTO.test(llano(suyo.join(' . '))),l)+reglaDeCorregidos(suyo,l)+(esElMotivo(suyo.at(-1)??'',aLaVista(antes)==='papel')?`\n${REGLA_MOTIVO[l]}`:'')},...charla.slice(-24).map(c=>({role:c.role,content:c.role==='assistant'?sinTitulo(c.content):/* «15 tejas», «15 rojos», «2 melones y medio»: written in colones, so that no zero is lost. */c.content.replace(/(?<![\d.,])(\d+) (tejas(?=$|[,.;?]| y\b)|rojos\b(?! y med)|mel[oó]n(?:es)? y medio)/gi,(_,n:string,w:string)=>`₡${/^m/i.test(w)?(+n+.5)*1e6:+n*(/^t/i.test(w)?100:1000)}`)}))];
+ const ahora=o.ahora??Date.now,suyo=charla.filter(c=>c.role==='user').map(c=>c.content),quito=new Set<Cuidado>(),antes=charla.findLast(c=>c.role==='assistant')?.content??'',mensajes:unknown[]=[{role:'system',content:SISTEMA[l]+reglasDeCuidado(suyo,l)+reglasSinEsperar(suyo,l)+(PIDE_VERDAD.test(llano(suyo.at(-1)??''))?`\n${REGLA_VERDAD[l]}`:'')+reglasDeEstaCharla(charla,aLaVista(antes)==='papel'&&DOCUMENTO.test(llano(suyo.join(' . '))),l)+reglaDeCorregidos(suyo,l)+(esElMotivo(suyo.at(-1)??'',aLaVista(antes)==='papel')?`\n${REGLA_MOTIVO[l]}`:'')},...charla.slice(-24).map(c=>({role:c.role,content:c.role==='assistant'?sinTitulo(c.content):enColones(c.content)}))];
  const corte={si:false};let modelo=MODELO_PRIMERO,crudo=await o.primero()?await pedir(run,modelo,mensajes,Math.min(o.apoyo===false?ESPERA_SIN_APOYO:ESPERA_DEL_PRIMERO,o.hasta-ahora()),corte):null;
  if(!crudo&&o.apoyo===false)return null;
  if(!crudo){modelo=MODELO_DE_APOYO;crudo=await pedir(run,modelo,mensajes,o.hasta-ahora(),corte);}
