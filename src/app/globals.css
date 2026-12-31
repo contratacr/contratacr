@@ -3458,10 +3458,12 @@ html[data-pro-cambiando] [data-negocio-cabecera]::after { content: ""; position:
 :is([data-independent-pro], [data-pro-panel]) :is([data-pro-lead], [data-project-card], [data-task-center-item])[data-pro-row] > :is([data-lead-icon], [data-record-icon]) { left: -0.5rem; }
 :is([data-independent-pro], [data-pro-panel]) :is([data-pro-lead], [data-project-card], [data-task-center-item])[data-pro-row]:not([data-pro-row-open]) { padding-right: 3rem; }
 /* No loose line at the end (owner 2026-12-31): an empty notice and a group with its own heading are already set apart by space and
-   by the grey band, and the last row of a list has nothing to be split from. */
-[data-negocio-panel] #contenido :is(.ccr-empty-state, section[class*="rounded-"]:has(h2, h3)),
-[data-negocio-panel] #contenido :is([data-plegable], li, button[class*="min-h-[6"], label:has(input[type="checkbox"]))[class*="rounded-"][class*="border-[#"]:not([data-edition-option], [aria-haspopup], [role="combobox"]):last-child { border-bottom-width: 0 !important; }
-[data-negocio-panel] #contenido [data-fila-de-registro]:last-child { border-bottom-width: 0 !important; }
+   by the grey band, and the last row of a list has nothing to be split from. Phones: a computer has no grey bands, so there the lines still part the groups. */
+@media (max-width: 639.98px) {
+  [data-negocio-panel] #contenido :is(.ccr-empty-state, section[class*="rounded-"]:has(h2, h3)),
+  [data-negocio-panel] #contenido :is([data-plegable], li, button[class*="min-h-[6"], label:has(input[type="checkbox"]))[class*="rounded-"][class*="border-[#"]:not([data-edition-option], [aria-haspopup], [role="combobox"]):last-child { border-bottom-width: 0 !important; }
+  [data-negocio-panel] #contenido [data-fila-de-registro]:last-child { border-bottom-width: 0 !important; }
+}
 /* The tabs of a section (Cobros / Pagos, Gastos / Proveedores) stay whole under the header instead of being cut by it while the list
    scrolls (owner 2026-12-31). */
 @media (max-width: 1023.98px) {
