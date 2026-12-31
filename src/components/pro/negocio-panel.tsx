@@ -13,6 +13,8 @@ import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/la
 import { PANEL_LATERAL } from "@/components/layout/panel-lateral";
 import { SaveStatusProvider } from "@/components/dashboard/save-status-context";
 import { useSiteFeatures } from "@/components/site-features";
+import { NavMessagesIcon } from "@/components/layout/nav-messages-icon";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import { PanelBodyReady } from "@/components/ui/section-skeletons";
 import { EsqueletosSinEspera } from "@/components/ui/skeleton-continuity";
@@ -237,6 +239,13 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
             {hueco && telefono && <div id={hueco} className="h-11 w-11 shrink-0 empty:hidden" />}
             <div data-pro-section-actions-slot className={cn("flex shrink-0", proyecto && "min-h-11 min-w-11")} />
           </div>
+          {/* Mensajes and the bell, as on the home screens of the phone web. Also in the app: the bar of this panel has no Mensajes. */}
+          {user && inicio && telefono && (
+            <div data-negocio-avisos className="flex shrink-0 items-center gap-0.5 [&_a]:!text-white [&_button]:!text-white [&_a:hover]:!bg-white/10 [&_button:hover]:!bg-white/10">
+              <NavMessagesIcon />
+              <NotificationBell scope="all" />
+            </div>
+          )}
           {conAsistente && (
             <button type="button" data-asistente-cabecera aria-label={tCabecera("assistant")} aria-haspopup="dialog" onClick={() => window.dispatchEvent(new Event("contratacr:open-ai"))} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}>
               <Sparkles aria-hidden className="h-5 w-5" />
@@ -259,6 +268,12 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
             <h1 data-panel-section-title className={cn(CABECERA_TITULO, "flex-1")}>{titulo}</h1>
             {hueco && !telefono && <div id={hueco} className="h-11 w-11 shrink-0 empty:hidden" />}
             <div data-pro-section-actions-slot className={cn("flex shrink-0 items-center", proyecto && "min-h-11 min-w-11")} />
+            {user && !telefono && (
+              <div data-negocio-avisos className="flex shrink-0 items-center gap-0.5">
+                <NavMessagesIcon />
+                <NotificationBell scope="all" />
+              </div>
+            )}
           </div>
           <SaveStatusProvider>
             <div data-dashboard-current={pagina ? pagina.split("/")[0] : tab} className="dashboard-section-content min-w-0">
