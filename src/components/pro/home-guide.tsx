@@ -7,7 +7,7 @@ import {FilaDeRegistro} from '@/components/ui/fila-de-registro';
 import {closeProStep,navigatePro} from '@/lib/pro/navigation';
 import {openTeamSpace} from '@/lib/pro/team-navigation';
 import {crTodayISO} from '@/lib/time-cr';
-import {STEPS,STEPS_COOKIE,chooseSuggestions,closeSuggestion,emptyMemory,homeGuideSchema,memorySchema,openedSuggestion,showSuggestions,stepGo,stepsCookie,stepsLeft,stepsScope,suggestionCopy,suggestionId,MAX_SUGGESTIONS,type HomeGo,type HomeGuide,type Memory,type StepKey,type StepsLeft,type Suggestion} from '@/lib/pro/home-guide';
+import {STEPS,STEPS_COOKIE,chooseSuggestions,closeSuggestion,emptyMemory,homeGuideSchema,memorySchema,openedSuggestion,showSuggestions,stepGo,stepText,stepsCookie,stepsLeft,stepsScope,suggestionCopy,suggestionId,MAX_SUGGESTIONS,type HomeGo,type HomeGuide,type Memory,type StepKey,type StepsLeft,type Suggestion} from '@/lib/pro/home-guide';
 import {useProSearchParams} from './use-pro-search-params';
 
 /** What the server painted, until the home asks again (negocio-panel.tsx). */
@@ -66,7 +66,7 @@ export function HomeStepsBar(){
  return <button type="button" data-pro-steps={count} onClick={()=>navigatePro('pro_tools',{pasos:'1'})} className={'ccr-toque flex '+BAR+' w-full items-center gap-3 rounded-2xl border border-[#d8edf6] bg-[#f7fcff] px-4 py-3 text-left transition-colors hover:border-[#bfe6f4] hover:bg-[#effaff]'}>
   <span className="min-w-0 flex-1">
    <span className="block text-xs font-bold text-[#526277]">{en?`${count} ${count===1?'step':'steps'} left`:count===1?'Le falta 1 paso':`Le faltan ${count} pasos`}</span>
-   <span data-pro-steps-next className="mt-0.5 block break-words text-[15px] font-extrabold leading-snug text-[#162543]">{STEPS[left.missing[0]].text[en?'en':'es']}</span>
+   <span data-pro-steps-next className="mt-0.5 block break-words text-[15px] font-extrabold leading-snug text-[#162543]">{stepText(left.missing[0],left.business)[en?'en':'es']}</span>
    <span aria-hidden className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[#dfeef5]"><span className="block h-full rounded-full bg-[#009FD9]" style={{width:Math.max(4,Math.round(done/left.total*100))+'%'}}/></span>
   </span>
   <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-[#8aa0b4]"/>
@@ -80,7 +80,7 @@ export function HomeStepsList(){
  return <Modal title={title} ariaLabel={title} backLabel={en?'Back':'Volver'} onClose={()=>closeProStep('pasos')} mobilePresentation="fullscreen">
   <div data-pro-steps-list className="space-y-2">
    {!missing.length&&<p className="text-sm text-[#52627a]">{en?'There are no steps left.':'No le falta ningún paso.'}</p>}
-   {missing.map(key=><FilaDeRegistro key={key} icono={STEP_ICON[key]} titulo={STEPS[key].text[l]} atributos={{'data-pro-step':key,'data-done':'false'}} onClick={()=>go(stepGo(key,guide?.steps?.find(step=>step.key===key)?.missing),en)}/>)}
+   {missing.map(key=><FilaDeRegistro key={key} icono={STEP_ICON[key]} titulo={stepText(key,guide?.steps?.find(step=>step.key===key)?.missing)[l]} atributos={{'data-pro-step':key,'data-done':'false'}} onClick={()=>go(stepGo(key,guide?.steps?.find(step=>step.key===key)?.missing),en)}/>)}
    {!!done.length&&<ul aria-label={en?'Done':'Listos'} className="space-y-1 pt-2">{done.map(({key})=><li key={key} data-pro-step={key} data-done="true" className="flex min-h-11 items-center gap-3 px-4 text-sm font-semibold text-[#52627a]"><CheckCircle2 aria-hidden className="h-5 w-5 shrink-0 text-[#18794e]"/><span className="min-w-0 break-words">{STEPS[key].text[l]}<span className="sr-only">{en?' (done)':' (listo)'}</span></span></li>)}</ul>}
   </div>
  </Modal>;

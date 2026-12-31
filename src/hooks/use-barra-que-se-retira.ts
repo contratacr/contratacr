@@ -4,7 +4,7 @@ import { seEstaReponiendo } from "@/lib/volver-por-historial";
 
 /**
  * The bar at the foot of the app slides away while reading down and comes back on a quick move up or at the top. One logic for the
- * bar of ContrataCR (native-bottom-nav.tsx) and the one of «Mi negocio» (barra-del-negocio.tsx).
+ * bar of ContrataCR (native-bottom-nav.tsx).
  * `pantalla`: another screen starts with the bar shown. `documento`: the page itself is what scrolls, not a list inside it.
  * `claseOculta`: put on <html> and <body> while the bar is away, so the notices above it can come down.
  */

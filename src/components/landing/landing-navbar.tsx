@@ -1171,14 +1171,17 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const capaDelMenu = useRef<CapaAbierta | null>(null);
   const cerrarCajon = useCallback((event?: React.MouseEvent<HTMLElement>) => {
     window.dispatchEvent(new Event("contratacr:close-ai"));
-    const destino = event?.currentTarget?.tagName === "A" ? (event.currentTarget as HTMLAnchorElement).pathname : null;
-    // A link: the menu stays on screen until the new page is ready, but its entry of the history leaves now, so the new
-    // page goes right after this one («atrás» and «adelante» between the two, with nothing of the menu in between).
-    if (destino) capaDelMenu.current?.cerrar();
+    const enlace = event?.currentTarget?.tagName === "A" ? (event.currentTarget as HTMLAnchorElement) : null;
+    const destino = enlace ? enlace.pathname + enlace.search : null;
+    const otraPantalla = destino !== null && destino !== window.location.pathname + window.location.search;
+    // A link to another screen: the menu stays until that screen is ready, and the screen takes the menu's entry of the
+    // history (never a step back first: the iPhone's back swipe then showed this screen with the menu open).
+    if (otraPantalla) capaDelMenu.current?.entregar();
+    else if (destino) capaDelMenu.current?.cerrar();
     // Abrir algo desde el menú es una navegación nueva: el candado del cuerpo
     // no debe devolver la altura vieja sobre la pantalla que entra.
     if (destino) olvidarDesplazamientoGuardado();
-    if (destino && destino !== window.location.pathname) {
+    if (otraPantalla) {
       document.documentElement.classList.add("ccr-menu-sin-cierre");
       if (esperandoPantalla.current) window.clearTimeout(esperandoPantalla.current);
       // Por si la navegación no llega: a los 4 s se cierra igual.
@@ -1199,7 +1202,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     setMobileOpen(false);
     // Not cleared on cleanup: a quick second navigation (or the navbar unmounting) must not leave the class behind.
     window.setTimeout(() => document.documentElement.classList.remove("ccr-menu-sin-cierre"), 600);
-  }, [pathname]);
+  }, [pathname, currentSearchParams]);
 
   const irAlInicio = useCallback((event: React.MouseEvent<HTMLAnchorElement>) => {
     if (!nativeApp) return;
@@ -1401,10 +1404,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   useEffect(() => {
     if (!mobileOpen || sobrePantalla || !mobileMenuRef.current?.getClientRects().length) return;
     // `sigueDireccion`: the language button rewrites the address with the menu open; closing keeps the new one.
-    const capa = abrirCapa({ camino: [0], sigueDireccion: true, alVolver: () => setMobileOpen(false) });
+    const capa = abrirCapa({ camino: [0], sigueDireccion: true, fondoSuelto: !nativeApp, alVolver: () => setMobileOpen(false) });
     capaDelMenu.current = capa;
     return () => { capa.cerrar(); if (capaDelMenu.current === capa) capaDelMenu.current = null; };
-  }, [mobileOpen, sobrePantalla]);
+  }, [mobileOpen, nativeApp, sobrePantalla]);
   // Escape cierra el menú (teclado de computadora o de iPad).
   useEffect(() => {
     if (!mobileOpen) return;

@@ -32,9 +32,9 @@ export function CampaignAppLinks() {
     if (!native) return;
     let disposed = false;
     let receivedLiveLink = false;
-    const pending = window as unknown as { __ccrAppLinkPending?: string; __ccrLaunchHandled?: boolean };
+    const pending = window as unknown as { __ccrAppLinkPending?: string; __ccrLaunchHandled?: boolean; __ccrLaunchQuiet?: boolean };
     const needsLaunch = !pending.__ccrLaunchHandled;
-    if (needsLaunch) setAppLinkPending("resolving-launch");
+    if (needsLaunch && !pending.__ccrLaunchQuiet) setAppLinkPending("resolving-launch");
     let remove: (() => Promise<void>) | undefined;
     // A redirect may also end on the very screen the app was on (the same link tapped twice): the path does not change, but
     // the router writes its entry of the history again when it arrives.

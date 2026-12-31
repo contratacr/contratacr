@@ -24,8 +24,8 @@ async function account(page:Page,baseURL:string,access:boolean){
 }
 // The whole record: alone, or in one request with the account row (campos=cuenta, my-account.ts). The bar's summary is not it.
 const record=(url:URL)=>url.pathname==='/api/me/professional'&&[null,'cuenta'].includes(url.searchParams.get('campos'));
-// The menu of the business: the bar of a phone, the column of a computer (2026-12-29).
-const groups='[data-barra-negocio], [data-negocio-lateral] [data-pro-menu-group]';
+// The menu of the business: the ☰ of a phone, the column of a computer (2026-12-31).
+const groups='[data-negocio-menu], [data-negocio-lateral] [data-pro-menu-group]';
 
 test('With access and no public profile, Mi negocio opens with the first answer about the record',async({page,baseURL})=>{
  test.setTimeout(90000);const owner=await account(page,baseURL!,true);let release=()=>{};const held=new Promise<void>(resolve=>{release=resolve;});let answers=0;

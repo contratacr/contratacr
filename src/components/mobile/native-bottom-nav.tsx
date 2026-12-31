@@ -5,6 +5,7 @@ import { withBar } from "@/components/layout/tap-feedback";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { laBarraSeRetira, sinBarraDeAbajo } from "@/lib/rutas-sin-barra";
 import { useBarraQueSeRetira } from "@/hooks/use-barra-que-se-retira";
+import { vieneDeMiNegocio } from "@/lib/volver-por-historial";
 import { esServicioDelCatalogo } from "@/lib/data/categories";
 import { esRutaDeBusqueda } from "@/lib/buscar-url";
 
@@ -96,7 +97,17 @@ export function NativeBottomNav() {
   // varias alturas: quitarla y reponerla un cuadro después es un salto de
   // maquetación en CADA arranque, además de la barra apareciendo de la nada.
   // La búsqueda cuenta solo para el login pedido por una sección (`?redirect=`).
-  const visible = nativeApp && !sinBarraDeAbajo(pathname, `?${searchParams.toString()}`);
+  // Mensajes and Notificaciones opened from «Mi negocio» are part of it: no bar, they go back with their arrow (owner
+  // 2026-12-31). Read before the paint, from the trail of the tab; a new document already had it from the start script.
+  const esBandeja = /^\/(?:mensajes|notificaciones)(?:\/|$)/.test(pathname ?? "");
+  const [delNegocio, setDelNegocio] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the history of the tab is not known while rendering
+  useLayoutEffect(() => {
+    const si = esBandeja && vieneDeMiNegocio();
+    setDelNegocio(si);
+    document.documentElement.toggleAttribute("data-desde-mi-negocio", si);
+  }, [esBandeja, pathname]);
+  const visible = nativeApp && !delNegocio && !sinBarraDeAbajo(pathname, `?${searchParams.toString()}`);
 
   // Solo una pestaña encendida a la vez: mientras hay una pendiente, manda esa.
   const isActive = useCallback(

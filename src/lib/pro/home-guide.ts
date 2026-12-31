@@ -71,22 +71,27 @@ export const IGNORED_DAYS=5;
 /** How long a kind rests each time it is closed: the first time only that one record; then a month, then half a year. */
 const rest=(closed:number)=>closed>=4?180:closed>=2?30:0;
 
+/** The business step names exactly what is missing. */
+export const stepText=(key:StepKey,missing:'details'|'logo'|null|undefined):Copy=>key!=='business'?STEPS[key].text
+ :missing==='details'?{es:'Agregue el nombre y el teléfono de su negocio',en:'Add your business name and phone'}
+ :missing==='logo'?{es:'Agregue el logo o una foto de su negocio',en:'Add a logo or photo for your business'}:STEPS[key].text;
+
 /** The business step opens where what is missing is: its details, or the logo of its documents. */
 export const stepGo=(key:StepKey,missing:'details'|'logo'|null|undefined):HomeGo=>key==='business'&&missing==='logo'?{tab:'pro_company',params:{empresa:'documentos'}}:STEPS[key].go;
 
 /** What the server has to know to paint the bar with the page, so it never arrives later and pushes the rest. Null: no bar. */
-export type StepsLeft={total:number;missing:StepKey[]}|null;
+export type StepsLeft={total:number;missing:StepKey[];business?:'details'|'logo'}|null;
 export const STEPS_COOKIE='ccr_pasos_negocio';
 /** «<business>-<o|m>.<total>.<missing>»; «0» with nothing missing: finished. Another business or role does not read it. */
 export const stepsScope=(owner:string,member:boolean)=>owner.replaceAll('-','').slice(0,12)+(member?'-m':'-o');
-export const stepsCookie=(scope:string,left:StepsLeft)=>[scope,left?.total??0,left?.missing.join('-')??''].join('.');
+export const stepsCookie=(scope:string,left:StepsLeft)=>[scope,left?.total??0,left?.missing.map(key=>key==='business'&&left.business?`business_${left.business}`:key).join('-')??''].join('.');
 /** Undefined: this browser does not know. */
 export function readStepsCookie(value:string|undefined,scope:string):StepsLeft|undefined{
- const m=/^([0-9a-f]{12}-[om])\.([0-6])\.([a-z-]{0,60})$/.exec(value??'');if(!m||m[1]!==scope)return undefined;
- const missing=m[3]?m[3].split('-'):[];if(missing.some(key=>!(STEP_KEYS as readonly string[]).includes(key))||missing.length>Number(m[2]))return undefined;
- return missing.length?{total:Number(m[2]),missing:missing as StepKey[]}:null;
+ const m=/^([0-9a-f]{12}-[om])\.([0-6])\.([a-z_-]{0,70})$/.exec(value??'');if(!m||m[1]!==scope)return undefined;
+ const parts=m[3]?m[3].split('-'):[],business=/^business_(details|logo)$/,why=parts.map(part=>business.exec(part)?.[1]).find(Boolean) as 'details'|'logo'|undefined,missing=parts.map(part=>part.replace(business,'business'));if(missing.some(key=>!(STEP_KEYS as readonly string[]).includes(key))||missing.length>Number(m[2]))return undefined;
+ return missing.length?{total:Number(m[2]),missing:missing as StepKey[],...(why?{business:why}:{})}:null;
 }
-export const stepsLeft=(steps:HomeGuide['steps']):StepsLeft=>{const missing=(steps??[]).filter(step=>!step.done).map(step=>step.key);return missing.length?{total:steps!.length,missing}:null;};
+export const stepsLeft=(steps:HomeGuide['steps']):StepsLeft=>{const missing=(steps??[]).filter(step=>!step.done).map(step=>step.key);const why=(steps??[]).find(step=>step.key==='business'&&!step.done)?.missing;return missing.length?{total:steps!.length,missing,...(why?{business:why}:{})}:null;};
 
 /** At most three, one of each kind while there are others: the kinds this person uses first, then the order of RULES. */
 export function chooseSuggestions(all:Suggestion[],memory:Memory,today:string):Suggestion[]{

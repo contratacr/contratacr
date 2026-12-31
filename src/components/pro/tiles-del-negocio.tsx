@@ -4,7 +4,6 @@ import {CalendarDays,FileText,Inbox,ReceiptText,UsersRound,Wrench} from 'lucide-
 import {useLocale} from 'next-intl';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import {navigatePro,panelProTab} from '@/lib/pro/navigation';
-import {deUnaVez} from '@/lib/pro/cambio-de-una-vez';
 import {proMenuItemModule} from '@/lib/pro/pro-menu';
 
 export type SeccionDelInicio='leads'|'quotes'|'agenda'|'projects'|'customers'|'billing';
@@ -26,7 +25,7 @@ const SECCIONES=[
  */
 export function TilesDelNegocio({sencillo,pendientes}:{sencillo:boolean;pendientes?:Pendientes}){
  const locale=useLocale(),en=locale==='en';
- const abrir=(tab:string)=>(evento:MouseEvent)=>{if(evento.button!==0||evento.metaKey||evento.ctrlKey||evento.shiftKey||evento.altKey)return;evento.preventDefault();deUnaVez();navigatePro(tab);};
+ const abrir=(tab:string)=>(evento:MouseEvent)=>{if(evento.button!==0||evento.metaKey||evento.ctrlKey||evento.shiftKey||evento.altKey)return;evento.preventDefault();navigatePro(tab);};
  return <nav data-pro-tiles aria-label={en?'Sections':'Secciones'} className="grid grid-cols-3 lg:grid-cols-6">
   {SECCIONES.map(({key,tab,icon:Icono,es,en:english})=>{
    const nombre=key==='projects'&&sencillo?(en?'Jobs':'Trabajos'):en?english:es,cuantos=pendientes?.[key]??0,numero=cuantos>99?'99+':String(cuantos);

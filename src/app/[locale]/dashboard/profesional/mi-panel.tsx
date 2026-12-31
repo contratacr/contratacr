@@ -1994,10 +1994,13 @@ export default function DashboardPage() {
                   </div>
                 ))}
                 {esAdmin && (
-                  <Link href="/admin" prefetch={false} data-panel-admin className="relative flex min-h-[54px] w-full items-center gap-3 px-5 py-3 text-left text-[14px] font-semibold text-[#162543] transition-colors hover:bg-[#f8fbfd] hover:text-[#009FD9]">
-                    <span className={cn("relative", rowIcon("brand", "sm"))}><ShieldCheck /></span>
-                    {panelRowLabel(pc("adminPanel"))}
-                  </Link>
+                  <div data-panel-grupo="administracion" className="flex flex-col divide-y divide-[#eef2f6]">
+                    <p className="px-5 pb-1 pt-4 text-xs font-bold text-[#64748b]">{pc("groups.admin")}</p>
+                    <Link href="/admin" prefetch={false} data-panel-admin className="relative flex min-h-[54px] w-full items-center gap-3 px-5 py-3 text-left text-[14px] font-semibold text-[#162543] transition-colors hover:bg-[#f8fbfd] hover:text-[#009FD9]">
+                      <span className={cn("relative", rowIcon("brand", "sm"))}><ShieldCheck /></span>
+                      {panelRowLabel(pc("adminPanel"))}
+                    </Link>
+                  </div>
                 )}
               </nav>
             </div>
@@ -2419,11 +2422,14 @@ export default function DashboardPage() {
                                       </div>
                                     ))}
                                     {esAdmin && (
-                                      <Link href="/admin" prefetch={false} data-panel-admin className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-left text-[15px] font-semibold text-[#162543] ccr-toque hover:bg-[#f8fbfd]">
-                                        <span className={rowIconTono("hielo")}><ShieldCheck /></span>
-                                        {panelRowLabel(pc("adminPanel"))}
-                                        <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" />
-                                      </Link>
+                                      <div data-panel-grupo="administracion" className="flex flex-col gap-2.5">
+                                        <p className="px-5 pb-1 pt-3 text-[18px] font-extrabold text-[#162543]">{pc("groups.admin")}</p>
+                                        <Link href="/admin" prefetch={false} data-panel-admin className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-left text-[15px] font-semibold text-[#162543] ccr-toque hover:bg-[#f8fbfd]">
+                                          <span className={rowIconTono("hielo")}><ShieldCheck /></span>
+                                          {panelRowLabel(pc("adminPanel"))}
+                                          <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" />
+                                        </Link>
+                                      </div>
                                     )}
                                     {/* Signing out is its own block, apart from the sections (2026-12-30). */}
                                     <div data-panel-grupo="salir" className="flex flex-col">

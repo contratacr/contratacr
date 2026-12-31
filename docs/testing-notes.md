@@ -5,6 +5,34 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Mi negocio: perfil y primeros pasos (2026-12-31)
+
+- [ ] Perfil público: "Ver mi perfil" se abre en la misma pantalla (dentro de la app) y su flecha vuelve a Mi negocio. "Editar perfil" y "Estadísticas de mi perfil" igual. También sin "otra pestaña": "Ver menú público", "Ver en público" y la página de la empresa.
+- [ ] Primeros pasos: el nombre y teléfono de la cuenta y la foto de perfil cuentan. La barra y la lista dicen qué falta.
+- [ ] Pendiente: la foto de perfil todavía no se usa como logo en los documentos, porque se generan al abrirlos con la marca actual y cambiarían los ya enviados.
+
+## Mi negocio: cerrar el menú deslizando (2026-12-31)
+
+- [ ] Con el ☰ abierto, deslizar a la izquierda lo cierra siguiendo el dedo; desplazar la lista hacia arriba y abajo no lo cierra. No dispara el gesto de atrás (probar en iPhone y Android).
+
+## Mi negocio en la app: sin barra flotante (2026-12-31)
+
+- [ ] En la app (iPhone y Android) Mi negocio no tiene barra abajo: ☰ y flechas como en la web del teléfono. Sin hueco vacío al pie; el teclado no tapa campos.
+- [ ] Mensajes y Notificaciones abiertas desde Mi negocio salen sin barra y su flecha vuelve a Mi negocio. Abiertas desde fuera, la barra sigue igual.
+
+## Volver deslizando después de usar el menú (2026-12-31)
+
+No se pudo comprobar con el gesto real (el simulador de iPhone no dejó correr la prueba de interfaz): probar en un iPhone con Safari.
+
+- [ ] En Inicio, abrir el menú, entrar a Empleos (o a Mi panel) y volver deslizando desde el borde: se ve Inicio sin el menú, en ningún momento.
+- [ ] Lo mismo con Buscar, Solicitudes, Promociones, Herramientas, Mi negocio y Ayuda y soporte.
+- [ ] El menú abierto se sigue cerrando con la X y con atrás, sin salir de la pantalla. Al tocar una fila no se ve la pantalla de origen antes del destino.
+
+## Mi panel: "Administración" en su propio grupo (2026-12-31)
+
+- [ ] Con cuenta administradora, en teléfono: después de "Cuenta y ayuda" y antes de "Salir" sale el título "Administración" con la fila "Panel de administración", plana como las demás (franja gris, icono de línea, flecha). En computadora, el mismo grupo en la columna de la izquierda.
+- [ ] Con una cuenta que no es administradora, Mi panel se ve igual que antes.
+
 ## "Agregar mi empresa" con la cuenta suspendida (2026-12-31)
 
 No depende de la puerta de datos.
@@ -7815,3 +7843,24 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - [ ] "vamos 4 a comer, la cuenta es 36800 sin el 10 de servicio ni iva, cuanto paga cada uno": ₡45.264 en total, ₡11.316 cada uno.
 - [ ] "ganamos 1 melon 260 mil, uno puso la mitad, va 50 25 25": ₡630.000 y ₡315.000 cada uno de los otros dos.
 - [ ] "Cuánto es el IVA de un trabajo de 180 000 colones?": siempre ₡23.400 y ₡203.400 con IVA.
+
+## Mi negocio: la sección pedida, de una vez (31-dic)
+Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la pantalla anterior mientras llega la nueva.
+
+- [ ] Desde la cuadrícula, «Para hoy», el menú, un enlace o un aviso: el título de la sección pedida sale al instante y debajo su esqueleto o ella misma. Nunca aparece antes otra sección ni el título nuevo sobre la pantalla anterior. Una sección ya vista entra directa, sin esqueleto. Probar con datos lentos.
+- [ ] Menú → Equipo o Proyectos: ya no parpadea el inicio antes de entrar.
+- Probado en local (tests/e2e/pro-de-una-vez.spec.ts, ancho de teléfono, con respuestas lentas a propósito). Las 32 entradas del menú y los seis cuadros se revisaron cuadro por cuadro antes del cambio. Falta: iPhone real, computadora, aviso push y enlaces del asistente.
+
+## Entrar y salir de Mi negocio sin parpadeo (31-dic)
+- «Volver a ContrataCR»: el menú se queda pintado hasta que llega Mi panel (ya no se cierra primero) y en la app no vuelve a salir el logo de arranque al regresar por el historial.
+- La cabecera del celular trae Mensajes y la campana desde el primer cuadro.
+- Revisar en iPhone: entrar desde Mi panel, salir desde Inicio y desde una sección; con un editor con cambios sin guardar, debe quedarse y avisar.
+
+## Mi negocio: volver conserva el lugar (31-dic)
+- Volver (flecha o deslizando) a una pantalla de Mi negocio la deja donde estaba, desde el primer cuadro. Una pantalla por gesto, sin entradas de más.
+- Revisar en iPhone: bajar en Inicio, abrir una sección y volver deslizando enseguida; lo mismo en Proyectos → un proyecto → volver.
+
+## Mi negocio: sin rayas sueltas y pestañas enteras (31-dic)
+- Ningún aviso vacío, grupo con título ni última fila de una lista termina en una raya; entre filas la raya se queda. Pagos ya no empieza con una franja gris.
+- «Cobros / Pagos» y «Gastos / Proveedores» (Modo sencillo) se quedan pegadas bajo el encabezado al desplazar. Los filtros (Activos/Archivados, etc.) se desplazan como antes.
+- Revisar en iPhone (en la app, con la barra de estado): que las pestañas queden justo debajo del encabezado.

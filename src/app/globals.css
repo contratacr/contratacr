@@ -2791,47 +2791,17 @@ body.ccr-native-app main.ccr-authentication-screen[data-authentication-screen]:h
  }
 }
 
-/* THE BAR OF «MI NEGOCIO» (owner 2026-12-30, barra-del-negocio.tsx): only in the app, with the size and the place of the bar of ContrataCR.
-   In the browser of a phone nothing floats: the menu is the ☰ of the header and the page reserves no room. `ccr-native-app` is on <html>
-   before the first paint, so neither changes after loading. The windows, drawn in <body>, cover the bar and reserve nothing. */
+/* «Mi negocio» floats no bar, in the app as in the browser of a phone (owner 2026-12-31): the menu is the ☰ of the header and each
+   screen has its arrow. The page only reserves the phone's safe area. */
 @media (max-width: 1023px) {
- html:not(.ccr-native-app) [data-barra-negocio] { display: none; }
- html:not(.ccr-native-app) [data-negocio-panel] > main { padding-bottom: calc(env(safe-area-inset-bottom) + 2rem); }
- [data-barra-negocio] { padding-bottom: max(calc(env(safe-area-inset-bottom) - 6px), 1rem); }
- html.ccr-native-app body:has([data-barra-negocio]) {
-  --ccr-barra-negocio: calc(44px + max(calc(env(safe-area-inset-bottom) - 6px), 1rem));
-  --ccr-reserva-barra: 0px;
-  --ccr-aviso-barra-app: calc(var(--ccr-barra-negocio) + 12px);
- }
- html.ccr-native-app [data-negocio-panel] { --ccr-reserva-barra: var(--ccr-barra-negocio); }
- html.ccr-native-app body:has([data-barra-negocio]) [data-negocio-panel] > main { padding-bottom: calc(var(--ccr-barra-negocio) + 2rem) !important; }
- /* Away while reading: what floats above it comes down. The room at the end of the page stays, so nothing jumps under the finger. */
- html.ccr-native-app body.ccr-barra-negocio-oculta:has([data-barra-negocio]) { --ccr-aviso-barra-app: calc(env(safe-area-inset-bottom) + 12px); }
- html.ccr-native-app body.ccr-barra-negocio-oculta [data-negocio-panel] { --ccr-reserva-barra: env(safe-area-inset-bottom, 0px); }
- html[data-keyboard-visible] [data-barra-negocio],
- body.contratacr-chat-thread-open [data-barra-negocio] { display: none; }
- html.ccr-native-app[data-keyboard-visible] body:has([data-barra-negocio]) { --ccr-barra-negocio: 0px; }
+ [data-negocio-panel] > main { padding-bottom: calc(env(safe-area-inset-bottom) + 2rem) !important; }
 }
-/* In the app, one way to the menu: «Menú» of the bar. The ☰ of the header is only for a screen where the bar steps aside (an open chat,
-   a form with its button fixed at the foot); the keyboard does not count, so nothing moves while writing. */
-@media (max-width: 639px) { html.ccr-native-app body:has([data-barra-negocio]):not(.ccr-con-barra-accion):not(.contratacr-chat-thread-open) [data-negocio-menu] { display: none; } }
-@media (min-width: 640px) and (max-width: 1023px) { html.ccr-native-app body:has([data-barra-negocio]):not(.contratacr-chat-thread-open) [data-negocio-menu] { display: none; } }
-/* Where the header has no ☰ (the app), the ✕ goes to the right so the logo of the open menu stays where it was. */
-@media (max-width: 639px) { html.ccr-native-app body:has([data-barra-negocio]):not(.ccr-con-barra-accion):not(.contratacr-chat-thread-open) [data-negocio-cerrar] { order: 1; } }
-@media (min-width: 640px) and (max-width: 1023px) { html.ccr-native-app body:has([data-barra-negocio]):not(.contratacr-chat-thread-open) [data-negocio-cerrar] { order: 1; } }
-/* A form with its button fixed at the foot (only below 640 px) owns that edge. */
-@media (max-width: 639px) {
- body.ccr-con-barra-accion [data-barra-negocio] { display: none; }
- html.ccr-native-app body.ccr-con-barra-accion:has([data-barra-negocio]) { --ccr-barra-negocio: var(--ccr-alto-barra, 0px); }
- html.ccr-native-app body.ccr-con-barra-accion [data-negocio-panel] { --ccr-reserva-barra: 0px; }
-/* A conversation takes the whole screen and the bar is not there: no room is kept for it. */
-html.ccr-native-app body.contratacr-chat-thread-open [data-negocio-panel] { --ccr-reserva-barra: 0px; }
-}
-/* A member sees in the menu and in the bar only what its role lets it open; until its role is known, those entries keep their place empty. */
+/* Mensajes and Notificaciones opened from «Mi negocio»: the bar of the app does not come back under them. */
+html[data-desde-mi-negocio] nav.ccr-native-bottom-nav { display: none !important; }
+/* A member sees in the menu only what its role lets it open. */
 html[data-pro-denied~="sales:view"] [data-pro-view="sales"],
 html[data-pro-denied~="lead:view"] [data-pro-view="lead"],
 html[data-pro-denied~="finance:view"] [data-pro-view="finance"] { display: none !important; }
-html:not([data-pro-role]) [data-negocio-miembro] [data-pro-view] { visibility: hidden; }
 
 /* Round 7C: company team roles. While a member works in another company the Pro space marks the
    document with its role; write controls tagged with data-pro-write="<capability>" are hidden for
@@ -3454,6 +3424,7 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
 
 /* «Mi negocio» changes screens in one go (lib/pro/cambio-de-una-vez.ts): a window the next section opens waits with it, and so do the
    actions it puts in the header. */
+html[data-pro-cambiando] [data-negocio-panel] :is(#pro-company-file-actions, #pro-lead-actions, #pro-estimate-actions),
 html[data-pro-cambiando] body > .fixed:has([role="dialog"]):not(:has([data-negocio-menu-abierto])),
 html[data-pro-cambiando] [data-negocio-panel] [data-pro-section-actions-slot] { visibility: hidden; }
 /* Only when it takes a moment: a thin line under the header says the tap was taken. */
@@ -3486,6 +3457,18 @@ html[data-pro-cambiando] [data-negocio-cabecera]::after { content: ""; position:
 :is([data-independent-pro], [data-pro-panel]) :is([data-pro-lead], [data-project-card], [data-task-center-item])[data-pro-row] { padding-left: 2.25rem; }
 :is([data-independent-pro], [data-pro-panel]) :is([data-pro-lead], [data-project-card], [data-task-center-item])[data-pro-row] > :is([data-lead-icon], [data-record-icon]) { left: -0.5rem; }
 :is([data-independent-pro], [data-pro-panel]) :is([data-pro-lead], [data-project-card], [data-task-center-item])[data-pro-row]:not([data-pro-row-open]) { padding-right: 3rem; }
+/* No loose line at the end (owner 2026-12-31): an empty notice and a group with its own heading are already set apart by space and
+   by the grey band, and the last row of a list has nothing to be split from. Phones: a computer has no grey bands, so there the lines still part the groups. */
+@media (max-width: 639.98px) {
+  [data-negocio-panel] #contenido :is(.ccr-empty-state, section[class*="rounded-"]:has(h2, h3)),
+  [data-negocio-panel] #contenido :is([data-plegable], li, button[class*="min-h-[6"], label:has(input[type="checkbox"]))[class*="rounded-"][class*="border-[#"]:not([data-edition-option], [aria-haspopup], [role="combobox"]):last-child { border-bottom-width: 0 !important; }
+  [data-negocio-panel] #contenido [data-fila-de-registro]:last-child { border-bottom-width: 0 !important; }
+}
+/* The tabs of a section (Cobros / Pagos, Gastos / Proveedores) stay whole under the header instead of being cut by it while the list
+   scrolls (owner 2026-12-31). */
+@media (max-width: 1023.98px) {
+  [data-negocio-panel] #contenido :is(nav:has(> [data-filter-layout="vistas"]), :not(nav) > [data-filter-layout="vistas"]) { position: sticky; top: calc(4rem + var(--ccr-app-safe-top, 0px)); z-index: 30; background-color: #fff; }
+}
 /* Rows of one list touch: the line between them is what separates them. */
 :is([data-negocio-panel], [data-mi-panel] .dashboard-section-content) :is(div, ul, ol, section):has(> :is(div, article, li, a, button[class*="text-left"])[class*="rounded-"]:is([class*="border-[#d7e1ea]"], [class*="border-[#e5e7eb]"]) + :is(div, article, li, a, button[class*="text-left"])[class*="rounded-"]:is([class*="border-[#d7e1ea]"], [class*="border-[#e5e7eb]"])) { row-gap: 0; }
 :is([data-negocio-panel], [data-mi-panel] .dashboard-section-content) :is(div, article, li, a, button[class*="text-left"])[class*="rounded-"]:is([class*="border-[#d7e1ea]"], [class*="border-[#e5e7eb]"]) + :is(div, article, li, a, button[class*="text-left"])[class*="rounded-"]:is([class*="border-[#d7e1ea]"], [class*="border-[#e5e7eb]"]) { margin-top: 0; }
@@ -3498,7 +3481,7 @@ html[data-pro-cambiando] [data-negocio-cabecera]::after { content: ""; position:
 /* The grey band of 10px between the groups of Mi negocio on a phone. Groups, never rows. A pseudo-element, so the
    padding of the group does not move it. */
 @media (max-width: 639px) {
-  [data-negocio-panel] .dashboard-section-content :is(* + section:not([data-pro-hoy]):has(h2, h3), section[data-lead-followup-summary] + div)::before {
+  [data-negocio-panel] .dashboard-section-content :is(* + section:not([data-pro-hoy], .max-sm\:sr-only + section):has(h2, h3), section[data-lead-followup-summary] + div)::before {
     content: ""; display: block; height: 10px; margin: 0 -1rem 1.25rem; background: #f2f3f5;
   }
 }
