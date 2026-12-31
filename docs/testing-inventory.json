@@ -102502,39 +102502,39 @@
       "file": "tests/e2e/mi-negocio-inicio-unit.spec.ts",
       "cases": [
         {
-          "line": 75,
+          "line": 76,
           "title": "\"al abrir el menú el logo no se mueve y la ✕ queda donde estaba el ☰\""
         },
         {
-          "line": 76,
+          "line": 77,
           "title": "(page.viewportSize()?.width ?? 0) >= 1024"
         },
         {
-          "line": 88,
+          "line": 89,
           "title": "\"Mensajes y la campana están arriba, con su número y sin cortar el título\""
         },
         {
-          "line": 97,
+          "line": 98,
           "title": "\"con el asistente, el título no se corta ni se parte en teléfonos angostos\""
         },
         {
-          "line": 98,
+          "line": 99,
           "title": "(page.viewportSize()?.width ?? 0) >= 1024"
         },
         {
-          "line": 111,
+          "line": 112,
           "title": "\"el inicio sin pendientes lo dice y no muestra botones de opciones\""
         },
         {
-          "line": 118,
+          "line": 119,
           "title": "\"el inicio muestra las próximas citas y las cotizaciones sin respuesta, y cada fila lleva a su sección\""
         },
         {
-          "line": 130,
+          "line": 131,
           "title": "\"el inicio va en el orden de atender, sin botones de píldora bajo las listas\""
         },
         {
-          "line": 155,
+          "line": 159,
           "title": "\"el menú muestra cada grupo con su título y «Volver a ContrataCR» aparte al final\""
         }
       ]

@@ -69,6 +69,7 @@ async function abrir(page: Page, datos: Datos = {}) {
   });
   await page.route("https://negocio.local/e.css", (route) => route.fulfill({ contentType: "text/css", body: estilos }));
   await page.route("https://negocio.local/g.js", (route) => route.fulfill({ contentType: "text/javascript; charset=utf-8", body: `window.__mensajes=${JSON.stringify(MENSAJES)};${guion}` }));
+  await page.route("https://negocio.local/logo-mark-*.png", (route) => route.fulfill({ path: `public${new URL(route.request().url()).pathname}` }));
   await page.goto("https://negocio.local/dashboard/pro?tab=pro_tools");
 }
 
@@ -129,8 +130,11 @@ test("el inicio muestra las próximas citas y las cotizaciones sin respuesta, y 
 
 test("el inicio va en el orden de atender, sin botones de píldora bajo las listas", async ({ page }) => {
   const id = "11111111-1111-4111-8111-111111111111";
+  const sinPagos = { count: 0, collectedCents: 0, reversedCents: 0, refundedCents: 0 };
   await abrir(page, {
     pasos: true,
+    cobros: { today: hoyCR, from: null, to: null, customers: [{ clientId: "k1", clientName: "Carlos Vega", openCents: 3_200_000, d0_30: 3_200_000, d31_60: 0, d61_90: 0, d90_plus: 0, openInvoices: 1, oldestDays: 12 }], payments: [], paymentTotals: sinPagos, vat: [], vatTotals: { baseCents: 0, taxCents: 0, exoneratedCents: 0 }, paymentsTruncated: false },
+    sugerencias: [{ kind: "quote_waiting", id: "q1", name: "Andrés Solano", days: 5 }],
     hoy: [{ ...cita, id: "c0", service: "Revisar el techo", start: `${hoyCR}T15:00:00Z`, end: `${hoyCR}T16:00:00Z` }],
     citas: [cita],
     solicitudes: [{ id: "s1", status: "requested", side: "provider", service: "Pintar el portón", clientName: "Marta Rojas" }],
@@ -138,15 +142,15 @@ test("el inicio va en el orden de atender, sin botones de píldora bajo las list
     seguimientos: [{ kind: "manual", id, dueDate: hoyCR, note: "Llamar por la tarde", status: "open", revision: 1, updatedAt: `${hoyCR}T12:00:00Z`, title: "Remodelar el baño", clientName: "José Vargas" }],
     ordenes: [{ workId: "w1", service: "Portón eléctrico", client: "Ana Mora", status: "En taller", ready: false, balanceCents: 4_500_000 }],
   });
-  const partes = ["[data-pro-day-rows]", "[data-pro-proximas-citas]", "[data-pro-day-requests]", "[data-pro-cotizaciones-sin-respuesta]", "[data-lead-followup-summary]", "[data-open-orders]"];
+  const partes = ["[data-pro-day-rows]", "[data-pro-proximas-citas]", "[data-pro-day-requests]", "[data-pro-cotizaciones-sin-respuesta]", "[data-lead-followup-summary]", "[data-pro-cobros-pendientes]", "[data-open-orders]", "[data-pro-suggestions]"];
   for (const parte of partes) await expect(page.locator(parte)).toBeVisible();
   const altos: number[] = [];
   for (const parte of partes) altos.push((await page.locator(parte).boundingBox())!.y);
   expect(altos).toEqual([...altos].sort((a, b) => a - b));
   // «Ver las…» is a row of the list, never a pill button under it.
   const filas = page.locator("main [data-ver-todas]");
-  await expect(filas).toHaveCount(4);
-  expect(await filas.evaluateAll((todas) => todas.map((fila) => getComputedStyle(fila).borderTopWidth))).toEqual(["0px", "0px", "0px", "0px"]);
+  await expect(filas).toHaveCount(5);
+  expect(await filas.evaluateAll((todas) => todas.map((fila) => getComputedStyle(fila).borderTopWidth))).toEqual(["0px", "0px", "0px", "0px", "0px"]);
   if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/inicio-con-datos-${test.info().project.name}.png`, fullPage: true });
   await page.locator("[data-lead-followup] button").click();
   await expect.poll(() => page.url()).toContain("solicitudManual=");

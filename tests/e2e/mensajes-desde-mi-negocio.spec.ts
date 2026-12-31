@@ -2,7 +2,7 @@
 // regresa a la misma pantalla. La pantalla de «Mi negocio» se anota en el historial (no hace falta el plan Pro para esto).
 import { expect, test, type Page } from "playwright/test";
 import { gotoOK, loginAs, waitForInteractivePage } from "./helpers";
-import { canRunSeededRegression } from "./seed";
+import { canRunSeededRegression, regressionAdminClient } from "./seed";
 import { cleanupDisposableAccount, createDisposableAccount } from "./disposable-account";
 
 const NEGOCIO = "/es/dashboard/pro?tab=pro_agenda&estado=confirmadas";
@@ -45,6 +45,22 @@ test("Mensajes y Notificaciones abiertas desde Mi negocio vuelven a la misma pan
     await foto("notificaciones-desde-negocio");
     await flecha(page).click();
     await enMiNegocio();
+
+    // A notice tapped in the list leads to its screen, and each arrow goes one step back: the list, then Mi negocio.
+    await regressionAdminClient().from("notifications").insert({ user_id: account.id, type: "support_reply", title: "Respuesta de soporte", message: "Aviso de prueba", data: { push_suppressed: true, link: "/dashboard/profesional?tab=soporte" } }).throwOnError();
+    if (telefono) {
+      await desdeMiNegocio();
+      await page.getByRole("button", { name: /^Notificaciones/ }).filter({ visible: true }).first().click();
+      await expect(page).toHaveURL(/\/notificaciones/);
+      await page.getByRole("button", { name: /Soporte respondió/ }).filter({ visible: true }).first().click();
+      await expect(page).toHaveURL(/tab=soporte/);
+      await expect(page.locator("[data-ccr-section-back]").filter({ visible: true })).toBeVisible();
+      await page.locator("[data-ccr-section-back]").filter({ visible: true }).click();
+      await expect(page).toHaveURL(/\/notificaciones/);
+      await expect(flecha(page)).toBeVisible();
+      await flecha(page).click();
+      await enMiNegocio();
+    }
 
     // The system's own «atrás».
     await desdeMiNegocio();
