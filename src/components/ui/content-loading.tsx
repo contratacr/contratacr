@@ -148,7 +148,8 @@ export function PanelFilterEmpty({
       "ccr-empty-state flex flex-col items-center justify-center px-5 py-10 text-center",
       // Vacío con la misma superficie que la lista llena: sobre el gris del
       // panel, el texto suelto se leía como "esto no cargó".
-      !plano && "rounded-2xl border border-[#e5e7eb] bg-white shadow-sm",
+      // Phones never box an empty state (container rule, 2026-12-31).
+      !plano && "sm:rounded-2xl sm:border sm:border-[#e5e7eb] sm:bg-white sm:shadow-sm",
       className,
     )}>
       {/* Versión compacta del mismo vacío: mismo círculo, misma tipografía. La
@@ -192,7 +193,8 @@ export function PanelEmptyState({
     <div className={cn(
       "ccr-empty-state flex flex-col items-center justify-center text-center",
       compacto ? "min-h-[13rem] px-5 py-7" : "min-h-[20rem] px-7 py-12 sm:min-h-[22rem]",
-      !plano && "rounded-2xl border border-[#e5e7eb] bg-white shadow-sm",
+      // Phones never box an empty state (container rule, 2026-12-31).
+      !plano && "sm:rounded-2xl sm:border sm:border-[#e5e7eb] sm:bg-white sm:shadow-sm",
       className,
     )}>
       {/* El mismo lenguaje que las tarjetas de crear cuenta: el icono a línea
