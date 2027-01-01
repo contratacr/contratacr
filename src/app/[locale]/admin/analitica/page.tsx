@@ -11,8 +11,8 @@ export const dynamic = "force-dynamic";
 // Los datos de Analítica son lo más lento del panel (leen el historial). El
 // marco del panel se pinta de inmediato y las cifras llegan por streaming.
 async function AnalyticsData({ period }: { period: AnalyticsPeriod }) {
-  const { reports, measurement, business, answers } = await getAdminAnalytics(period);
-  return <AdminAnalytics data={reports} measurement={measurement} business={business ?? undefined} answers={answers} />;
+  const { reports, measurement, business, answers, campaignAds } = await getAdminAnalytics(period);
+  return <AdminAnalytics data={reports} measurement={measurement} business={business ?? undefined} answers={answers} campaignAds={campaignAds} />;
 }
 
 function AnalyticsSkeleton() {

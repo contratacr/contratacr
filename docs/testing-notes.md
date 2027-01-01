@@ -8032,3 +8032,12 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 - [ ] Mi negocio y Mi panel: el icono de un estado vacío vuelve a ir en su círculo (excepción a «Todo plano»; filas, listas, menús y herramientas siguen planos).
 - [ ] Cotizaciones usa el mismo icono (hoja con firma) en la lista, el vacío y el filtro sin resultados, historial del cliente, opciones y estimaciones de un proyecto.
 - [ ] /dashboard/cotizaciones sin nada recibido: icono, título y una línea (antes solo texto).
+
+## Medición de campañas y anuncios (2026-12-31, migración 965)
+
+`node --test --test-concurrency=1 tests/analytics/campaign-ads.test.mjs`. En test, con 965 aplicada:
+
+- [ ] Abrir `/profesionales/electricidad?utm_source=facebook&utm_medium=paid_social&utm_campaign=clientes_siempre&utm_content=video_vecinos` en un navegador sin sesión de administrador: Analítica > Adquisición > "Campañas y anuncios" suma 1 llegada a ese anuncio. Recargar o volver atrás no suma. (La tabla se actualiza cada 5 minutos.)
+- [ ] Con un navegador nuevo: llegar por ese enlace, entrar a un perfil (eso acepta estadísticas), crear una cuenta y contactar a un profesional: la cuenta y el contacto salen en la fila de ese anuncio.
+- [ ] Rechazando estadísticas: suma la llegada y nada más; la cuenta queda en "Sin dato".
+- [ ] Privacidad (es y en), sección 6, menciona el conteo anónimo.

@@ -5,7 +5,7 @@ test.beforeAll(async () => {
  const mocks:Record<string,string>={
   "next/navigation":"export const usePathname=()=>location.pathname;const params=new URLSearchParams(location.search);export const useSearchParams=()=>params;",
   "@/hooks/use-auth":"export const useAuth=()=>({user:null});",
-  "@/lib/analytics/attribution":"export const captureAttribution=()=>null;export const readAttribution=()=>null;",
+  "@/lib/analytics/attribution":"export const captureAttribution=()=>null;export const landingParams=()=>null;export const readAttribution=()=>null;",
   "@/lib/analytics/interaction-events":"export const trackInteraction=event=>{window.events.push(event);};",
   "@/lib/privacy/optional-consent":"export const analyticsMeasurementEnabled=()=>window.allowed;export const subscribeOptionalConsent=cb=>{window.addEventListener('choice',cb);return ()=>window.removeEventListener('choice',cb);};export const syncAdvertisingCookie=()=>{};export const syncAnalyticsCookie=()=>{};export const retryAdvertisingWithdrawal=async()=>{};export const retryStatisticsCleanup=async()=>{};",
  };

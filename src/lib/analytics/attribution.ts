@@ -69,16 +69,33 @@ export function readAttribution(): Attribution | null {
   }
 }
 
+// THE ARRIVAL IS REMEMBERED IN MEMORY ONLY (never stored or sent from here). On the web, moving to another page of the site
+// accepts statistics: by then the address no longer has the utm_* of the ad, and the visit would be saved as organic.
+let landing: { search: string; path: string; at: number } | null = null;
+/** The parameters of the page this visit arrived on. */
+export function landingParams(): { params: URLSearchParams; path: string; at: number } | null {
+  if (typeof window === "undefined") return null;
+  landing ??= { search: window.location.search, path: window.location.pathname, at: Date.now() };
+  return { params: new URLSearchParams(landing.search), path: landing.path, at: landing.at };
+}
+
 // Called once per page load. Keeps the existing record unless it expired, or
 // unless THIS visit carries explicit campaign parameters — a paid click must
 // not be credited to an older organic visit.
 export function captureAttribution(): Attribution | null {
+  const arrival = landingParams();
   if (typeof window === "undefined" || !analyticsMeasurementEnabled()) return null;
   try {
-    const params = new URLSearchParams(window.location.search);
+    let params = new URLSearchParams(window.location.search);
+    let path = window.location.pathname;
+    const existing = readAttribution();
+    // Accepted after leaving the page of the ad: its parameters are the ones of this visit.
+    if (!params.get("utm_source") && arrival?.params.get("utm_source") && (!existing || Date.parse(existing.capturedAt) < arrival.at)) {
+      params = arrival.params;
+      path = arrival.path;
+    }
     const utmSource = clean(params.get("utm_source"));
     const hasClickId = !!(params.get("ttclid") || params.get("gclid"));
-    const existing = readAttribution();
     if (existing && !window.localStorage.getItem(FIRST_KEY)) window.localStorage.setItem(FIRST_KEY,JSON.stringify(existing));
     if (existing && !utmSource && !hasClickId) { mirrorActionAttribution(existing); return existing; }
 
@@ -89,7 +106,7 @@ export function captureAttribution(): Attribution | null {
       medium: clean(params.get("utm_medium")) ?? derived.medium,
       campaign: clean(params.get("utm_campaign"), 120),
       content: clean(params.get("utm_content"), 120),
-      landingPath: window.location.pathname.slice(0, 200),
+      landingPath: path.slice(0, 200),
       referrerHost,
       capturedAt: new Date().toISOString(),
     };

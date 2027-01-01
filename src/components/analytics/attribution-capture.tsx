@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { captureAttribution, readAttribution } from "@/lib/analytics/attribution";
+import { captureAttribution, landingParams, readAttribution } from "@/lib/analytics/attribution";
+import { countArrival } from "@/lib/analytics/arrival";
 import { trackInteraction } from "@/lib/analytics/interaction-events";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
 import { useAuth } from "@/hooks/use-auth";
@@ -21,6 +22,9 @@ export function AttributionCapture() {
   const searchParams = useSearchParams();
   const { user } = useAuth();
   const claiming = useRef(false);
+
+  // Anonymous count of arrivals by tagged link (src/lib/analytics/arrival.ts): no consent needed, nothing kept on the device.
+  useEffect(() => { countArrival(); }, []);
 
   useEffect(() => {
     captureAttribution();
@@ -50,16 +54,19 @@ export function AttributionCapture() {
   // (visitor_hash), así que con este primero se sigue su recorrido.
   useEffect(() => {
     if (!analyticsMeasurementEnabled()) return;
-    const medio = searchParams.get("utm_medium");
+    // The page of the ad, also when statistics were accepted further on.
+    const arrival = searchParams.get("utm_source") ? null : landingParams();
+    const source = arrival ?? { params: searchParams, path: pathname };
+    const medio = source.params.get("utm_medium");
     if (!["campana", "paid", "paid_social", "cpc", "ads", "ppc"].includes(medio ?? "")) return;
-    const campana = (searchParams.get("utm_campaign") ?? "").slice(0, 100) || "sin_nombre";
+    const campana = (source.params.get("utm_campaign") ?? "").slice(0, 100) || "sin_nombre";
     const clave = `ccr:clic-campana:${campana}`;
     try {
       if (window.sessionStorage.getItem(clave)) return;
       window.sessionStorage.setItem(clave, "1");
     } catch { /* sin almacenamiento se registra igual, como mucho dos veces */ }
-    const contenido = (searchParams.get("utm_content") ?? "").slice(0, 100) || null;
-    void trackInteraction({ type: "campaign_click", source: "api", metadata: { campana, medio, contenido, ruta: pathname } });
+    const contenido = (source.params.get("utm_content") ?? "").slice(0, 100) || null;
+    void trackInteraction({ type: "campaign_click", source: "api", metadata: { campana, medio, contenido, ruta: source.path } });
   }, [pathname, searchParams, consent]);
 
   useEffect(() => {

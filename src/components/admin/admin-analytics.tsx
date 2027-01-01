@@ -1,4 +1,6 @@
 "use client";
+import { AdminCampaignAds } from "@/components/admin/admin-campaign-ads";
+import type { CampaignAds } from "@/lib/admin/campaign-ads";
 import { AdminMeasurement } from "./admin-measurement";
 import { PERIODS, periodWindow } from "@/lib/admin/periods";
 import { LoadFailed } from "./load-failed";
@@ -226,7 +228,7 @@ function runtimeActionLabel(action: string) {
   return labels[action] ?? action.replaceAll("_", " ");
 }
 
-export function AdminAnalytics({ data, measurement, business, answers }: { data: AdminReports; measurement?: MeasurementReport; business?: BusinessAnalytics; answers?: PublicationAnswers }) {
+export function AdminAnalytics({ data, measurement, business, answers, campaignAds }: { data: AdminReports; measurement?: MeasurementReport; business?: BusinessAnalytics; answers?: PublicationAnswers; campaignAds?: CampaignAds | null }) {
   const [active, setActive] = useState<AnalyticsView>("overview");
   const allTime = data.reportingPeriod === "all";
   const period = data.reportingPeriod === "week" || !data.reportingPeriod ? "7" : data.reportingPeriod;
@@ -310,6 +312,10 @@ export function AdminAnalytics({ data, measurement, business, answers }: { data:
           </ul>
         )}
       </Section>
+
+      {campaignAds !== undefined && <Section icon={Megaphone} group="acquisition" title="Campañas y anuncios" sub={periodLabel}>
+        {campaignAds === null ? <LoadFailed what="los resultados por anuncio" /> : <AdminCampaignAds data={campaignAds} />}
+      </Section>}
 
       <Section icon={Megaphone} group="acquisition" title="Origen de las cuentas" sub={`${periodLabel} y todo el histórico`}>
         {failed("accounts") ? <LoadFailed what="el origen de las cuentas" /> : <Acquisition data={data.acquisition} label={periodLabel} />}

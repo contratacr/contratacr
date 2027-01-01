@@ -224,6 +224,10 @@ const ES_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
+        "text": "Cuando alguien llega por un enlace de campaña o anuncio, sumamos una llegada al total del día de ese enlace (origen, campaña y anuncio). Es un conteo anónimo: no guarda dirección IP, cookies, identificadores ni datos del navegador, y se hace aunque usted no acepte las estadísticas de uso."
+      },
+      {
+        "k": "p",
         "text": "Los correos pueden medir entrega, apertura y uso de enlaces mediante el proveedor de envío. La apertura puede ser aproximada por protecciones del cliente de correo. Puede solicitar la baja de campañas. Ubicación y notificaciones se administran también desde el sistema operativo; bloquear tecnologías necesarias puede afectar funciones concretas."
       }
     ]
@@ -528,6 +532,10 @@ const EN_SECTIONS: LegalSection[] = [
       {
         "k": "p",
         "text": "We also count how many people are using the Platform at the moment. To avoid counting the same person twice we use a temporary code, computed from the IP address and the browser, that is kept only in memory for up to 30 minutes. It uses no cookies and no account data, and only the total is shown. This count is made even if you do not accept usage statistics."
+      },
+      {
+        "k": "p",
+        "text": "When someone arrives through a campaign or ad link, we add one arrival to that link's total for the day (source, campaign and ad). It is an anonymous count: it saves no IP address, cookies, identifiers or browser data, and it is made even if you do not accept usage statistics."
       },
       {
         "k": "p",
