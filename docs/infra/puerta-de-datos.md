@@ -472,6 +472,7 @@ Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y r
 - **Los avisos los sigue dando Postgres** cuando el mensaje llega por el espejo (`dir_place_mirror_notice`, 999): la misma función de siempre, uno por conversación, con su push. `c.avisa` no sirve aquí: da cada aviso una sola vez y no puede reemplazarlo. Quien ya abrió la conversación antes de que llegue no recibe aviso. Las rutas esperan el envío (`alLlegar`). Cuando los avisos tengan área, esto pasa con ellos.
 - Se preguntan a Supabase al decidir: el lugar y quién lo administra (o a `negocios`, si está en D1), los candidatos de una cotización (`dir_place_quote_candidates`), el nombre del cliente y, mientras `resenas` no esté en D1, la reseña (con el espejo, si está yendo o volviendo).
 - `dir_place_inbox` y las funciones `dir_place_thread_side` y `_notify` siguen en Supabase, sobre el espejo.
+- Borrar un perfil **sin** la eliminación de cuenta (limpiezas de pruebas): con el área en `d1`, la cascada a `dir_place_threads` da `datos_cerrada`.
 - Antes de pasarla: `0113` (D1) y 999 (Supabase; `permisos.json` ya nombra sus tablas, así que con `DATA_DOOR_D1=1` la siguiente publicación del motor se detiene sin ellas). Apagar `CONTACTS_D1_READ`: esa copia iría atrás de lo guardado aquí. No hay cola vieja que apagar.
 - Regreso: el de siempre (`volviendo`).
 

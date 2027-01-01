@@ -53,9 +53,12 @@ test("there and back, one notice per conversation, another account cannot, and a
     await pg.exec("update notification_push_outbox set status='sent'");
     bien(await pide(2, { body: "Sigo aquí" })); await manda();
     assert.deepEqual(await avisos(DUENNA), [{ type: "dir_message_received", title: "Yo", message: "Sigo aquí", read: false }]); assert.deepEqual(await una("select status from notification_push_outbox"), [{ status: "pending" }]);
-    // Sent again by the mirror, it tells nobody again.
-    await m.datos.prepare("insert into datos_espejo(tabla,clave,v) select tabla,clave,v from datos_versiones where tabla='dir_place_thread_messages'").run().catch(() => null);
-    await manda(); assert.equal((await avisos(DUENNA)).length, 1);
+    // Sent again by the mirror (as if its number had been forgotten, so the row is really written over), it tells nobody again.
+    const [fila] = await una("select to_jsonb(m) j from dir_place_thread_messages m where body='Sigo aquí'"), [{ v: ultimo }] = await una("select max(v)::int v from datos_versiones");
+    await pg.exec("delete from datos_versiones where tabla='dir_place_thread_messages'; update notification_push_outbox set status='sent'");
+    assert.deepEqual((await una("select datos_espejo($1::jsonb) r", JSON.stringify([{ t: "dir_place_thread_messages", a: "buzon", k: { id: fila.j.id }, r: fila.j, v: ultimo }])))[0].r, []);
+    assert.equal((await una("select count(*)::int n from datos_versiones where tabla='dir_place_thread_messages'"))[0].n, 1, "it was written");
+    assert.deepEqual(await avisos(DUENNA), [{ type: "dir_message_received", title: "Yo", message: "Sigo aquí", read: false }]); assert.deepEqual(await una("select status from notification_push_outbox"), [{ status: "sent" }]);
     // Opening it reads it there too.
     assert.equal(bien(await sitio.rpc("dir_place_thread_read", { p_actor: DUENNA, p_thread: hilo })).customerName, "Yo"); await manda();
     assert.deepEqual((await avisos(DUENNA)).map((a) => a.read), [true]);
