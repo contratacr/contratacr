@@ -60,10 +60,13 @@ const recuerda=(area:string)=>{enBase.set(area,Date.now()+RECUERDO_MS);return nu
 export async function entregaAvisos():Promise<number>{
  const datos=contexto()?.env?.DATOS;if(process.env.DATA_DOOR_D1!=='1'||!datos)return 0;
  const all=await datos.avisos();if(!all.length)return 0;
- if(process.env.NEXT_RUNTIME==='edge')return 0;
- const [{avisar},{createAdminClient}]=await Promise.all([import('../notifications/avisar'),import('../supabase/admin')]),done:string[]=[],mal:string[]=[];
- for(const a of all){const {error}=await avisar(createAdminClient(),a).catch(()=>({error:{code:'threw'}}));if(error){console.error('[datos] aviso',error.code??'failed');mal.push(a.id);}else done.push(a.id);}
- await datos.avisados(done,mal);return done.length;
+ // A block, not an early return: webpack only leaves out of the middleware build what is inside a branch that is never true there (avisar reaches node:crypto).
+ if(process.env.NEXT_RUNTIME!=='edge'){
+  const [{avisar},{createAdminClient}]=await Promise.all([import('../notifications/avisar'),import('../supabase/admin')]),done:string[]=[],mal:string[]=[];
+  for(const a of all){const {error}=await avisar(createAdminClient(),a).catch(()=>({error:{code:'threw'}}));if(error){console.error('[datos] aviso',error.code??'failed');mal.push(a.id);}else done.push(a.id);}
+  await datos.avisados(done,mal);return done.length;
+ }
+ return 0;
 }
 /** An account that is being deleted (account-deletion/process.ts): what it has in the areas of D1, and Supabase knows it before it deletes its own. Throws if it could not. */
 export async function olvidaEnDatos(persona:string):Promise<void>{

@@ -61,8 +61,14 @@ test('the last fact is never lost in silence, with a slow model or with one that
  // With no model, the rules write it all.
  r=await ultimo(['una carta pa un brete de bodeguero','nunca he trabajado en bodega, si ayude a mi tio descargando camiones','tengo licencia de moto no de carro','escribala']);assert.match(r,/puesto de bodeguero\. Ayudé a mi tío.*licencia de moto no de carro/);
 });
-test('the marchamo, the name of the trade, the currency, the toilet and how long painting takes',async()=>{
+test('the marchamo, the name of the trade, the currency, the toilet and how long painting takes',async t=>{
+ /* The day is said, as it was when the deadline was read: the route takes it from the clock. */
+ t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-27T12:00:00-06:00')});
  assert.match(await ultimo(['hasta cuando se paga el marchamo']),/2027 se paga a más tardar el 31 de diciembre de 2026/);assert.match(await ultimo(['when is the marchamo due'],'en'),/by December 31, 2026/);assert.equal(general('cuando se paga el marchamo',{hoy:'2027-02-03'}).clave,'genMarchamoLuego');
+ /* Once the year turns: the deadline that was read is said with its year, and no date is given for the next one. */
+ t.mock.timers.setTime(Date.parse('2027-01-01T12:00:00-06:00'));
+ assert.match(await ultimo(['hasta cuando se paga el marchamo']),/marchamo de 2027: el 31 de diciembre de 2026\..*monto de 2027 con el INS/);assert.match(await ultimo(['when is the marchamo due'],'en'),/2027 marchamo: December 31, 2026\..*amount for 2027/);assert.doesNotMatch(await ultimo(['hasta cuando se paga el marchamo']),/2028/);
+ t.mock.timers.reset();
  assert.match(await ultimo(['como se llama el que arregla techos']),/"hojalatero"/);assert.match(await ultimo(['what do you call the person who fixes roofs'],'en'),/"hojalatero" \(roofer\)/);
  for(const [x,l] of [['le pago en dolares o en colones al pintor?','es'],['should i pay in dollars or colones','en']])assert.match(await ultimo([x],l),/no obliga a pagarlo en dólares|does not make you pay it in dollars/,x);
  for(const [x,l] of [['el inodoro no deja de correr','es'],['my toilet wont stop running','en'],['toilet keeps running','en']])assert.match(await ultimo([x],l),/llave de paso|shutoff valve/,x);
