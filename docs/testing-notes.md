@@ -5,6 +5,18 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Reservas de mesa por la puerta de datos (2026-12-31)
+
+Apagado. `node --test --test-concurrency=1 tests/datos/reservas.test.mjs` lo prueba en local. En test, con 989 y `0093` aplicadas y el área `reservas` en `d1`:
+
+- [ ] Un restaurante propio enciende reservas y pone horarios; la ficha muestra los campos.
+- [ ] Reservar con cuenta y sin cuenta; el enlace privado muestra la reserva y deja cancelarla una sola vez.
+- [ ] El negocio confirma, rechaza y marca "llegó"; "Mis reservas" lo muestra.
+- [ ] Lista de espera: posición, "mesa lista" y salirse.
+- [ ] Llenar un horario: el siguiente no cabe. Otra cuenta no ve el libro del negocio ni decide.
+- [ ] Borrar una cuenta de prueba con una reserva futura: queda cancelada y sin nombre, teléfono ni correo.
+- [ ] Regresar el área a `base`: las reservas están iguales en Supabase.
+
 ## Solicitudes recibidas: zona de cada una (2026-12-31)
 
 - [ ] Con una cuenta que ofrece servicios, abrir sus solicitudes recibidas: cada una sigue mostrando cantón y provincia, igual que antes. Otra cuenta no ve esas solicitudes.

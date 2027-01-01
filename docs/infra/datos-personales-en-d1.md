@@ -220,6 +220,12 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `datos_dir_place_actions_negocios` | — | `input` `result` | — |
 | `datos_dir_moderation_log_negocios` | — | `reason` | `kind` `decision` `before` `after` |
 | `datos_dir_place_permits` | `permit_number` (sale en la ficha) | `authority` `evidence` | — |
+| `datos_dir_reservation_settings` | `slots` | — | — |
+| `datos_dir_reservation_settings_history` | `snapshot` | — | — |
+| `datos_dir_reservations` | — | `name` `phone` `email` `note` (cifrados) | `day` `slot_time` `kind` `status` `reference` `visitor_hash` `access_hash` (cifrado) `access_hash_h` |
+| `datos_dir_reservation_events` | — | — | `action` `from_status` `to_status` |
+| `datos_dir_reservation_notices` | — | — | `kind` `channel` `sender` |
+| `datos_dir_place_actions_reservas` | — | `input` `result` (cifrados) | — |
 
 `input_hash` de `datos_dir_review_flags` es la huella de lo que se denunció: no lo muestra, pero quien ya adivina el texto exacto podría confirmarlo. Se borra con la cuenta.
 

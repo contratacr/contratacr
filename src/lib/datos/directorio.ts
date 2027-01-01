@@ -72,7 +72,7 @@ export async function permite(x:Fuera,miembro:string,duenno:string,que:string):P
  const r=await x.llama('dir_business_role_of',{p_member:miembro,p_owner:duenno});return typeof r==='string'&&await x.llama('dir_business_allows',{p_role:r,p_capability:que})===true;
 }
 /** dir_tool_authorize: the manager of a claimed place, or a person of their team whose role allows it. The team is of Supabase. */
-export async function autoriza(x:Fuera,actor:unknown,miembro:unknown,lugar:unknown,que:'read'|'listing.publish'):Promise<Fila>{
+export async function autoriza(x:Fuera,actor:unknown,miembro:unknown,lugar:unknown,que:'read'|'listing.publish'|'work.write'):Promise<Fila>{
  if(typeof actor!=='string'||typeof lugar!=='string')throw new Falla('22023','Invalid tool access');
  const p=(x.negocios?await x.negocios.lugares('id',[lugar]):await x.lee(`dir_places?select=id,slug,name,vertical_id,claim_status&id=eq.${lugar}`))[0];
  if(!p)throw new Falla('P0002','Place not found');

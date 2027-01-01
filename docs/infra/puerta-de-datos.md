@@ -383,6 +383,16 @@ Tablas: `dir_places`, `dir_place_hours`, `dir_place_history`, `dir_place_media`,
 
 Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y respuestas. Con la tabla cerrada, tocar una sola fila detendría el borrado: la 988 le hace saltar lo que ya está borrado, y el motor borra antes.
 
+### `reservas`: mesas y lista de espera (31 de diciembre de 2026)
+
+**Hecho, apagado** (989 y `0093`, `src/lib/datos/reservas`): `dir_reservation_settings` y su historial, `dir_reservations`, sus eventos y sus avisos, y los recibos de sus diez funciones. Comparador: 117 llamadas, 0 distintas; otra cuenta, visitante y sin segundo factor no leen ni cambian; ida y regreso con las 987 y 989 reales y borrado de cuenta (`tests/datos/reservas.test.mjs`).
+- Cifrados: nombre, teléfono, correo, nota, enlace privado y los recibos enteros.
+- La 989 cambia `dir_records_end_with_account` (815): con las reservas en D1 no las toca; lo hace el motor. Su reversa la deja como la 815. Los reportes siguen igual.
+- El negocio y quién lo administra se preguntan a Supabase (o a `negocios`, si está en D1) antes de guardar; queda un instante, como en `preguntas`.
+- **Antes de pasarla:** `0093` (D1) y 989 (Supabase; `permisos.json` ya nombra sus tablas, así que con `DATA_DOOR_D1=1` la siguiente publicación del motor se detiene sin ellas). Apagar `RESERVATIONS_D1_WRITE` y esperar a que no quede ninguna fila de `reservations` en `sealed_writes` (la cola vieja aplicaría sobre tablas cerradas). `CONTACTS_D1_SYNC=1` se queda: el espejo avisa la copia.
+- Regreso: el de siempre (`volviendo`).
+- La 989 es de `negocios` y ahora también de `reservas`. Cambiarla solo vale mientras nadie la haya aplicado en un ambiente alojado (la última corrida de migraciones, 29 de diciembre, es anterior a ella).
+
 ### `registros`: errores y registro de acciones (31 de diciembre de 2026)
 
 **Hecho, apagado** (990 y `0107`, `src/lib/datos/registros`): `client_errors` y `user_action_audit`. Comparador: 67 llamadas, 0 distintas; otra cuenta, visitante y sin segundo factor no leen ni escriben; ida y regreso con las 987, 990 y 196 reales y borrado de cuenta (`tests/datos/registros.test.mjs`).
