@@ -433,6 +433,15 @@ Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y r
 - Antes de pasarla: `0109` (D1) y 991 (Supabase). `permisos.json` ya nombra sus tablas, así que con `DATA_DOOR_D1=1` la siguiente publicación del motor se detiene sin ellas. No hay cola vieja que apagar.
 - Regreso: el de siempre (`volviendo`).
 
+### `costos`: lo que cuesta ContrataCR (1 de enero de 2027)
+
+**Hecho, apagado** (991 y `0110`, `src/lib/datos/costos`): `admin_cost_services` y `admin_cost_entries`, que usan `api/admin/costs` y `api/admin/meta-growth`. Comparador: 51 llamadas, 0 distintas; solo el sitio: otra cuenta, la propia con sesión, visitante y sin segundo factor reciben "permission denied"; ida y regreso con las 178, 987 y 991 reales y borrado de cuenta (`tests/datos/costos.test.mjs`).
+- Nada va cifrado: no hay datos de contacto ni de quién es alguien.
+- Borrar una cuenta: lo que anotó queda sin decir quién, como hace la llave de Supabase.
+- No quedaba número antes de `1000`: su SQL va en la 991, que nadie ha aplicado en un ambiente alojado. Aplicarla y regresarla es de las tres áreas juntas.
+- Antes de pasarla: `0110` (D1) y 991 (Supabase; `permisos.json` ya nombra sus tablas, así que con `DATA_DOOR_D1=1` la siguiente publicación del motor se detiene sin ellas). Apagar `COSTS_D1_READ`: el panel leería una copia que va atrás de lo guardado aquí. `COSTS_D1_SYNC=1` puede quedar.
+- Regreso: el de siempre (`volviendo`).
+
 ### Avisos y mensajes: por qué no tienen área todavía
 
 Con el área en `d1`, el espejo cierra la tabla a todo lo demás. `notifications` la escriben triggers y funciones de Postgres (mensajes, mensajes con negocios, postulaciones, equipo, soporte, verificación y Pro), y el push nace de su trigger: esos avisos fallarían, y con ellos el mensaje o la postulación que los causa. Una parte solo del sitio, como `user_action_audit`, no sirve: las lecturas seguirían en Supabase. Primero pasan los mensajes y lo demás que avisa desde SQL (`puerta-de-avisos.md`, sección 3), dando sus avisos con `c.avisa`.

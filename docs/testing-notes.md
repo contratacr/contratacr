@@ -10,6 +10,14 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] En el asistente, "hasta cuándo se paga el marchamo" dice que el último plazo verificado es el del marchamo 2027 (31 de diciembre de 2026) y no da fecha para 2028. Falta dato verificado del marchamo 2028.
 - [ ] La compilación con `--webpack` (Pro local) ya no falla por `node:crypto` en el middleware.
 
+## Costos por la puerta de datos (2027-01-01, apagado)
+
+`node --test --test-concurrency=1 tests/datos/costos.test.mjs`. Con `costos` en D1 (antes: 991, `0110` y `COSTS_D1_READ=0`):
+
+- [ ] En Costos del panel: anotar un gasto, quitarlo y cambiar el monto de un servicio; los totales cambian al momento.
+- [ ] Crecimiento de Meta muestra el gasto del mes.
+- [ ] Alguien sin acceso al panel no ve ni guarda nada.
+
 ## "Estoy aquí" por la puerta de datos (2026-12-31, apagado)
 
 `node --test --test-concurrency=1 tests/datos/llegadas.test.mjs`. Con `preguntas` en D1 (antes: 988 y `0094`):
