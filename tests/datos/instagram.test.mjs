@@ -42,6 +42,6 @@ test("there and back, nobody but the site, and an account that is deleted leaves
     await m.datos.prepare("update datos_areas set estado='volviendo',desde=0,paso=null where area='instagram'").run(); for (let i = 0; i < 12 && (await m.filas("select estado from datos_areas where area='instagram'"))[0].estado !== "base"; i++) await m.claro("minuto", [], { ms: m.reloj += 20_000 });
     assert.deepEqual(await m.filas("select estado,aviso from datos_areas where area='instagram'"), [{ estado: "base", aviso: null }]);
     assert.equal((await una("select access_token a from instagram_connections"))[0].a, "llave-secreta-dos"); await pg.exec("delete from instagram_connections");
-    await pg.exec(sin(readFileSync("docs/infra/rollback/991_data_favorites.sql", "utf8"))); assert.equal((await una("select 1 from datos_tablas where area in('favoritos','instagram','costos')")).length, 0);
+    await pg.exec(sin(readFileSync("docs/infra/rollback/991_data_favorites.sql", "utf8"))); assert.equal((await una("select 1 from datos_tablas where area in('favoritos','instagram','costos','horario')")).length, 0);
   } finally { await m.stop(); await cierra(); }
 });

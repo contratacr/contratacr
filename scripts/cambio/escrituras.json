@@ -901,7 +901,7 @@
 },
 {
  "nombre": "Horario de atención",
- "estado": "falta",
+ "estado": "camino",
  "peso": "Muy pocas",
  "falta": "Un dato propio sin riesgo: el más fácil de esta lista",
  "escrituras": {

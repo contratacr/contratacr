@@ -10,6 +10,9 @@ insert into public.datos_tablas(tabla,area,siguen) values('saved_items','favorit
 insert into public.datos_tablas(tabla,area) values('instagram_connections','instagram'),('instagram_media_imports','instagram');
 -- And what ContrataCR costs (src/lib/datos/costos): only the site writes it. What tells the copy (822) goes on with what the mirror brings.
 insert into public.datos_tablas(tabla,area,siguen) values('admin_cost_services','costos','{area_sync_note}'),('admin_cost_entries','costos','{area_sync_note}');
+-- And the opening hours (src/lib/datos/horario): the site and the Pro calendar write them. The trigger that copies them to professionals.work_hours (630, 740) goes on with what the mirror brings.
+insert into public.datos_tablas(tabla,area,siguen) values('pro_appointment_schedules','horario','{sync_professional_work_hours}');
+insert into public.datos_tablas(tabla,area) values('pro_appointment_schedule_actions','horario');
 create function public.datos_guardados_borrado() returns trigger language plpgsql security definer set search_path='' as $$
 declare quien text:=coalesce(current_setting('app.account_deletion_user_id',true),'');
 begin

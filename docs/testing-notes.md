@@ -14,6 +14,14 @@ Solo pruebas, y una reorganización en los avisos en tiempo real sin cambio de c
 - [ ] En el asistente, "hasta cuándo se paga el marchamo" dice que el último plazo verificado es el del marchamo 2027 (31 de diciembre de 2026) y no da fecha para 2028. Falta dato verificado del marchamo 2028.
 - [ ] La compilación con `--webpack` (Pro local) ya no falla por `node:crypto` en el middleware.
 
+## Horario de atención por la puerta de datos (2027-01-01, apagado)
+
+`node --test --test-concurrency=1 tests/datos/horario.test.mjs`. Con `horario` en D1 (antes: 991 y `0111`):
+
+- [ ] En Mi perfil, "Horario de atención": guardar horas, un día libre y una fecha especial; la ficha pública y el buscador lo muestran (puede quedar el anterior unos minutos: ver el pendiente de caché en `puerta-de-datos.md`).
+- [ ] Con Pro, guardar el horario desde la agenda conserva las fechas especiales, y una cita solo se ofrece en esas horas.
+- [ ] Con dos pestañas, la segunda en guardar recibe "El horario cambió".
+
 ## Costos por la puerta de datos (2027-01-01, apagado)
 
 `node --test --test-concurrency=1 tests/datos/costos.test.mjs`. Con `costos` en D1 (antes: 991, `0110` y `COSTS_D1_READ=0`):

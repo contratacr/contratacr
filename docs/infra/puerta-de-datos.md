@@ -442,6 +442,17 @@ Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y r
 - Antes de pasarla: `0110` (D1) y 991 (Supabase; `permisos.json` ya nombra sus tablas, así que con `DATA_DOOR_D1=1` la siguiente publicación del motor se detiene sin ellas). Apagar `COSTS_D1_READ`: el panel leería una copia que va atrás de lo guardado aquí. `COSTS_D1_SYNC=1` puede quedar.
 - Regreso: el de siempre (`volviendo`).
 
+### `horario`: el horario de atención (1 de enero de 2027)
+
+**Hecho, apagado** (991 y `0111`, `src/lib/datos/horario`): `pro_appointment_schedules`, sus recibos y `pro_appointment_schedule_record`, que usan `api/horario-de-atencion`, `api/pro/appointment-schedule` y Mi negocio (que lo lee). Comparador: 69 llamadas, 0 distintas; solo el sitio: otra cuenta, la propia con sesión, visitante y sin segundo factor reciben "permission denied"; ida y regreso con las tablas de la 294 y las 630, 740, 987 y 991 reales y borrado de cuenta (`tests/datos/horario.test.mjs`).
+- Nada va cifrado: son horas de atención, que ya son públicas.
+- `professionals.work_hours` lo sigue escribiendo el trigger de Supabase cuando llega el espejo. **Pendiente antes de pasarla:** las dos rutas renuevan la caché de profesionales y de la ficha justo al guardar, antes de que llegue el espejo; una visita en ese instante puede volver a guardar el horario anterior, y nada la renueva después (hasta que caduque o cambie otra cosa).
+- **Las reservas de citas de Pro leen el espejo** (`pro_reserve_core`, `pro_appointment_mutate`): justo después de cambiar el horario, unos segundos, pueden aceptar una hora del anterior. Ninguna cobra.
+- Si la persona tiene Pro se pregunta a Supabase antes de contestar la función.
+- La función también lee; mientras el área va o vuelve, la agenda Pro contesta 503 al leer el horario por ella.
+- Antes de pasarla: `0111` (D1) y 991 (Supabase; su SQL es ahora de cuatro áreas y va junto). `permisos.json` ya nombra sus tablas, así que con `DATA_DOOR_D1=1` la siguiente publicación del motor se detiene sin ellas. No hay cola vieja que apagar.
+- Regreso: el de siempre (`volviendo`).
+
 ### Avisos y mensajes: por qué no tienen área todavía
 
 Con el área en `d1`, el espejo cierra la tabla a todo lo demás. `notifications` la escriben triggers y funciones de Postgres (mensajes, mensajes con negocios, postulaciones, equipo, soporte, verificación y Pro), y el push nace de su trigger: esos avisos fallarían, y con ellos el mensaje o la postulación que los causa. Una parte solo del sitio, como `user_action_audit`, no sirve: las lecturas seguirían en Supabase. Primero pasan los mensajes y lo demás que avisa desde SQL (`puerta-de-avisos.md`, sección 3), dando sus avisos con `c.avisa`.

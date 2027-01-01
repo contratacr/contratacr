@@ -162,7 +162,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 
 ## Escrituras sin camino a Cloudflare (2026-12-30)
 
-**170 escrituras en 29 grupos no tienen camino**: si Supabase no contesta, se pierden y la persona tiene que repetir. "Escritura" es una tabla o función en un archivo. Aparte están 58 de cuentas y verificación (`cuentas-d1.md`), 7 del asistente dentro de Mi negocio y todo Mi negocio, que va a objetos. Ya tienen camino 67; otras 21 son la propia cola y 36 solo leen.
+**168 escrituras en 28 grupos no tienen camino**: si Supabase no contesta, se pierden y la persona tiene que repetir. "Escritura" es una tabla o función en un archivo. Aparte están 58 de cuentas y verificación (`cuentas-d1.md`), 7 del asistente dentro de Mi negocio y todo Mi negocio, que va a objetos. Ya tienen camino 67; otras 21 son la propia cola y 36 solo leen.
 
 La lista completa, archivo por archivo, es `scripts/cambio/escrituras.json`; `node scripts/cambio/escrituras.mjs` dice qué cambió. La prueba `tests/direct-chat/escrituras-a-supabase.test.mjs` falla con una escritura nueva que no esté ahí, también si es una más en un archivo ya anotado. Se lee el código, no el tráfico: "qué pesa" es cuántas veces lo hace una persona. Una escritura con camino puede tener una parte sin él: compartir una lista, un caso con archivos o volver a publicar una solicitud siguen yendo directo.
 
@@ -195,7 +195,6 @@ La lista completa, archivo por archivo, es `scripts/cambio/escrituras.json`; `no
 | Privacidad y publicidad | 6 | `claim_growth_conversions`, `expire_growth_conversion_payloads`, `record_privacy_choice`, `growth_conversion_events` | `app/api/internal/meta/drain/route.ts`, `app/api/privacy/choices/route.ts`, `lib/analytics/growth-server.ts` y 1 más | Una por decisión; la conversión, una por evento | La decisión de privacidad debe quedar siempre |
 | Errores y registro de acciones | 5 | `client_errors`, `user_action_audit`, `record_arrival`, `record_arrival` (conteo de llegadas, todavía sin camino) | `app/api/client-error/route.ts`, `lib/errors/report-server-error.ts`, `lib/audit/user-action.ts` | Una por error o acción | Listo y apagado: por la puerta de datos, área `registros` (990 en Supabase, 0107 en D1) |
 | Instagram y archivos de la persona | 5 | `instagram_connections`, `instagram_media_imports`, `user_media_assets` | `lib/integrations/instagram/server.ts`, `lib/cloudinary-ownership.ts` | Pocas | Conexión e importaciones: listas y apagadas, por la puerta de datos, área `instagram` (991 en Supabase, 0109 en D1), con la llave cifrada. `user_media_assets`, sin camino: la lee la eliminación de cuenta |
-| Horario de atención | 2 | `pro_appointment_schedules` | `app/api/horario-de-atencion/route.ts` | Muy pocas | Un dato propio sin riesgo: el más fácil de esta lista |
 | Lo que dejan las tareas programadas | 12 | `exclude_admin_analytics`, `notice_dues_take`, `job_posts`, `notice_dues`, `projects`, `trabajos_reportados` | `lib/analytics/event-store.ts`, `lib/notifications/del-sitio.ts`, `lib/publications/ronda-empleos.ts` y 4 más | Lo escribe la tarea, no una persona | Se mudan con la tarea que las usa |
 
 ## Escrituras
