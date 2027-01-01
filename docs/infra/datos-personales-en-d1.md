@@ -184,6 +184,18 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `datos_admin_cost_entries` | — | — | `kind` `vendor` `description` `currency` `notes` |
 | `datos_pro_appointment_schedules` | — | — | `weekly` `closed_dates` `special_hours` |
 | `datos_pro_appointment_schedule_actions` | — | — | `input` `result` |
+| `datos_price_item_groups` | `name` | — | `slug` `category` `unit_base` |
+| `datos_price_items` | `name` `presentation` | — | `slug` `kind` `gtin` `official_code` `unit_base` `country_code` |
+| `datos_price_catalog` | `brand` `search_norm` `aliases` | — | `category` |
+| `datos_price_offers_current` | `source_url` | — | `currency` `store_sku` `source_kind` |
+| `datos_price_observations` | — | `moderation_note` | `country_code` `currency` `source_kind` `source_ref` `evidence_sha256` `moderation_status` `confidence` |
+| `datos_price_actions` | — | `input` `result` | — |
+| `datos_price_moderation_events` | — | `note` | `reason` `from_status` `to_status` `from_confidence` `to_confidence` |
+| `datos_price_import_batches` | `source_url` | — | `survey_ref` `file_name` `file_sha256` `file_format` `license_note` |
+| `datos_price_import_rows` | `product_label` `establishment` | — | `status` `region` `reason` |
+| `datos_service_price_observations` | `evidence_url` | `evidence_note` | `source` `kind` `service` `variant` `region` `unit` `currency` |
+| `datos_dir_place_actions_precios` | — | `input` `result` | — |
+| `datos_dir_moderation_log_precios` | — | `reason` `before` `after` | `kind` `decision` |
 | `datos_user_action_audit` | — | — | `actor_role` `action` `entity_table` `request_method` `request_host` `app_environment` `supabase_project_ref` `source` |
 | `datos_dir_import_batches` | — | — | `file_name` `file_sha256` |
 | `datos_dir_import_rows` | `name` `address_line` `attributes` `name_normalized` (ficha de un negocio de una fuente pública) | — | `source_ref` `admin_area_1` `admin_area_2` `admin_area_3` `locality` `location_precision` `reason` |

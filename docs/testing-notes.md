@@ -8106,3 +8106,12 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 - [ ] Con un navegador nuevo: llegar por ese enlace, entrar a un perfil (eso acepta estadísticas), crear una cuenta y contactar a un profesional: la cuenta y el contacto salen en la fila de ese anuncio.
 - [ ] Rechazando estadísticas: suma la llegada y nada más; la cuenta queda en "Sin dato".
 - [ ] Privacidad (es y en), sección 6, menciona el conteo anónimo.
+
+## Precios por la puerta de datos (2027-01-01, migraciones 991 y D1 0112; apagado)
+
+`node --test tests/datos/precios.test.mjs` y `node scripts/datos/comparador.mjs precios`. Al encender en test:
+
+- [ ] En la ficha de un supermercado, «Reportar un precio»: la lista de productos sale, el reporte queda pendiente y no se publica.
+- [ ] Una segunda cuenta reporta casi el mismo precio: los dos se publican.
+- [ ] Panel > Directorio > precios: publicar y rechazar uno; al volver la respuesta, la cola y la ficha ya lo muestran así.
+- [ ] Borrar una cuenta de prueba que reportó un precio: la eliminación termina y el precio sigue publicado.

@@ -453,6 +453,18 @@ Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y r
 - Antes de pasarla: `0111` (D1) y 991 (Supabase; su SQL es ahora de cuatro áreas y va junto). `permisos.json` ya nombra sus tablas, así que con `DATA_DOOR_D1=1` la siguiente publicación del motor se detiene sin ellas. No hay cola vieja que apagar.
 - Regreso: el de siempre (`volviendo`).
 
+### `precios`: precios de lugares, combustibles, tiendas y servicios (1 de enero de 2027)
+
+**Hecho, apagado** (991 y `0112`, `src/lib/datos/precios`): `price_item_groups`, `price_items`, `price_catalog`, `price_offers_current`, `price_observations`, `price_actions`, `price_moderation_events`, `price_import_batches`, `price_import_rows`, `service_price_observations` y su parte de recibos y bitácora. Contesta las ocho funciones que escriben. Comparador: 98 llamadas, 0 distintas; solo el sitio: otra cuenta, la propia con sesión, visitante y sin segundo factor reciben "permission denied"; ida y regreso con las tablas y guardas de 276, 279, 761, 774 y 830 y las 987 y 991 reales, y borrado de cuenta (`tests/datos/precios.test.mjs`).
+- **Solo las escrituras pasan.** Toda lectura de esas tablas, y las funciones que leen (`public_price_*`, `dir_search*`, la cola del equipo), las contesta Supabase con el espejo, unos segundos atrás. La decisión del equipo sobre un precio espera a que Supabase lo tenga antes de contestar.
+- `price_stores` y `price_staleness_rules` solo cambian con una migración: no son del área, el motor las pregunta.
+- Nada va cifrado: no hay contacto. Quién reportó queda como hoy, y al borrar la cuenta se cambia por una marca (830) antes de que Supabase borre.
+- Topes por paso: 200 renglones en una importación oficial (Postgres: 5000) y 100 productos y 100 precios por tienda (2000). El cargador de tiendas parte solo con `DATA_DOOR_URL`. Con la puerta llena el catálogo de lo recién creado puede quedar para la corrida siguiente (lee el espejo).
+- Los importadores de ARESEP y MEIC solo arman pedidos; no escriben. Los guiones `verify-*` de `scripts/pro` usan `psql` y con el área en `d1` se rechazan.
+- Antes de pasarla: `0112` (D1) y 991 (Supabase; `permisos.json` ya nombra sus tablas, así que con `DATA_DOOR_D1=1` la siguiente publicación del motor se detiene sin ellas). Apagar `PRICES_D1_READ` y `COMPARE_D1_READ` (esas copias irían atrás) y no tener pendientes en la cola del equipo (`TEAM_D1_WRITE=0`). Las `*_SYNC` pueden quedar.
+- `negocios` no hace falta: mientras esté en `base`, el lugar se pregunta a Supabase al decidir.
+- Regreso: el de siempre (`volviendo`).
+
 ### Avisos y mensajes: por qué no tienen área todavía
 
 Con el área en `d1`, el espejo cierra la tabla a todo lo demás. `notifications` la escriben triggers y funciones de Postgres (mensajes, mensajes con negocios, postulaciones, equipo, soporte, verificación y Pro), y el push nace de su trigger: esos avisos fallarían, y con ellos el mensaje o la postulación que los causa. Una parte solo del sitio, como `user_action_audit`, no sirve: las lecturas seguirían en Supabase. Primero pasan los mensajes y lo demás que avisa desde SQL (`puerta-de-avisos.md`, sección 3), dando sus avisos con `c.avisa`.

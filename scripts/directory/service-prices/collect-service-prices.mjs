@@ -65,7 +65,8 @@ async function writeToDb(run, env) {
   const url = env.NEXT_PUBLIC_SUPABASE_URL; const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new Error('--write necesita NEXT_PUBLIC_SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY (de test)');
   const rows = run.observations.map(({ typical, ...o }) => ({ ...o, typical: typical ?? null }));
-  const r = await fetch(`${url}/rest/v1/service_price_observations?on_conflict=source,service,variant,region,unit,kind,observed_on`, {
+  const pide = env.DATA_DOOR_URL ? (await import('../../datos/puerta-guiones.mjs')).fetchConPuerta(url, env) : fetch;
+  const r = await pide(`${url}/rest/v1/service_price_observations?on_conflict=source,service,variant,region,unit,kind,observed_on`, {
     method: 'POST', body: JSON.stringify(rows),
     headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json', prefer: 'resolution=ignore-duplicates,return=minimal' },
   });

@@ -15,6 +15,7 @@ export const AREAS:Record<string,{tablas:readonly string[];funciones:Readonly<Re
  instagram:{tablas:['instagram_connections','instagram_media_imports'],funciones:{}},
  costos:{tablas:['admin_cost_services','admin_cost_entries'],funciones:{}},
  horario:{tablas:['pro_appointment_schedules','pro_appointment_schedule_actions'],funciones:{pro_appointment_schedule_record:'escribe'}},
+ precios:{tablas:['price_item_groups','price_items','price_catalog','price_offers_current','price_observations','price_actions','price_moderation_events','price_import_batches','price_import_rows','service_price_observations'],funciones:{price_item_upsert:'escribe',price_catalog_upsert:'escribe',price_observation_record:'escribe',price_official_set_record:'escribe',price_official_import_record:'escribe',price_observation_moderate:'escribe',dir_admin_price_moderate:'escribe',price_feed_load:'escribe'}},
  preguntas:{tablas:['dir_questions','dir_answers','dir_qa_flags','dir_place_checkins'],funciones:{dir_place_checkin:'escribe',dir_place_checkin_state:'lee',dir_question_ask:'escribe',dir_answer_post:'escribe',dir_qa_flag_create:'escribe',dir_admin_qa_moderate:'escribe',dir_place_questions_public:'lee',dir_admin_qa_queue:'lee'}},
  atributos:{tablas:['dir_place_attribute_answers'],funciones:{dir_place_attribute_answer:'escribe',dir_place_attribute_state:'lee'}},
  resenas:{tablas:['dir_reviews','dir_review_flags','dir_review_helpful_votes','dir_review_reply_history'],funciones:{dir_review_submit:'escribe',dir_review_moderate:'escribe',dir_admin_review_moderate:'escribe',dir_review_reply:'escribe',dir_review_reply_write:'escribe',dir_review_flag_create:'escribe',dir_review_helpful_vote:'escribe',
@@ -33,8 +34,10 @@ export const AREAS:Record<string,{tablas:readonly string[];funciones:Readonly<Re
 const NOMBRAN:Readonly<Record<string,readonly string[]>>={dir_places:['id','slug'],dir_place_media:['id','place_id','uploader_id']};
 /** Shared with what Supabase writes by itself: only the rows of the site are saved here, so every read is answered over the mirror, that has them all. */
 export const SOLO_ESCRITURA:readonly string[]=['user_action_audit'];
+/** Areas where only what writes is here: their tables are read by functions and embeds that stay in Supabase, so every read of them is answered there, over the mirror. */
+const SE_LEEN_ALLA:readonly string[]=AREAS.precios!.tablas;
 export function delEspejo(ruta:string,metodo:string,consulta:URLSearchParams):boolean{
- if(SOLO_ESCRITURA.includes(ruta))return /^(GET|HEAD)$/i.test(metodo);
+ if(SOLO_ESCRITURA.includes(ruta)||SE_LEEN_ALLA.includes(ruta))return /^(GET|HEAD)$/i.test(metodo);
  const columnas=Object.hasOwn(NOMBRAN,ruta)?NOMBRAN[ruta]!:null;
  return !!columnas&&/^(GET|HEAD)$/i.test(metodo)&&!columnas.some(c=>/^(eq|in)\./.test(consulta.get(c)??''))&&![...consulta.keys()].some(c=>c.startsWith('attribution->'));
 }

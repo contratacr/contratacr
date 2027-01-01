@@ -111,9 +111,11 @@ export async function loadRun(run, basket, { db, apply = false, withCatalog = fa
   if (sizeMb !== null && (sizeMb + est.mb) / limitMb >= 0.9) { report.aborted = 'la carga dejaría la base en ≥ 90 %: no se carga'; return report; }
   if (!apply) { if (withCatalog) report.catalog = await backfillCatalog(payloads, basket, { db }); return report; }
   if (verdict.level === 'unknown') { report.aborted = 'no se pudo leer el tamaño (¿falta ccr_db_size_mb, migración 761?): no se carga'; return report; }
+  // Through the door of the data one call takes 100 items and 100 offers (docs/infra/puerta-de-datos.md, «precios»).
+  const tanda = db.tanda ?? 500;
   for (const p of payloads) {
-    for (let i = 0; i < Math.max(p.items.length, p.offers.length); i += 500) {
-      const part = { storeId: p.storeId, observedAt: p.observedAt, withCatalog, items: p.items.slice(i, i + 500), offers: p.offers.slice(i, i + 500) };
+    for (let i = 0; i < Math.max(p.items.length, p.offers.length); i += tanda) {
+      const part = { storeId: p.storeId, observedAt: p.observedAt, withCatalog, items: p.items.slice(i, i + tanda), offers: p.offers.slice(i, i + tanda) };
       const r = await db.rpc('price_feed_load', { p_input: part });
       report.results.push(r.ok ? r.data : { storeId: p.storeId, error: r.text.slice(0, 300) });
     }
@@ -182,7 +184,10 @@ async function main() {
   const basket = JSON.parse(await readFile(opt('--basket') ?? join(HERE, 'basket.json'), 'utf8')).items;
   const env = opt('--env') ? readEnvFile(await readFile(opt('--env'), 'utf8')) : process.env;
   const apply = args.includes('--apply');
-  const report = await loadRun(run, basket, { db: supabaseFrom(env), apply, withCatalog: args.includes('--catalog'), limitMb: Number(opt('--limit-mb') ?? LIMIT_MB_TEST) });
+  // With DATA_DOOR_URL, what writes the prices goes to the site, which asks whoever keeps them.
+  const door = env.DATA_DOOR_URL ? (await import('../../datos/puerta-guiones.mjs')).fetchConPuerta(env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL, env) : undefined;
+  const db = supabaseFrom(env, door); if (door) db.tanda = 100;
+  const report = await loadRun(run, basket, { db, apply, withCatalog: args.includes('--catalog'), limitMb: Number(opt('--limit-mb') ?? LIMIT_MB_TEST) });
   if (apply && !report.aborted) report.history = await writeHistory(run, { archiveDir: opt('--archive') ?? undefined, r2Bucket: opt('--r2') });
   console.log(JSON.stringify(report, null, 1));
   if (report.aborted) process.exitCode = 3;

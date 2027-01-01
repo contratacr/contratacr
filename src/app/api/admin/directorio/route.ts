@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {getApiAdmin} from '@/lib/auth/admin';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
+import {alLlegar} from '@/lib/datos/puerta';
 import {STAFF_DECISION_RPC,STAFF_QUEUES,staffDecisionSchema} from '@/lib/directory/moderation-schemas';
 import {dirDbError,dirFail,dirOk} from '@/lib/directory/public-route';
 import {photoStaffDecisionSchema} from '@/lib/directory/place-photos';
@@ -151,6 +152,8 @@ export async function POST(req:Request){
  // Saved first in the encrypted base, only after the check above (docs/infra/equipo-primero-d1.md).
  const result=await decide(admin.id,kind,input,usual);
  if(result.error)return dirDbError(result.error);
+ // With the prices in D1, what was decided is shown by Supabase: the answer waits until it has it.
+ if(kind==='price')await alLlegar('precios',async()=>{});
  if('waits' in result&&result.waits)return dirOk({...(result.data as object),waits:true});
  // Hidden, closed or removed by a report: out of the D1 copy before the answer (docs/infra/directorio-d1.md).
  await hideFromDirectoryCopy(result.data);

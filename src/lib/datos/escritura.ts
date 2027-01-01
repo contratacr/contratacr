@@ -72,7 +72,7 @@ async function mete(c:Cambio,t:Tabla,q:Consulta,body:unknown):Promise<Escrito>{
  const by=q.conflicto??[...t.clave],same=(a:readonly string[])=>a.length===by.length&&a.every(k=>by.includes(k));
  if(!same(t.clave)&&!Object.values(t.unicas??{}).some(same))throw new Falla('42P10','there is no unique or exclusion constraint matching the ON CONFLICT specification');
  if(by.some(k=>t.selladas?.includes(k)))throw new NoSabe('an upsert by something encrypted');
- const tipos=by.map(k=>columnaDe(t,k).tipo),claves=datos.map(d=>by.map((k,i)=>guarda(tipos[i]!,Object.hasOwn(d,k)?valorDe(columnaDe(t,k),d[k]):null)));
+ const tipos=by.map(k=>columnaDe(t,k).tipo),claves=datos.map(d=>by.map((k,i)=>guarda(tipos[i]!,Object.hasOwn(d,k)?valorDe(columnaDe(t,k),d[k]):t.pone&&Object.hasOwn(t.pone,k)?t.pone[k]!({ahora:c.ahora,fila:d}):null)));
  const there=await c.filas(t,{desde:`json_each(?1) j cross join ${t.en} t`,sql:by.map((k,i)=>`t.${k}=j.value->>'$[${i}]'`).join(' and '),valores:[JSON.stringify([...new Set(claves.map(k=>JSON.stringify(k)))].map(k=>JSON.parse(k)))]});
  const known=new Map(there.map(f=>[JSON.stringify(by.map((k,i)=>guarda(tipos[i]!,f[k]))),f])),done=new Set<string>(),cambia=regla(c,t,'update');
  for(const [i,d] of datos.entries()){

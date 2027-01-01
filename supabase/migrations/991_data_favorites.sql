@@ -13,6 +13,12 @@ insert into public.datos_tablas(tabla,area,siguen) values('admin_cost_services',
 -- And the opening hours (src/lib/datos/horario): the site and the Pro calendar write them. The trigger that copies them to professionals.work_hours (630, 740) goes on with what the mirror brings.
 insert into public.datos_tablas(tabla,area,siguen) values('pro_appointment_schedules','horario','{sync_professional_work_hours}');
 insert into public.datos_tablas(tabla,area) values('pro_appointment_schedule_actions','horario');
+-- And the prices (src/lib/datos/precios). Only what writes them goes: every reading stays here, over the mirror. The stores and the rules of how long a price lasts only change with a migration: they are not
+-- of the area. What tells the copies (829, 919) and the search (dir_sync) goes on with what the mirror brings.
+insert into public.datos_tablas(tabla,area,siguen) values('price_item_groups','precios','{}'),('price_items','precios','{area_sync_note,area_sync_note_row}'),('price_catalog','precios','{area_sync_note,area_sync_note_row}'),
+ ('price_offers_current','precios','{area_sync_note,area_sync_note_row}'),('price_observations','precios','{area_sync_note_view,dir_sync_note_child}'),('price_actions','precios','{}'),('price_moderation_events','precios','{}'),
+ ('price_import_batches','precios','{}'),('price_import_rows','precios','{}'),('service_price_observations','precios','{}');
+insert into public.datos_tablas(tabla,area,compartida,parte,siguen) values('dir_place_actions','precios',true,'d.input->>''observationId'' is not null','{area_sync_note_view}'),('dir_moderation_log','precios',true,'d.kind in(''price'')','{area_sync_note_view,dir_sync_note_child}');
 create function public.datos_guardados_borrado() returns trigger language plpgsql security definer set search_path='' as $$
 declare quien text:=coalesce(current_setting('app.account_deletion_user_id',true),'');
 begin
