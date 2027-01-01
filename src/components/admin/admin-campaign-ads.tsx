@@ -33,7 +33,7 @@ export function AdminCampaignAds({ data }: { data: CampaignAds }) {
       </div>
       <div className="mt-3 space-y-1 text-xs leading-relaxed text-[#64748b]">
         <p><strong>Llegadas:</strong> todas las personas, sin identificarlas; cuenta veces que se abrió el enlace, no personas. {!data.counted ? "El conteo no está disponible en esta base." : data.countedSince ? `Se cuenta desde el ${data.countedSince}.` : "Todavía no hay llegadas contadas."}</p>
-        <p><strong>Solo con permiso de estadísticas:</strong> visitas con permiso, contactos y volvieron, y saber de qué anuncio vino cada cuenta. Quien no lo dio aparece en &quot;Sin dato&quot;.</p>
+        <p><strong>Solo con permiso de estadísticas:</strong> visitas con permiso, contactos, volvieron y saber de qué anuncio vino cada cuenta. Las visitas y los contactos de quien no dio ningún permiso no se cuentan; sus cuentas salen en &quot;Sin dato&quot;.</p>
         <p>Clientes y profesionales son cuentas creadas en el periodo. Perfiles publicados: de esas cuentas, las que hoy tienen un perfil completo y visible. Contactos: a profesionales, uno por persona, profesional y día; no incluye negocios. Volvieron: usaron el sitio otro día después de registrarse. El gasto se ve en Meta.</p>
       </div>
     </div>
