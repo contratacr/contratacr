@@ -5,6 +5,10 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Pruebas de Mi negocio otra vez en verde (2027-01-01)
+
+Solo pruebas, y una reorganización en los avisos en tiempo real sin cambio de comportamiento. No requiere prueba manual.
+
 ## Marchamo al cambiar el año y compilación con Pro (2027-01-01)
 
 - [ ] En el asistente, "hasta cuándo se paga el marchamo" dice que el último plazo verificado es el del marchamo 2027 (31 de diciembre de 2026) y no da fecha para 2028. Falta dato verificado del marchamo 2028.

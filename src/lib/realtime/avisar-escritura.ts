@@ -14,8 +14,8 @@ export const RECIBOS: Readonly<Record<string, string>> = {
   pro_appointment_reminders_run: RECORDATORIOS, pro_appointment_reminders_run_except: RECORDATORIOS,
   pro_client_installment_reminders_run: "pro_client_installment_notices",
 };
-/** These say how many they wrote, and are asked often (every count of the notices of Pro, the round of every five minutes): with none, nothing is read. */
-const CUENTAN = new Set(["pro_appointment_reminders_run", "pro_appointment_reminders_run_except", "pro_client_installment_reminders_run"]);
+/** All but the ones of appointments say how many they wrote, and are asked often (every count of the notices of Pro, the round of every five minutes): with none, nothing is read. */
+const cuenta = (funcion: string) => RECIBOS[funcion] !== CITAS;
 /** The receipt has the hour of the database and this one that of the Worker. */
 const RELOJES_MS = 5_000;
 
@@ -37,7 +37,7 @@ export function avisarEscritura(input: RequestInfo | URL, metodo: string, cuerpo
   const url = new URL(direccion(input));
   const funcion = /\/rest\/v1\/rpc\/(\w+)$/.exec(url.pathname)?.[1];
   if (funcion) {
-    if (Object.hasOwn(RECIBOS, funcion)) despuesDeResponder(avisarRecibos(url, RECIBOS[funcion]!, pide, desde, CUENTAN.has(funcion) ? respuesta.clone() : null), "tiempo-real:pro");
+    if (Object.hasOwn(RECIBOS, funcion)) despuesDeResponder(avisarRecibos(url, RECIBOS[funcion]!, pide, desde, cuenta(funcion) ? respuesta.clone() : null), "tiempo-real:pro");
     return;
   }
   if (!url.pathname.endsWith("/rest/v1/notifications")) return;

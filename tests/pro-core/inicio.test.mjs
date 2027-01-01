@@ -49,7 +49,7 @@ async function guide(k, web = site(k)) {
   const s = await web.load(NAMES.map((n) => `export * as ${n.replaceAll("-", "_")} from "./src/app/api/pro/${n}/route";`).join("")), b = await lived(k), { owner, go, one, job, done, core, older, direct, of } = b, stranger = await k.business(), not = { person: stranger, owner: stranger };
   const least = async (role) => { const m = await b.member(role); return { person: m.person, owner, role, out: () => Promise.all([k.q("delete from pro_company_members where id=$1", [m.id]), of.sqlOf("delete from members where id = ?", m.id)]) }; };
   const both = async (n, ...as) => offAndOn({ all: web, s, owner, least: n, w: k.w, account: ["pro_home_memory", "pro_products"], day: async (h) => { for (const who of [{}, ...as]) { await h.get("home-guide", {}, who); await h.get("finance-reports", {}, who); } h.body = (await h.get("home-guide")).body; await h.get("home-guide", {}, not); return [["get", "finance-reports", {}], ["get", "home-guide", {}]]; } }).then((h) => h.body);
-  const fresh = await both(4); assert.deepEqual(fresh.steps.map((x) => x.done), [false, false, true, false, false, false]); assert.deepEqual(fresh.suggestions, []);
+  const fresh = await both(4); assert.deepEqual(fresh.steps.map((x) => [x.key, x.done]), [["business", false], ["product", false], ["quote", false]]); assert.deepEqual(fresh.suggestions, []);
   // Those of the catalogue, that is not of the object.
   await k.q("insert into pro_products(user_id,id,sku,name,stock,minimum,cost,price,archived) values($1,'p1','','Rodillo',0,0,0,0,false)", [owner]);
   for (const name of ["Sin Datos", "Sin Nada"]) await go("clients.save", { mode: "create", revision: core(), row: { ...one, id: uid(), name, email: "", phone: "" } });

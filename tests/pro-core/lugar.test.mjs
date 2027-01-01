@@ -151,22 +151,24 @@ async function back(s, app) {
 }
 
 /**
- * Many saving charges at the same time, by two copies of the site that remember where the business is for one second, while it goes, comes back and what was left there is erased at once.
+ * Many saving charges at the same time, by two copies of the site that remember where the business is for REMEMBERED, while it goes, comes back and what was left there is erased at once.
  * What was said to be saved is where the business is, and never in the place that it left.
+ * REMEMBERED has to be longer than the whole way back (return, text, finish) on a busy machine: with 1 s, whoever remembered the old place
+ * had already forgotten it, and the mistakes of the way back went unnoticed.
  */
-const KEPT = ["core/place-today.ts", "KEPT_MS = 5_000", "KEPT_MS = 1_000"], LINE = { kind: "service", productId: null, sku: "", description: "Visita", unit: "u", cabys: "", quantity: "1", unitPrice: "1000", discountType: "percent", discount: "0", discountReason: "", taxTreatment: "vat", taxRate: "13" };
-async function atOnce(quiet = 1_800, ...changes) {
+const REMEMBERED = 4_000, QUIET_AT_ONCE = REMEMBERED + 3_000, KEPT = ["core/place-today.ts", "KEPT_MS = 5_000", `KEPT_MS = ${REMEMBERED}`], LINE = { kind: "service", productId: null, sku: "", description: "Visita", unit: "u", cabys: "", quantity: "1", unitPrice: "1000", discountType: "percent", discount: "0", discountReason: "", taxTreatment: "vat", taxRate: "13" };
+async function atOnce(quiet = QUIET_AT_ONCE, ...changes) {
   const one = await load(KEPT, ...changes), other = await load(KEPT, APART, ...changes), { a, member } = await two(one), who = [{ person: a, owner: a }, { person: member, owner: a, role: "manager" }], pause = (ms) => new Promise((r) => setTimeout(r, ms)); mode("1");
   const clientId = (await c.q("select id from pro_clients where user_id=$1 and name='Clienta de A'", [a]))[0].id, doors = [one, other].flatMap((s) => who.map((as) => async (requestId) => (await handsOf(all, s, a).post("invoice-drafts", { action: "create_direct", requestId, clientId, title: "Visita", notes: "", lines: [LINE] }, as)).status));
   const base = async () => (await c.q("select id::text id from pro_invoice_drafts where user_id=$1", [a])).map((r) => r.id), object = async () => ((await c.w.of(a).left()).tables.length ? (await c.w.of(a).sqlOf("select id from charges")).map((r) => r.id) : []), money = async () => [Number((await c.q("select coalesce(sum(total_cents),0) n from pro_invoice_drafts where user_id=$1", [a]))[0].n), (await c.w.of(a).sqlOf("select coalesce(sum(total_cents),0) n from charges"))[0].n];
   let many; try {
   // There. What was saved before the mark, or by whoever still remembered the old place, was read after it.
-  many = crowd(doors); await pause(400); const go = await one.trip(a, "go", "everything", quiet), moved = many.mark(); assert.equal(go.status, 200, JSON.stringify(go)); await pause(1_200); let said = await many.stop();
-  nothingLost(said, { there: await object(), behind: await base(), moved: moved - quiet + 1_100 }); assert.ok(said.some((s) => s.status === 200 && s.from > moved), "it is written there"); assert.equal((await one.trip(a, "compare")).same, false);
+  many = crowd(doors); await pause(400); const go = await one.trip(a, "go", "everything", quiet), moved = many.mark(); assert.equal(go.status, 200, JSON.stringify(go)); await pause(REMEMBERED + 200); let said = await many.stop();
+  nothingLost(said, { there: await object(), behind: await base(), moved: moved - quiet + REMEMBERED + 100 }); assert.ok(said.some((s) => s.status === 200 && s.from > moved), "it is written there"); assert.equal((await one.trip(a, "compare")).same, false);
   // Back, with everybody saving, and the object erased the moment that it is over.
   many = crowd(doors); await pause(400); const held = many.mark(); assert.equal((await one.trip(a, "return")).status, 200); const { sql } = await one.trip(a, "back"); await c.db.exec(sql); const done = await one.trip(a, "finish"); assert.equal(done.status, 200, JSON.stringify(done)); const [x, y] = await money(); assert.equal(x, y, "the same money in the two"); const left = await object();
-  assert.equal((await one.trip(a, "erase", true, quiet)).status, 200); await pause(300); said = said.concat(await many.stop()); nothingLost(said, { there: await base(), behind: left, moved: held + 50 }); assert.deepEqual(await object(), [], "nobody writes in what was erased"); assert.ok(said.some((s) => s.status === 200 && s.from > held + 1_000), "it is written in the database again");
-  await pause(1_100); one.today.forgetPlaces();
+  assert.equal((await one.trip(a, "erase", true, quiet)).status, 200); await pause(300); said = said.concat(await many.stop()); nothingLost(said, { there: await base(), behind: left, moved: held + 50 }); assert.deepEqual(await object(), [], "nobody writes in what was erased"); assert.ok(said.some((s) => s.status === 200 && s.from > held + REMEMBERED), "it is written in the database again");
+  await pause(REMEMBERED + 100); one.today.forgetPlaces();
   } finally { await many.stop(); }
 }
 
@@ -216,6 +218,6 @@ part("mistakes", () => {
     try { await assert.rejects(async () => scene(s, app), (e) => e.code === "ERR_ASSERTION" || e instanceof TypeError); } finally { mode(null); s.today.forgetPlaces(); d1.state.down = false; g.down.object = false; }
   });
   // Many at once: read before those who remembered the old place forget it, or without anybody shutting the object on the way back.
-  for (const [what, quiet, ...change] of [["it is read too soon", 0], ["the object is not shut", 1_800, trip, "(await there.hold({ owner, on: true }))", "true"], ["it is erased while somebody remembers it", 1_800, trip, "if (marked) { await pause(quiet); const now", "if (marked) { const now"]])
-    test(`noticed: ${what}`, async () => { try { await assert.rejects(atOnce(quiet, ...(change.length ? [change] : [])), { code: "ERR_ASSERTION" }); } finally { await new Promise((r) => setTimeout(r, 1_100)); mode(null); } });
+  for (const [what, quiet, ...change] of [["it is read too soon", 0], ["the object is not shut", QUIET_AT_ONCE, trip, "(await there.hold({ owner, on: true }))", "true"], ["it is erased while somebody remembers it", QUIET_AT_ONCE, trip, "if (marked) { await pause(quiet); const now", "if (marked) { const now"]])
+    test(`noticed: ${what}`, async () => { try { await assert.rejects(atOnce(quiet, ...(change.length ? [change] : [])), { code: "ERR_ASSERTION" }); } finally { await new Promise((r) => setTimeout(r, REMEMBERED + 100)); mode(null); } });
 });
