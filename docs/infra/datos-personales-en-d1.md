@@ -178,6 +178,8 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `datos_client_errors` | — | — | `origen` `app_environment` |
 | `datos_saved_items` | — | — | `item_type` |
 | `datos_saved_professionals` | — | — | — |
+| `datos_instagram_connections` | — | — | `provider` |
+| `datos_instagram_media_imports` | `result_ref` | — | `target_kind` `target_id` `media_id` |
 | `datos_user_action_audit` | — | — | `actor_role` `action` `entity_table` `request_method` `request_host` `app_environment` `supabase_project_ref` `source` |
 | `datos_dir_import_batches` | — | — | `file_name` `file_sha256` |
 | `datos_dir_import_rows` | `name` `address_line` `attributes` `name_normalized` (ficha de un negocio de una fuente pública) | — | `source_ref` `admin_area_1` `admin_area_2` `admin_area_3` `locality` `location_precision` `reason` |

@@ -100,6 +100,15 @@ Apagado: nada cambia hasta pasar `favoritos` a `d1` (`docs/infra/puerta-de-datos
 - [ ] Borrar una cuenta de prueba con un empleo y una promoción que otra cuenta guardó, y que guardó uno propio: la eliminación termina y la otra cuenta ya no los ve.
 - [ ] Regresar el área a `base`: lo guardado con el área en `d1` sigue ahí.
 
+## Instagram por la puerta de datos (2027-01-01)
+
+Apagado: nada cambia hasta pasar `instagram` a `d1` (`docs/infra/puerta-de-datos.md`). Con el área en `d1`, en test y con "Importar desde Instagram" encendido:
+
+- [ ] Conectar Instagram, ver las fotos, traer una al negocio y otra al portafolio; al volver, las ya traídas salen marcadas.
+- [ ] Desconectar: la pantalla pide conectar otra vez.
+- [ ] Borrar una cuenta de prueba que conectó Instagram: la eliminación termina.
+- [ ] Regresar el área a `base`: la conexión hecha en `d1` sigue sirviendo.
+
 ## Negocios por la puerta de datos: cargas en bloque y el resto de los guiones (2026-12-31)
 
 Apagado. `node scripts/datos/cargas.mjs` lo prueba en local. En test, con 989 y `0092` aplicadas y `negocios` en `d1`:

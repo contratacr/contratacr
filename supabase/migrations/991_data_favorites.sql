@@ -6,6 +6,8 @@
 begin;
 set local lock_timeout='5s';
 insert into public.datos_tablas(tabla,area,siguen) values('saved_items','favoritos','{area_sync_note_view,datos_guardados_borrado}'),('saved_professionals','favoritos','{area_sync_note_view,audit_user_row_change}');
+-- Also here (no number is left before 1000): the Instagram connection and what was brought from it (src/lib/datos/instagram). Only the site writes them, and nothing of Postgres does.
+insert into public.datos_tablas(tabla,area) values('instagram_connections','instagram'),('instagram_media_imports','instagram');
 create function public.datos_guardados_borrado() returns trigger language plpgsql security definer set search_path='' as $$
 declare quien text:=coalesce(current_setting('app.account_deletion_user_id',true),'');
 begin

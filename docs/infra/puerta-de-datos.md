@@ -424,6 +424,15 @@ Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y r
 - `professional_follows`, `dismissed_opportunities`, `user_blocks` y `privacy_choices` no entran: nadie escribe las dos primeras desde el sitio, y a las otras dos las escriben funciones de mensajes y del registro de cuentas.
 - Regreso: el de siempre (`volviendo`).
 
+### `instagram`: la conexión y lo traído (1 de enero de 2027)
+
+**Hecho, apagado** (991 y `0109`, `src/lib/datos/instagram`): `instagram_connections` e `instagram_media_imports`. Comparador: 59 llamadas, 0 distintas; solo el sitio: otra cuenta, la propia con sesión, visitante y sin segundo factor reciben "permission denied"; ida y regreso con las 542, 987 y 991 reales y borrado de cuenta (`tests/datos/instagram.test.mjs`).
+- Cifrados: la llave de Instagram, el número y el nombre de la cuenta y el enlace de cada publicación.
+- No quedaba número antes de `1000`: su SQL va en la 991, que nadie ha aplicado en un ambiente alojado. Aplicarla y regresarla es de las dos áreas juntas.
+- Borrar un usuario **sin** la eliminación de cuenta (las limpiezas de pruebas): con el área en `d1`, la llave hacia `auth.users` no puede borrar en cascada una conexión (`datos_cerrada`).
+- Antes de pasarla: `0109` (D1) y 991 (Supabase). `permisos.json` ya nombra sus tablas, así que con `DATA_DOOR_D1=1` la siguiente publicación del motor se detiene sin ellas. No hay cola vieja que apagar.
+- Regreso: el de siempre (`volviendo`).
+
 ### Avisos y mensajes: por qué no tienen área todavía
 
 Con el área en `d1`, el espejo cierra la tabla a todo lo demás. `notifications` la escriben triggers y funciones de Postgres (mensajes, mensajes con negocios, postulaciones, equipo, soporte, verificación y Pro), y el push nace de su trigger: esos avisos fallarían, y con ellos el mensaje o la postulación que los causa. Una parte solo del sitio, como `user_action_audit`, no sirve: las lecturas seguirían en Supabase. Primero pasan los mensajes y lo demás que avisa desde SQL (`puerta-de-avisos.md`, sección 3), dando sus avisos con `c.avisa`.
