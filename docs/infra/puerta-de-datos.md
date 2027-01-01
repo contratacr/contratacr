@@ -239,7 +239,7 @@ Salió de `dependencias.mjs`. `dir_place_actions` (recibos) la escriben unas 50 
 **"Estoy aquí" va con `preguntas`, apagado** (988 y `0094`, `preguntas/llegadas.ts`): `dir_place_checkin` y `_state` los contesta el motor. Comparador de `preguntas`: 160 llamadas, 0 distintas; ida y regreso, otra cuenta, sin sesión, dos a la vez y borrado de cuenta en `tests/datos/llegadas.test.mjs`.
 - `0094` (D1) va junto con la 988: `permisos.json` ya nombra la tabla.
 - Si la cuenta está cerrada, quién administra y las promociones que da la visita se preguntan a Supabase antes de guardar; con `vitrina` en D1 una promoción recién hecha aparece cuando la lleva el espejo.
-- Se apaga el camino viejo igual que para las preguntas (`QUESTIONS_D1_WRITE` y su cola): `apply_dir_place_checkins` escribiría la tabla cerrada.
+- Se apaga el camino viejo igual que para las preguntas (`QUESTIONS_D1_WRITE` y su cola, y después `QUESTIONS_D1_READ`): `apply_dir_place_checkins` escribiría la tabla cerrada.
 
 **`resenas`, completa y apagada** (988 y `0081`): 242 llamadas, 0 distintas. Los topes también son exactos en D1. El promedio de la ficha sale de las reseñas de D1, sin esperar la copia; en las listas de negocios llega con el espejo, como hoy. Antes de pasarla:
 
