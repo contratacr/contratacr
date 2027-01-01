@@ -98,6 +98,7 @@ const handlerRules = [
   [/^\/api\/(?:archivos\/soporte|support\/guest\/\[id\]\/archivo)$/, "support-guest-access.spec.ts"],
   [/^\/logos-negocio\/\[\.\.\.ruta\]$/, "pro-dir-photos.spec.ts"],
   [/^\/api\/(?:fotos-lugar\/\[id\]|lugar\/\[slug\]\/fotos)$/, "pro-dir-photos.spec.ts"],
+  [/^\/api\/resenar\/buscar$/, "resenar.spec.ts"],
   // Photos in the reviews of professionals (940): upload, serving, removal and the decision of the team; roles in tests/direct-chat/fotos-de-resenas.test.mjs.
   [/^\/api\/(?:admin\/)?reviews\/fotos(?:\/\[id\])?$/, "pro-review-photos.spec.ts"],
   // «Vista de la calle» (Mapillary, 2026-11-27; off in the UI since the owner's «fotos de los negocios o nada»): the image redirect
