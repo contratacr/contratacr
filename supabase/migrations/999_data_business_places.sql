@@ -41,6 +41,31 @@ end $$;
 revoke all on function public.dir_places_stars_again() from public,anon,authenticated,service_role;
 drop trigger if exists dir_places_stars_again on public.datos_tablas;
 create trigger dir_places_stars_again after update of cerrada on public.datos_tablas for each row when (old.cerrada and not new.cerrada and new.tabla='dir_places') execute function public.dir_places_stars_again();
+-- Conversations with a business may move to D1 too, as the area `buzon` (added here while nobody has applied this file on a hosted base). It moves nothing by itself. The notice of a message that arrives
+-- from D1 is given here, by the same function as always (806): one per conversation, with its push.
+insert into public.datos_tablas(tabla,area,siguen) values('dir_place_threads','buzon','{area_sync_note_view,sync_dir_thread_notice}'),('dir_place_thread_messages','buzon','{dir_place_mirror_notice}') on conflict do nothing;
+do $buzon$ begin
+ if to_regclass('public.dir_place_thread_messages') is null then return;end if;
+ execute $f$
+create or replace function public.dir_place_mirror_notice() returns trigger
+language plpgsql security definer set search_path='' as $$
+declare th public.dir_place_threads;
+begin
+ -- Only what arrives from D1: a message written here already had its notice from its function (840).
+ if coalesce(current_setting('datos.espejo',true),'')<>'1' then return null;end if;
+ select * into th from public.dir_place_threads where id=new.thread_id;
+ -- Whoever has already read it gets no notice: the conversation may arrive after they opened it.
+ if (case new.sender when 'customer' then th.business_read_at else th.customer_read_at end)>=new.created_at then return null;end if;
+ perform public.dir_place_thread_notify(th.id,case new.sender when 'customer' then 'business' else 'customer' end,
+  case when th.kind='quote' and new.sender='customer' and not exists(select 1 from public.dir_place_thread_messages m where m.thread_id=th.id and m.id<>new.id and m.created_at<=new.created_at) then 'dir_quote_received' else 'dir_message_received' end);
+ return null;
+end $$
+ $f$;
+ execute 'revoke all on function public.dir_place_mirror_notice() from public,anon,authenticated';
+ execute 'drop trigger if exists zz_dir_place_mirror_notice on public.dir_place_thread_messages';
+ execute 'create trigger zz_dir_place_mirror_notice after insert on public.dir_place_thread_messages for each row execute function public.dir_place_mirror_notice()';
+end $buzon$;
+
 notify pgrst,'reload schema';
 -- 819, plus the first block: see its comment.
 create or replace function public.dir_account_erase_drafts(p_user uuid) returns void

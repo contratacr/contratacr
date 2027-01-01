@@ -5,6 +5,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Mensajes con negocios por la puerta de datos (2027-01-01, apagado)
+
+`node --test tests/datos/buzon.test.mjs`. Con `buzon` en D1 (antes: 999 y `0113`, `CONTACTS_D1_READ` apagada):
+- [ ] Escribir a un negocio reclamado: el negocio recibe un solo aviso y el push; un segundo mensaje sin leer no suma otro aviso, cambia el texto.
+- [ ] Abrir la conversación deja el aviso leído, de un lado y del otro.
+- [ ] Pedir cotización a varios negocios: una conversación y un aviso en cada uno.
+- [ ] Desde una reseña, «escribir a quien opinó»: una sola vez hasta que conteste.
+- [ ] Borrar una cuenta de prueba quita sus conversaciones.
+
 ## Cotización ya elegida a la vista y «Notas y datos de su negocio» (2027-01-01)
 
 - [ ] Mi negocio > Cotizaciones > Nueva cotización: hay un solo «Más datos» (moneda y vigencia); el de abajo se llama «Notas y datos de su negocio».

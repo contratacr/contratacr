@@ -7,6 +7,12 @@ delete from public.datos_tablas where area='negocios' and tabla in('dir_places',
 update public.datos_tablas set parte='d.kind=''photo''' where area='negocios' and tabla='dir_moderation_log';
 update public.datos_tablas set parte='d.field=''media''' where area='negocios' and tabla='dir_field_provenance';
 update public.datos_tablas set parte='d.input->>''mediaId'' is not null' where area='negocios' and tabla='dir_place_actions';
+do $$ begin
+ if exists(select 1 from public.datos_tablas where area='buzon' and cerrada) then raise exception 'The area is still in D1: bring it back first';end if;
+ if to_regclass('public.dir_place_thread_messages') is not null then drop trigger if exists zz_dir_place_mirror_notice on public.dir_place_thread_messages;end if;
+end $$;
+delete from public.datos_tablas where area='buzon';
+drop function if exists public.dir_place_mirror_notice();
 drop trigger if exists dir_places_stars_again on public.datos_tablas;
 drop function if exists public.dir_places_stars_again();
 -- As 274 left it.

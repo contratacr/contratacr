@@ -1,3 +1,4 @@
+import {alLlegar} from '@/lib/datos/puerta';
 import {despuesDeResponder} from '@/lib/after-response';
 import {drainPushOutbox} from '@/lib/push/worker';
 import {createAdminClient} from '@/lib/supabase/admin';
@@ -43,9 +44,9 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const db=createAdminClient(),closed=await closedAccount(db,user);if(closed)return closed;
  const r=await writeArea('contactos',()=>db.rpc('dir_place_message_send',{p_actor:user.id,p_input:{...body.data,slug}}));
  if(r.error)return dirDbError(r.error);
- despuesDeResponder(drainPushOutbox({limit:10}),'dir-message:drain');
  const data=r.data as {replayed:boolean;threads:{threadId:string;slug:string;name:string}[]};
- avisarHilosDeNegocio(db,data.threads.map(t=>t.threadId),user.id);
+ // With the conversations in D1 the notice is written when the message gets to Supabase: its push and the open pages wait for that.
+ await alLlegar('buzon',async()=>{despuesDeResponder(drainPushOutbox({limit:10}),'dir-message:drain');avisarHilosDeNegocio(db,data.threads.map(t=>t.threadId),user.id);});
  const pepper=dirPepper('DIR_VISITOR_PEPPER');
  if(!data.replayed&&pepper){
   const visitor=await hmacHex(pepper,'activity:'+(await dirDeviceId(true))!);

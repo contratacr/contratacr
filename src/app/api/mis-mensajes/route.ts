@@ -1,3 +1,4 @@
+import {alLlegar} from '@/lib/datos/puerta';
 import {logoUrl} from '@/lib/files/logos';
 import {z} from 'zod';
 import {despuesDeResponder} from '@/lib/after-response';
@@ -72,6 +73,8 @@ export async function GET(req:Request){
   if(!uuid.safeParse(id).success)return dirFail(400,'invalid');
   // It marks the conversation read: a write.
   const r=await writeArea('contactos',()=>db.rpc('dir_place_thread_read',{p_actor:user.id,p_thread:id}));
+  // Its notices are marked read when that gets to Supabase.
+  if(!r.error)await alLlegar('buzon',async()=>{});
   return r.error?dirDbError(r.error):dirOk(r.data);
  }
  const r=await readContacts(db).rpc('dir_place_threads_list',{p_actor:user.id,p_side:'customer',p_place:null});
@@ -91,7 +94,6 @@ export async function POST(req:Request){
  if(suspended){const thread=await db.from('dir_place_threads').select('customer_id').eq('id',body.data.threadId).maybeSingle();if(thread.data?.customer_id!==user.id)return suspended;}
  const r=await writeArea('contactos',()=>db.rpc('dir_place_message_reply',{p_actor:user.id,p_input:body.data}));
  // To the phone now, not on the next round of the schedule.
- if(!r.error)despuesDeResponder(drainPushOutbox({limit:10}),'dir-message:drain');
- if(!r.error)avisarHilosDeNegocio(db,[(body.data as {threadId?:unknown}).threadId],user.id);
+ if(!r.error)await alLlegar('buzon',async()=>{despuesDeResponder(drainPushOutbox({limit:10}),'dir-message:drain');avisarHilosDeNegocio(db,[(body.data as {threadId?:unknown}).threadId],user.id);});
  return r.error?dirDbError(r.error):dirOk(r.data);
 }

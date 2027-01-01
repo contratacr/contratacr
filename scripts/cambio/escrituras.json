@@ -474,7 +474,7 @@
  "nombre": "Mensajes con negocios",
  "estado": "falta",
  "peso": "Una por mensaje",
- "falta": "Un objeto por conversación, como en los mensajes directos",
+ "falta": "Listos y apagados: por la puerta de datos, área `buzon` (999 en Supabase, 0113 en D1), con asunto y texto cifrados",
  "escrituras": {
   "función dir_place_message_reply": {
    "src/app/api/mis-mensajes/route.ts": 1

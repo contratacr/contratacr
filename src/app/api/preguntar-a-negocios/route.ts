@@ -1,3 +1,4 @@
+import {alLlegar} from '@/lib/datos/puerta';
 import {despuesDeResponder} from '@/lib/after-response';
 import {drainPushOutbox} from '@/lib/push/worker';
 import {createAdminClient} from '@/lib/supabase/admin';
@@ -57,6 +58,6 @@ export async function POST(req:Request){
  }
  // Nothing went out: say why. Part of it went out: say to whom.
  if(!sent.length&&failed)return dirDbError(failed);
- if(sent.length){despuesDeResponder(drainPushOutbox({limit:10}),'ask-businesses:drain');avisarHilosDeNegocio(db,threads,user.id);}
+ if(sent.length)await alLlegar('buzon',async()=>{despuesDeResponder(drainPushOutbox({limit:10}),'ask-businesses:drain');avisarHilosDeNegocio(db,threads,user.id);});
  return dirOk({sent,reach:targets.length});
 }

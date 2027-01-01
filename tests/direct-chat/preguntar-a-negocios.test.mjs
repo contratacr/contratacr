@@ -22,6 +22,8 @@ const STUBS = {
   "@/lib/rate-limit": "export const enforceRateLimit=async(req,key)=>{globalThis.__limits.push(key);return null;};",
   "@/lib/pro/route-common": "export const proSameOrigin=()=>true;export const proBoundedJson=(r)=>r.json();",
   "@/lib/data-d1": "export const writeArea=(area,run)=>run();",
+  // With the data door off it runs what comes after at once.
+  "@/lib/datos/puerta": "export const alLlegar=async(area,f)=>{await f();};",
   "@/lib/after-response": "export const despuesDeResponder=(p)=>{p.catch(()=>{});};",
   "@/lib/push/worker": "export const drainPushOutbox=async()=>{globalThis.__push++;};",
   "@/lib/realtime/emitir": "export const avisarHilosDeNegocio=()=>{};",

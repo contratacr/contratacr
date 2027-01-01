@@ -1,3 +1,4 @@
+import {alLlegar} from '@/lib/datos/puerta';
 import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
@@ -32,6 +33,6 @@ export async function POST(req:Request){
  if(!messageTextOk(body.data.body))return Response.json({error:MESSAGE_REFUSED.es,errorEn:MESSAGE_REFUSED.en,reason:'offensive'},{status:422,headers:{'Cache-Control':'no-store, private'}});
  const suspended=await suspendedBusiness(req,actor);if(suspended)return suspended;
  const r=await writeArea('contactos',()=>db.rpc('dir_place_message_to_reviewer',{p_actor:actor,p_input:body.data}));
- if(!r.error)avisarHilosDeNegocio(db,[(r.data as {threadId?:unknown}|null)?.threadId],actor);
+ if(!r.error)await alLlegar('buzon',async()=>avisarHilosDeNegocio(db,[(r.data as {threadId?:unknown}|null)?.threadId],actor));
  return r.error?dirDbError(r.error):dirOk(r.data);
 }

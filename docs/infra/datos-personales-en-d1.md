@@ -244,6 +244,8 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `datos_dir_reservation_events` | — | — | `action` `from_status` `to_status` |
 | `datos_dir_reservation_notices` | — | — | `kind` `channel` `sender` |
 | `datos_dir_place_actions_reservas` | — | `input` `result` (cifrados) | — |
+| `datos_dir_place_threads` | — | `subject` (cifrado) | `kind` `created_by` |
+| `datos_dir_place_thread_messages` | — | `body` (cifrado) | `sender` |
 
 `input_hash` de `datos_dir_review_flags` es la huella de lo que se denunció: no lo muestra, pero quien ya adivina el texto exacto podría confirmarlo. Se borra con la cuenta.
 
