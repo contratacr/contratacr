@@ -39,7 +39,7 @@ export function SitePage({site,preview=false,marketing=true}:{site:PublicSite;pr
   </main>
   <footer className="border-t" style={{borderColor:tk.border}}>
    <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-sm" style={{color:tk.muted}}>
-    <p>© {new Date().getFullYear()} {business}</p>
+    <p>© {Number(new Date().toLocaleDateString("en-US", { year: "numeric", timeZone: "America/Costa_Rica" }))} {business}</p>
     <div className="flex items-center gap-2"><span>{t('Sitio creado con','Website made with')}</span><span className="inline-flex rounded-lg bg-white px-2 py-1"><ContrataCRLogo/></span></div>
    </div>
   </footer>

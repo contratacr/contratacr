@@ -155,7 +155,7 @@ export function LandingFooter() {
         {/* Bottom bar */}
         <div className="flex flex-col items-start justify-between gap-4 pt-6 md:flex-row md:items-center">
           <p className="text-xs leading-5 text-[#64748b]">
-            {t("rights", { year: new Date().getFullYear() })}
+            {t("rights", { year: Number(new Date().toLocaleDateString("en-US", { year: "numeric", timeZone: "America/Costa_Rica" })) })}
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <Link href="/terminos" className="ccr-boton-tactil text-xs text-[#162543] hover:text-[#0083b0] transition-colors">{t("terms")}</Link>
