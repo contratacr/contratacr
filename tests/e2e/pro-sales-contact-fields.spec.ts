@@ -2,7 +2,7 @@ import {test,expect,type Page} from 'playwright/test';
 import {randomBytes,randomUUID as uuid} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,elegir,esperarElegido} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,elegir,esperarElegido,abrirPlegables} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {newCompanyInviteCode} from '../../src/lib/pro/team-roles';
@@ -41,7 +41,7 @@ for(const language of ['es','en'] as const)test(`Contact custom fields and addit
 
   // (1) Definitions from the customer record: a select and a number field.
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_clients&cliente=${encodeURIComponent(f.clientId)}`,en);
-  const panel=page.locator('[data-contact-extras]');await expect(panel).toBeVisible({timeout:90000});
+  const panel=page.locator('[data-contact-extras]');await expect(panel).toBeAttached({timeout:90000});await abrirPlegables(page);await expect(panel).toBeVisible();
   await expect(panel).toContainText(tr('Sin datos adicionales','No additional details'),{timeout:60000});
   await panel.locator('[data-contact-fields-manage]').click();
   const manager=page.locator('[data-contact-fields-manager]');await expect(manager).toBeVisible();

@@ -5,6 +5,10 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Pruebas Pro puestas al día, primera tanda (2027-01-01)
+
+Solo pruebas (textos nuevos, partes plegadas, «Etiqueta» en lugar de «Categoría», lo que recuerdan las sugerencias del inicio). No requiere prueba manual.
+
 ## Pruebas de Mi negocio otra vez en verde (2027-01-01)
 
 Solo pruebas, y una reorganización en los avisos en tiempo real sin cambio de comportamiento. No requiere prueba manual.

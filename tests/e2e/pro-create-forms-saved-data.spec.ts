@@ -45,7 +45,7 @@ for(const width of [390,1280])test(`customer, product, appointment, request, quo
   });
   await test.step('product',async()=>{
    const form=await start(page,'pro_inventory',/^(Nuevo producto|Nuevo producto o servicio|Agregar)$/);await form.getByLabel('Nombre',{exact:true}).fill('zx producto');await form.getByLabel(/^Precio unitario/).fill('4321');
-   await typeHidden(form,['Datos del catálogo (opcionales)'],[['Existencias iniciales','37'],['Mínimo','13'],['Costo unitario ₡','1234'],['Código','zx-codigo'],['Categoría','zx categoria'],['Unidad de medida','zx unidad']]);
+   await typeHidden(form,['Datos del catálogo (opcionales)'],[['Existencias iniciales','37'],['Mínimo','13'],['Costo unitario ₡','1234'],['Código','zx-codigo'],['Etiqueta','zx categoria'],['Unidad de medida','zx unidad']]);
    await save(page,form);await saved(f,['zx producto','4321','1234','zx-codigo','zx categoria','zx unidad']);
    const document=(await f.db.from('pro_workspaces').select('document').eq('user_id',f.owner.id).single()).data!.document as {products:{name:string;stock:number;minimum:number;cost:number}[]};
    expect(document.products.find(item=>item.name==='zx producto')).toMatchObject({stock:37,minimum:13,cost:1234});

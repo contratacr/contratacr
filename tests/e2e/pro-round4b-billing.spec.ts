@@ -132,7 +132,7 @@ for(const language of ['es','en'] as const)test(`Round 4B expenses and time: bil
   const errors=collectPageErrors(page);const {workId,expenseId}=await setup(page,f);
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_expenses',gasto:expenseId}));
   const dialog=page.getByRole('dialog',{name:en?'Internal expense':'Gasto interno',exact:true});await expect(dialog).toBeVisible();
-  await expect(dialog.locator('[data-expense-billable]')).toHaveText(en?'Billable to the customer · Paid by Card':'Se cobra al cliente · Pagado con Tarjeta');
+  await expect(dialog.locator('[data-expense-billable]')).toHaveText(en?'Billable to the customer · Payment method: Card':'Se cobra al cliente · Medio de pago: Tarjeta');
   await expect(dialog.locator('[data-expense-vat-split]')).toHaveText(en?'Includes VAT 13%: ₡100,000 + ₡13,000 = ₡113,000':'Incluye IVA 13 %: ₡100.000 + ₡13.000 = ₡113.000');
   await dialog.getByLabel(en?'Expense receipt':'Comprobante del gasto').setInputFiles({name:'recibo-r4b.png',mimeType:'image/png',buffer:await png()});
   await expect(dialog.getByText(en?'Receipt saved.':'Comprobante guardado.')).toBeVisible({timeout:45000});

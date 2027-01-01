@@ -6,7 +6,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,abrirPlegables} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import {estimateInput,json as estimateJson,post as estimatePost} from './pro-private-estimate-publications-fixture';
 
@@ -53,7 +53,7 @@ for(const language of ['es','en'] as const)test(`Invite the customer of a manual
 
   // Owner: the job says nobody is linked and offers the invitation.
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_agenda&cita=${workId}`);
-  const invite=page.locator('[data-work-client-invite]').first();await expect(invite).toBeVisible({timeout:90000});
+  const invite=page.locator('[data-work-client-invite]').first();await expect(invite).toBeAttached({timeout:90000});await abrirPlegables(page);await expect(invite).toBeVisible();
   await expect(invite).toContainText(en?'Customer access':'Acceso del cliente');
   await shot(page,`invite-owner-before-${language}`,info.project.name);
   const created=page.waitForResponse(r=>new URL(r.url()).pathname===ownerApi&&r.request().method()==='POST');
@@ -115,7 +115,7 @@ for(const language of ['es','en'] as const)test(`Invite the customer of a manual
   await expect(linked.locator('[data-work-client-linked]')).toContainText('Clienta Invitada '+label,{timeout:90000});
   await shot(page,`invite-owner-linked-${language}`,info.project.name);
   // Unlink: confirmation, access removed.
-  await linked.getByRole('button',{name:en?'Unlink customer':'Desvincular cliente'}).click();
+  await abrirPlegables(page);await linked.getByRole('button',{name:en?'Unlink customer':'Desvincular cliente'}).click();
   await page.getByRole('dialog').last().getByRole('button',{name:en?'Unlink':'Desvincular',exact:true}).click();
   await expect(linked.getByRole('status')).toContainText(en?'Customer unlinked.':'Cliente desvinculado.');
   // Same rule as a cancelled appointment: nothing new can be shared (no recipient) and the job

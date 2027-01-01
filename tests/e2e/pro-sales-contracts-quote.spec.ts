@@ -119,7 +119,7 @@ for(const language of ['es','en'] as const)test(`Sales F2-B: clause versions, ne
   await expect(listRow.locator(`[data-lead-quick-quote="${requestId}"]`)).toHaveText(en?'Quote':'Cotizar');
   // A request whose account has no private customer record: explained, nothing created.
   await page.locator(`[data-lead-quick-quote="${orphanId}"]`).click();
-  await expect(page.locator(`[data-pro-lead="${orphanId}"] [data-lead-quick-quote-problem="no_client"]`)).toContainText(en?'first confirm the appointment':'primero confirme la cita');
+  await expect(page.locator(`[data-pro-lead="${orphanId}"] [data-lead-quick-quote-problem="no_client"]`)).toContainText(en?'Confirm the request and the customer is saved':'Confirme la solicitud y el cliente queda guardado');
   await shot(page,`r35-list-${suffix}`);
   await listRow.locator(`[data-lead-quick-quote="${requestId}"]`).click();
   const editor=page.locator('[data-private-estimate-editor]');await expect(editor).toBeVisible({timeout:60000});

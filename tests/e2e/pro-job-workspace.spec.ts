@@ -43,7 +43,7 @@ for(const language of ['es','en'] as const)test(`Project workspace preserves con
   };
   const before=await snapshot(),posts:string[]=[],runtime:string[]=[];
   onAppPageError(page,message=>runtime.push(message));
-  page.on('request',request=>{const url=new URL(request.url());if(request.method()==='POST'&&(url.pathname.startsWith('/api/pro/')||url.pathname==='/api/quotes'))posts.push(url.pathname);});
+  page.on('request',request=>{const url=new URL(request.url());if(request.method()==='POST'&&(url.pathname.startsWith('/api/pro/')||url.pathname==='/api/quotes')&&url.pathname!=='/api/pro/home-guide')posts.push(url.pathname);});
   if((page.viewportSize()?.width??0)>=1024)await page.setViewportSize({width:1440,height:1000});
   await gotoOK(page,`/${language}/dashboard/${route}?tab=pro_tools`);
   const tools=page.locator('[data-pro-tools]');

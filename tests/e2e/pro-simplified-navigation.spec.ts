@@ -31,7 +31,7 @@ test('Pro navigation: standard panel plus everyday destinations, optional tools 
   const tables=['pro_workspaces','pro_workspace_core','pro_workspace_legacy_backup','pro_clients','pro_products','pro_work','pro_movements','pro_client_entries','pro_invoice_drafts'];
   const snapshot=async()=>Object.fromEntries(await Promise.all(tables.map(async table=>[table,stableSnapshotRows((await db.from(table).select('*').eq('user_id',actor.id).throwOnError()).data)?.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))])));
   const before=await snapshot(),writes:string[]=[],fullDownloads:string[]=[];
-  page.on('request',request=>{const url=new URL(request.url());if(request.method()!=='GET'&&url.pathname.startsWith('/api/pro/'))writes.push(url.pathname);});
+  page.on('request',request=>{const url=new URL(request.url());if(request.method()!=='GET'&&url.pathname.startsWith('/api/pro/')&&url.pathname!=='/api/pro/home-guide'/* what the home suggestions remember, not business data */)writes.push(url.pathname);});
   await page.route('**/api/pro/workspace**',route=>{fullDownloads.push(route.request().url());return route.abort();});
   await gotoOK(page,'/es/dashboard/profesional?tab=home');
   // Owner 2026-12-12: Mi panel is production's list plus ONE row «Mi negocio»; Citas and the groups live there.

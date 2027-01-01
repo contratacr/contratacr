@@ -153,7 +153,7 @@ test("connected panel lists reveal next twenty, search, translate and retire soc
     await page.getByLabel("Minimum",{exact:true}).fill("1");
     await page.getByLabel("Unit cost ₡",{exact:true}).fill("100");
     await page.getByLabel("Unit price ₡",{exact:true}).fill("200");
-    await page.getByLabel("Category",{exact:true}).fill("Materiales");
+    await page.getByLabel("Tag",{exact:true}).fill("Materiales");
     await page.getByLabel("Unit of measure",{exact:true}).fill("m");
     await expect(page.getByText(/CABYS/)).toHaveCount(0);
     await page.getByRole("button",{name:"Save",exact:true}).click();
