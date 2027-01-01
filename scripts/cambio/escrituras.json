@@ -870,6 +870,9 @@
   },
   "tabla user_action_audit insert": {
    "src/lib/audit/user-action.ts": 1
+  },
+  "función record_arrival": {
+   "src/app/api/analytics/arrival/route.ts": 1
   }
  }
 },
