@@ -16,7 +16,9 @@ const TABLAS = `create table profiles(id uuid primary key);create table dir_plac
  create table dir_reservation_settings_history(id bigint generated always as identity primary key,place_id uuid not null,revision integer not null,snapshot jsonb not null,actor_id uuid not null,member_id uuid,action_id uuid not null,at timestamptz not null default now(),unique(place_id,revision));
  create table dir_reservations(id uuid primary key,place_id uuid not null,kind text not null,reference text not null unique,day date not null,slot_time time,party_size smallint not null,name text not null,phone text,email text,note text,customer_id uuid,visitor_hash text,status text not null,revision integer not null default 1,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),access_hash text unique);
  create table dir_reservation_events(id bigint generated always as identity primary key,reservation_id uuid not null,actor_id uuid,member_id uuid,action_id uuid not null,action text not null,from_status text,to_status text not null,at timestamptz not null default now());
- create table dir_reservation_notices(id bigint generated always as identity primary key,reservation_id uuid not null,kind text not null,channel text not null,sender text not null,action_id uuid not null,at timestamptz not null default now(),unique(reservation_id,action_id));`;
+ create table dir_reservation_notices(id bigint generated always as identity primary key,reservation_id uuid not null,kind text not null,channel text not null,sender text not null,action_id uuid not null,at timestamptz not null default now(),unique(reservation_id,action_id));
+ create table rastro(de text);create function area_sync_note_view() returns trigger language plpgsql as $$begin insert into public.rastro values('copia');return null;end$$;
+ create trigger area_sync_queue_insert after insert on dir_reservations for each row execute function area_sync_note_view();`;
 
 test("there and back, another account cannot, and an account that is deleted leaves its reservations without a person", { timeout: 180_000 }, async () => {
   const mil = migracion("989_data_imports.sql"), de989 = [...mil.matchAll(/^insert into public\.datos_tablas[\s\S]*?;$/gm)].map(([q]) => q).filter((q) => q.includes("'reservas'")).join("\n");
@@ -39,6 +41,12 @@ test("there and back, another account cannot, and an account that is deleted lea
     bien(await pide(1, YO, "Nombre-secreto")); await m.fresca(); bien(await pide(2, OTRA, "Otro-nombre"));
     // Two places were left; who comes after does not fit.
     assert.equal((await pide(3, DUENNA, "Tarde")).error.hint, "dir_reservation_full");
+    // At once: four places at that time and five who ask for two; two get them. And two decisions over the same revision: one.
+    const otroDia = new Date(Date.now() + 96 * 3_600_000).toISOString().slice(0, 10);
+    const juntos = await Promise.all([4, 5, 6, 7, 8].map((n) => sitio.rpc("dir_reservation_request", { p_actor: uid(92_000 + n), p_input: { actionId: uid(91_300 + n), reservationId: `${String(n).repeat(8)}-${String(n).repeat(4)}-4000-8000-000000000000`, slug: "mesa", day: otroDia, time: "19:00", partySize: 2, name: "A la vez", phone: "8888 6666", accessHash: String(n).repeat(64) } })));
+    assert.deepEqual(juntos.map((r) => r.error?.hint ?? "bien").sort(), ["bien", "bien", "dir_reservation_full", "dir_reservation_full", "dir_reservation_full"]);
+    const gana = juntos.find((r) => !r.error).data.reservationId, dos = await Promise.all(["confirm", "decline"].map((action, i) => sitio.rpc("dir_reservation_decide", { p_actor: DUENNA, p_member: null, p_input: { actionId: uid(91_400 + i), reservationId: gana, revision: 1, action } })));
+    assert.deepEqual(dos.map((r) => r.error?.code ?? "bien").sort(), ["PT409", "bien"]);
     // Another account: neither reads the book of the business, nor decides, nor sees mine, nor reads a table.
     assert.equal((await sitio.rpc("dir_reservation_owner_read", { p_actor: OTRA, p_member: null, p_place: LOCAL })).error.code, "42501");
     assert.equal((await sitio.rpc("dir_reservation_decide", { p_actor: OTRA, p_member: null, p_input: { actionId: uid(91_200), reservationId: "10000000-0000-4000-8000-000000000000", revision: 1, action: "confirm" } })).error.code, "42501");
@@ -47,8 +55,8 @@ test("there and back, another account cannot, and an account that is deleted lea
     // Who asked can not be read in either base.
     for (const base of [m.datos, m.contacto]) for (const { name } of (await base.prepare("select name from sqlite_master where type='table' and name like 'datos_%'").all()).results) { const all = JSON.stringify((await base.prepare(`select * from ${name}`).all()).results); for (const x of ["Nombre-secreto", "secreto@ensayo.invalid", "8888 7777", "1".repeat(64)]) assert.ok(!all.includes(x), `${x} is readable in ${name}`); }
     await manda();
-    assert.deepEqual((await una("select name,status from dir_reservations order by id")).map((r) => [r.name, r.status]), [["Nombre-secreto", "pending"], ["Otro-nombre", "pending"]]);
-    assert.equal((await una("select count(*)::int n from dir_place_actions"))[0].n, 3);
+    assert.deepEqual((await una("select name,status from dir_reservations where name<>'A la vez' order by id")).map((r) => [r.name, r.status]), [["Nombre-secreto", "pending"], ["Otro-nombre", "pending"]]);
+    assert.equal((await una("select count(*)::int n from dir_place_actions"))[0].n, 6); assert.ok((await una("select 1 from rastro")).length, "what tells the copy goes on running with the mirror");
     await assert.rejects(pg.exec("delete from dir_reservations"), /saved in another place/);
     // The account goes: first the engine, then Supabase, whose trigger does not touch a closed table.
     await m.claro("olvida", [YO]); await m.claro("olvida", [YO]);

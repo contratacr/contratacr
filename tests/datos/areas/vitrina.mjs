@@ -11,7 +11,7 @@ export const AJENAS = {
     .map(([slug, vertical_id, status, claim_status, name, locality, admin_area_1], i) => ({ id: P(i + 1), slug, vertical_id, status, claim_status, name, locality, admin_area_1, attributes: {} })),
   dir_place_managers: [...[1, 2, 3, 4, 5, 6].map((n) => [n, n, ANA, "active"]), [7, 1, JEFE, "revoked"]].map(([n, p, user_id, status]) => ({ id: uid(7100 + n), place_id: P(p), user_id, role: "owner", status, granted_by: ANA })),
 };
-const CAN = { admin: ["read", "listing.publish"], manager: ["read", "listing.publish"], member: ["read"] };
+const CAN = { admin: ["read", "work.write", "listing.publish"], manager: ["read", "work.write", "listing.publish"], member: ["read", "work.write"] };
 // The seeds have no drafts of anybody; the real rule is tried in vitrina.test.mjs.
 export const FUNCIONES = { dir_business_allows: (a) => !!CAN[a.p_role]?.includes(a.p_capability), dir_account_draft_places: () => [] };
 

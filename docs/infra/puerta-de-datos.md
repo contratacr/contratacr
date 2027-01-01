@@ -389,7 +389,9 @@ Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y r
 - Cifrados: nombre, teléfono, correo, nota, enlace privado y los recibos enteros.
 - La 989 cambia `dir_records_end_with_account` (815): con las reservas en D1 no las toca; lo hace el motor. Su reversa la deja como la 815. Los reportes siguen igual.
 - El negocio y quién lo administra se preguntan a Supabase (o a `negocios`, si está en D1) antes de guardar; queda un instante, como en `preguntas`.
-- **Antes de pasarla:** `0093` (D1) y 989 (Supabase; `permisos.json` ya nombra sus tablas, así que con `DATA_DOOR_D1=1` la siguiente publicación del motor se detiene sin ellas). Apagar `RESERVATIONS_D1_WRITE` y esperar a que no quede ninguna fila de `reservations` en `sealed_writes` (la cola vieja aplicaría sobre tablas cerradas). `CONTACTS_D1_SYNC=1` se queda: el espejo avisa la copia.
+- **Antes de pasarla:** `0093` (D1) y 989 (Supabase; `permisos.json` ya nombra sus tablas, así que con `DATA_DOOR_D1=1` la siguiente publicación del motor se detiene sin ellas). Apagar `RESERVATIONS_D1_WRITE` y esperar a que no quede ninguna fila de `reservations` en `sealed_writes` (la cola vieja aplicaría sobre tablas cerradas). Apagar `CONTACTS_D1_READ`: esa copia contesta campos, ajustes y el día del negocio yendo atrás de lo guardado aquí. `CONTACTS_D1_SYNC=1` y `REVIEWS_D1_SYNC=1` se quedan: de la copia `resenas` el motor lee la sección del lugar, y sin ella contesta 503.
+- La ficha puede tardar hasta un minuto en mostrar un cambio de ajustes si `PLACE_D1_READ` está encendida; al reservar manda el motor.
+- Los topes con varios pedidos a la vez están en `reservas.test.mjs`; no hay rondas en `riesgo.mjs`.
 - Regreso: el de siempre (`volviendo`).
 - La 989 es de `negocios` y ahora también de `reservas`. Cambiarla solo vale mientras nadie la haya aplicado en un ambiente alojado (la última corrida de migraciones, 29 de diciembre, es anterior a ella).
 
