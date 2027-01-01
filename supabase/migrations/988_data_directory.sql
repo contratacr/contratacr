@@ -9,6 +9,9 @@ end $$;
 insert into public.datos_tablas(tabla,area,siguen) values('dir_questions','preguntas','{area_sync_note,area_sync_note_row,area_sync_note_view}'),('dir_answers','preguntas','{area_sync_note,area_sync_note_row,area_sync_note_view}'),('dir_qa_flags','preguntas','{area_sync_note_view}');
 insert into public.datos_tablas(tabla,area,compartida,parte,siguen) values('dir_place_actions','preguntas',true,'d.input->>''questionId'' is not null or d.input->>''targetKind'' in(''question'',''answer'')','{area_sync_note_view}'),('dir_moderation_log','preguntas',true,'d.kind in(''question'',''answer'')','{area_sync_note_view,dir_sync_note_child}');
 
+-- "Estoy aquí": with its questions, as its old copy.
+insert into public.datos_tablas(tabla,area,siguen) values('dir_place_checkins','preguntas','{area_sync_note,area_sync_note_row}');
+
 insert into public.datos_tablas(tabla,area,siguen) values('dir_reviews','resenas','{area_sync_note,area_sync_note_row,area_sync_note_view,dir_sync_note_child,dir_reviews_aggregate}'),('dir_review_flags','resenas','{area_sync_note,area_sync_note_row,area_sync_note_view}'),
  ('dir_review_helpful_votes','resenas','{area_sync_note,area_sync_note_row,area_sync_note_view}'),('dir_review_reply_history','resenas','{area_sync_note,area_sync_note_row,area_sync_note_view}');
 insert into public.datos_tablas(tabla,area,compartida,parte,siguen) values('dir_place_actions','resenas',true,'d.input->>''reviewId'' is not null','{area_sync_note_view}'),('dir_moderation_log','resenas',true,'d.kind in(''review'',''reply'')','{area_sync_note_view,dir_sync_note_child}');

@@ -220,7 +220,7 @@ Salió de `dependencias.mjs`. `dir_place_actions` (recibos) la escriben unas 50 
 
 | Área | Tablas propias | Qué la ata |
 |---|---|---|
-| `preguntas` | `dir_questions` `dir_answers` `dir_qa_flags` | Nada más. Quién administra el negocio y su rol se preguntan a Supabase |
+| `preguntas` | `dir_questions` `dir_answers` `dir_qa_flags` `dir_place_checkins` | Nada más. Quién administra el negocio y su rol se preguntan a Supabase |
 | `resenas` | `dir_reviews` `dir_review_flags` `dir_review_helpful_votes` `dir_review_reply_history` | El promedio vive en `dir_places`, y lo sigue sumando `dir_reviews_aggregate` con el espejo. Las reseñas de invitado escriben `dir_place_contacts`; fotos y conversaciones apuntan a la reseña |
 | `atributos` | `dir_place_attribute_answers` ("¿Sabe si este lugar…?") | Nada más. Lo que el negocio ya dice se pregunta a Supabase |
 | `precios` | `price_…` (12 tablas) y `service_price_observations` | 11 funciones escriben. Las cargas de tiendas y precios oficiales pasan con ellas |
@@ -235,6 +235,11 @@ Salió de `dependencias.mjs`. `dir_place_actions` (recibos) la escriben unas 50 
 - `QUESTIONS_D1_WRITE=0`, y esperar a que `pending_writes` no tenga nada de `preguntas`. Después `QUESTIONS_D1_READ=0`.
 - `QUESTIONS_D1_SYNC=1` se queda: las colas del equipo leen esa copia, y el espejo la sigue avisando.
 - Mientras `negocios` esté en Supabase, entre preguntar quién administra y guardar queda un instante: a quien le quitan el negocio justo entonces le puede quedar una respuesta como negocio. Con `negocios` en D1 ya no.
+
+**"Estoy aquí" va con `preguntas`, apagado** (988 y `0094`, `preguntas/llegadas.ts`): `dir_place_checkin` y `_state` los contesta el motor. Comparador de `preguntas`: 160 llamadas, 0 distintas; ida y regreso, otra cuenta, sin sesión, dos a la vez y borrado de cuenta en `tests/datos/llegadas.test.mjs`.
+- `0094` (D1) va junto con la 988: `permisos.json` ya nombra la tabla.
+- Si la cuenta está cerrada, quién administra y las promociones que da la visita se preguntan a Supabase antes de guardar; con `vitrina` en D1 una promoción recién hecha aparece cuando la lleva el espejo.
+- Se apaga el camino viejo igual que para las preguntas (`QUESTIONS_D1_WRITE` y su cola): `apply_dir_place_checkins` escribiría la tabla cerrada.
 
 **`resenas`, completa y apagada** (988 y `0081`): 242 llamadas, 0 distintas. Los topes también son exactos en D1. El promedio de la ficha sale de las reseñas de D1, sin esperar la copia; en las listas de negocios llega con el espejo, como hoy. Antes de pasarla:
 

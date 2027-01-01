@@ -5,6 +5,14 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## "Estoy aquí" por la puerta de datos (2026-12-31, apagado)
+
+`node --test --test-concurrency=1 tests/datos/llegadas.test.mjs`. Con `preguntas` en D1 (antes: 988 y `0094`):
+
+- [ ] En la ficha de un negocio, "Estoy aquí" guarda la visita; repetirlo el mismo día no cuenta otra, y cerca del lugar queda verificada.
+- [ ] Quien administra el negocio no puede hacerlo, y una promoción "al llegar" aparece en la respuesta.
+- [ ] Otra cuenta no ve mis visitas; al borrar la cuenta desaparecen.
+
 ## Reservas de mesa por la puerta de datos (2026-12-31)
 
 Apagado. `node --test --test-concurrency=1 tests/datos/reservas.test.mjs` lo prueba en local. En test, con 989 y `0093` aplicadas y el área `reservas` en `d1`:

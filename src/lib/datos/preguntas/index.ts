@@ -3,7 +3,8 @@ import type {Cambio} from '../decidir';
 import {administra,BORRADO,corta,DIA,entre,esPedido,letras,limpio,NADIE,olvidaRecibos,permite,recibo,texto,uuidDe} from '../directorio';
 import {Falla} from '../errores';
 import {argumentos,type Area,type Fila,type Fuera,type Lectura} from '../tipos';
-import {bitacora,conEnlace,denuncias,MOTIVOS,preguntas as tabla,recibos,respuestas} from './tablas';
+import {deLlegar} from './llegadas';
+import {bitacora,conEnlace,denuncias,llegadas,MOTIVOS,preguntas as tabla,recibos,respuestas} from './tablas';
 
 const TOPES={preguntas:5,delLugar:30,respuestas:20,porPregunta:3,denuncias:20},tope=(m:string,hint:string)=>new Falla('54000',m,{hint});
 /** Whether the place is seen by everybody (dir_place_public), and its state. */
@@ -96,7 +97,7 @@ async function cola(x:Lectura,{p_filter,p_limit}:Fila):Promise<unknown>{
 }
 
 export const preguntas:Area={
- nombre:'preguntas',tablas:[tabla,respuestas,denuncias,recibos,bitacora],
+ nombre:'preguntas',tablas:[tabla,respuestas,denuncias,recibos,bitacora,llegadas],
  funciones:{
   dir_question_ask:{args:argumentos('p_actor:uuid p_input:json'),pueden:['service_role'],copias:['dir_places'],antes:(x,{p_actor})=>administra(x,p_actor),escribe:pregunta},
   dir_answer_post:{args:argumentos('p_actor:uuid p_member:uuid p_input:json'),pueden:['service_role'],copias:['dir_places'],escribe:responde,
@@ -105,6 +106,7 @@ export const preguntas:Area={
   dir_admin_qa_moderate:{args:argumentos('p_actor:uuid p_input:json'),pueden:['service_role'],escribe:modera},
   dir_place_questions_public:{args:argumentos('p_slug:texto'),pueden:['service_role'],copias:['dir_places'],lee:publicas},
   dir_admin_qa_queue:{args:argumentos('p_filter:texto? p_limit:entero?'),pueden:['service_role'],copias:['dir_places'],lee:cola},
+  ...deLlegar,
  },
  // dir_claims_end_with_account and dir_account_erase_flags. What a person said leaves; what a business answered stays, with the name of the business.
  antesDeOlvidar:async(x,persona)=>(await x.lee(`profiles?select=full_name&id=eq.${persona}`))[0]?.full_name??null,
@@ -119,5 +121,7 @@ export const preguntas:Area={
   for(const a of mine){const n=names.get(of.get(a.id));if(n&&n!==a.author_name_snapshot)await c.cambia(respuestas,a,{author_name_snapshot:n});}
   for(const f of flags)await c.cambia(denuncias,f,{reporter_id:null,message:f.status==='open'?f.message:null});
   await olvidaRecibos(c,recibos,persona);
+  // Where the account has been goes with it, as the foreign key does there.
+  for(const v of await c.filas(llegadas,{user_id:persona}))await c.borra(llegadas,v);
  },
 };

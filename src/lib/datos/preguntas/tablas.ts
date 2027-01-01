@@ -46,3 +46,9 @@ export const denuncias:Tabla={permisos,
 };
 export const recibos=recibosDe('preguntas','and=(or(input->>questionId.not.is.null,input->>targetKind.in.(question,answer)))');
 export const bitacora=bitacoraDe('preguntas','kind=in.(question,answer)',1_000_000_000_000);
+/** "Estoy aquí" (603). */
+export const llegadas:Tabla={permisos:{service_role:{select:true,insert:true,update:true,delete:true}},
+ nombre:'dir_place_checkins',en:'datos_dir_place_checkins',clave:['id'],columnas:columnas('id:uuid place_id:uuid user_id:uuid day:dia verified:si created_at:hora'),
+ unicas:{dir_place_checkins_place_id_user_id_day_key:['place_id','user_id','day']},pone:{verified:()=>false,...pone('created_at')},
+ relaciones:[{tabla:'dir_places',aqui:'place_id',alla:'id',uno:true,llave:'dir_place_checkins_place_id_fkey'}],
+};
