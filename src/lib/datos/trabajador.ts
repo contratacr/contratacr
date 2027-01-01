@@ -19,6 +19,11 @@ const calla=(p:Promise<unknown>,what:string)=>p.catch(e=>console.error(JSON.stri
 export async function pide(env:EnvDatos,ctx:Sigue,p:Peticion,q:Quien):Promise<Respuesta>{
  const e=entornoDe(env),r=await atiende(e,p,q);if('guardo' in r&&r.guardo&&e.fuente)ctx.waitUntil(calla(refleja(e),'espejo'));return r;
 }
+/** For who has to act when Supabase already has what was saved (llegada.ts): sends what waits and says whether nothing of this area is left. One question when nothing was. */
+export async function envia(env:EnvDatos,area:string):Promise<boolean>{
+ const e=entornoDe(env),tablas=tablasDelArea(area).map(t=>t.nombre);if(!await quedan(e.db,tablas))return true;if(!e.fuente)return false;
+ await calla(reflejaTodo(e,3),'espejo');return !await quedan(e.db,tablas);
+}
 export const estado=(env:EnvDatos,area:string):Promise<Estado>=>estadoDeArea(env.DATOS_D1,area);
 export const avisos=(env:EnvDatos):Promise<AvisoPendiente[]>=>avisosPendientes(entornoDe(env));
 export const avisados=(env:EnvDatos,ids:readonly string[],fallaron?:readonly string[])=>avisosDados(entornoDe(env),ids,fallaron);

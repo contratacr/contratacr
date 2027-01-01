@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { refreshAreas } from "@/lib/data-d1";
+import { alLlegar } from "@/lib/datos/puerta";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { knownPerson } from "@/lib/supabase/get-user";
@@ -115,12 +116,17 @@ export async function POST(req: Request) {
       revision = updated.data.revision as number;
     }
 
-    await refreshAreas("propia"); // the database copies the hours to the professional row
-    // Search, the assistant and the public profile read the hours from the professional cache.
-    await invalidateProfessionalCache().catch(() => undefined);
-    if (a.pro.slug) {
-      for (const locale of ["es", "en"]) for (const path of rutasDeCache(locale, `/profesionales/${a.pro.slug}`)) revalidatePath(path);
-    }
+    // The database copies the hours to the professional row. With the schedule in D1 that happens when the row gets to
+    // Supabase, and what is renewed before that would keep the old hours.
+    await alLlegar("horario", async () => {
+      await refreshAreas("propia");
+      // Search, the assistant and the public profile read the hours from the professional cache.
+      await invalidateProfessionalCache().catch(() => undefined);
+      if (a.pro.slug) {
+        // Called late (after the answer) this may no longer be allowed; the revision above is what counts.
+        try { for (const locale of ["es", "en"]) for (const path of rutasDeCache(locale, `/profesionales/${a.pro.slug}`)) revalidatePath(path); } catch {}
+      }
+    });
     return json({ available: true, revision, weekly, closedDates, specialAvailable: specialHours !== undefined, specialHours: specialHours ?? [] });
   } catch {
     return fail(503);

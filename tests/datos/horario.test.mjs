@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { cliente, de, motor, SITIO, uid } from "./_motor.mjs";
+import { cliente, de, modulo, motor, SITIO, uid } from "./_motor.mjs";
 import { migracion, supabase, va } from "./_supabase.mjs";
 
 const bien = (r) => { assert.equal(r.error, null, JSON.stringify(r.error)); return r.data; };
@@ -51,4 +51,32 @@ test("there and back, nobody but the site, the profile keeps its copy, and a del
     assert.deepEqual((await una("select owner_id from pro_appointment_schedules")).map((r) => r.owner_id), [OTRA]); await pg.exec("delete from pro_appointment_schedules"); await pg.exec("delete from pro_appointment_schedule_actions");
     await pg.exec(sin(readFileSync("docs/infra/rollback/991_data_favorites.sql", "utf8"))); assert.equal((await una("select 1 from datos_tablas where area='horario'")).length, 0);
   } finally { await m.stop(); await cierra(); }
+});
+
+test("what is renewed after saving is renewed when Supabase already has the hours", { timeout: 180_000 }, async () => {
+  const { pg, url, cierra } = await supabase({ antes: ANTES, despues: [tablas, sin(migracion("630_professional_work_hours.sql")), sin(migracion("740_work_hours_special_dates.sql")), sin(migracion("991_data_favorites.sql"))] });
+  // The engine does not send by itself after saving: the moment between the answer and the mirror, held still.
+  const m = await motor({ fuente: { url, llave: "llave-del-sitio" }, cambios: [["trabajador.ts", "r.guardo&&e.fuente", "false"]] });
+  const contexto = Symbol.for("__cloudflare-context__"), antes = { puerta: process.env.DATA_DOOR_D1, w: globalThis[contexto] };
+  try {
+    const { alLlegar } = await modulo("export {alLlegar} from './src/lib/datos/puerta'");
+    await pg.exec(`insert into auth.users values('${YO}');insert into profiles values('${YO}');insert into professionals(profile_id) values('${YO}')`);
+    assert.equal((await va(m, "horario")).estado, "d1");
+    const hora = async () => (await pg.query("select work_hours w from professionals")).rows[0].w?.weekly[0].start ?? null;
+    let revision = 0;
+    const guarda = async (start) => { bien(await cliente(m, SITIO).rpc("pro_appointment_schedule_record", { p_actor: YO, p_input: { revision, actionId: uid(85_200 + revision), durationMinutes: 45, weekly: [{ weekday: 2, start, end: "18:00" }], closedDates: [] } })); revision++; };
+    let caido = 0; const esperan = [];
+    const DATOS = { envia: async (area) => { if (caido-- > 0) throw new Error("no answer"); return m.claro("envia", [area]); } };
+    globalThis[contexto] = { env: { DATOS }, ctx: { waitUntil: (p) => esperan.push(p) } };
+    const vistas = [], renueva = async () => vistas.push(await hora());
+    // Renewing right after saving, as before, would keep what was there.
+    process.env.DATA_DOOR_D1 = "0"; await guarda("09:00"); await alLlegar("horario", renueva); assert.deepEqual(vistas.splice(0), [null]);
+    process.env.DATA_DOOR_D1 = "1"; await guarda("10:00"); await alLlegar("horario", renueva); assert.deepEqual(vistas.splice(0), ["10:00"]); assert.equal(esperan.length, 0);
+    // It could not be sent: the save goes on, and it is renewed again when it gets there.
+    await guarda("11:00"); caido = 2; await alLlegar("horario", renueva, [1, 1, 1]); await Promise.all(esperan.splice(0));
+    assert.deepEqual(vistas.splice(0), ["10:00", "11:00"]);
+    await guarda("12:00"); caido = 99; await alLlegar("horario", renueva, [1]); await Promise.all(esperan.splice(0));
+    assert.deepEqual(vistas.splice(0), ["11:00"]);
+    for (const ruta of ["horario-de-atencion", "pro/appointment-schedule"]) assert.match(readFileSync(`src/app/api/${ruta}/route.ts`, "utf8"), /alLlegar\(["']horario["']/);
+  } finally { process.env.DATA_DOOR_D1 = antes.puerta ?? "0"; globalThis[contexto] = antes.w; await m.stop(); await cierra(); }
 });

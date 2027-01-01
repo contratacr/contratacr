@@ -29,7 +29,7 @@ Solo pruebas, y una reorganización en los avisos en tiempo real sin cambio de c
 
 `node --test --test-concurrency=1 tests/datos/horario.test.mjs`. Con `horario` en D1 (antes: 991 y `0111`):
 
-- [ ] En Mi perfil, "Horario de atención": guardar horas, un día libre y una fecha especial; la ficha pública y el buscador lo muestran (puede quedar el anterior unos minutos: ver el pendiente de caché en `puerta-de-datos.md`).
+- [ ] En Mi perfil, "Horario de atención": guardar horas, un día libre y una fecha especial; la ficha pública y el buscador lo muestran, sin tener que esperar ni guardar otra vez (también al guardar desde la agenda Pro).
 - [ ] Con Pro, guardar el horario desde la agenda conserva las fechas especiales, y una cita solo se ofrece en esas horas.
 - [ ] Con dos pestañas, la segunda en guardar recibe "El horario cambió".
 

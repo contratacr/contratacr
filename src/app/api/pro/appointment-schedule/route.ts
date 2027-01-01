@@ -1,4 +1,5 @@
 import {refreshAreas} from '@/lib/data-d1';
+import {alLlegar} from '@/lib/datos/puerta';
 import {scheduleInput as input} from '@/lib/pro/appointment-schedule';
 import {safeGetUser} from '@/lib/pro/workspace-user';
 import {createClient} from '@/lib/supabase/server';
@@ -17,8 +18,8 @@ async function run(req:Request,write:boolean){
  let value=null;if(write){if(!req.headers.get('content-type')?.startsWith('application/json'))return fail(400);const reader=req.body?.getReader();if(!reader)return fail(400);let text='',size=0;try{const decoder=new TextDecoder();while(true){const next=await reader.read();if(next.done)break;size+=next.value.byteLength;if(size>8192){await reader.cancel();return fail(413);}text+=decoder.decode(next.value,{stream:true});}text+=decoder.decode();value=input.parse(JSON.parse(text));}catch{return fail(400);}finally{reader.releaseLock();}}
  const result=await actor.db.rpc('pro_appointment_schedule_record',{p_actor:actor.user.id,p_input:value});if(result.error)return fail(result.error.code==='42501'?403:result.error.code==='40001'?409:503);
  // Same rows are the public «Horario de atención» (migration 630): search and profiles read them from the professional cache.
- if(write)await invalidateProfessionalCache().catch(()=>undefined);
- if(write)await refreshAreas('propia');
+ // With the schedule in D1 the professional row gets them when the mirror does: renewed then.
+ if(write)await alLlegar('horario',async()=>{await invalidateProfessionalCache().catch(()=>undefined);await refreshAreas('propia');});
  return Response.json(result.data,{headers});
  }catch{return fail(503);}
 }

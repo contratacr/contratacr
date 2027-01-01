@@ -13,7 +13,7 @@ import type {Quien} from './tipos';
 
 type Aviso={id:string;user_id:string;type:string;title:string;message:string;data?:Record<string,unknown>;llave:string};
 type Respuesta={paso:'base'|'yendo'}|{estado:number;cabeceras:Record<string,string>;cuerpo:string|null;avisos?:boolean};
-export type Datos={pide(p:Peticion,q:Quien):Promise<Respuesta>;estado(area:string):Promise<string>;avisos():Promise<Aviso[]>;avisados(ids:string[],fallaron?:string[]):Promise<void>;olvida(persona:string):Promise<void>};
+export type Datos={pide(p:Peticion,q:Quien):Promise<Respuesta>;estado(area:string):Promise<string>;envia(area:string):Promise<boolean>;avisos():Promise<Aviso[]>;avisados(ids:string[],fallaron?:string[]):Promise<void>;olvida(persona:string):Promise<void>};
 type Contexto={env?:{DATOS?:Datos};ctx?:{waitUntil(p:Promise<unknown>):void}};
 const contexto=()=>(globalThis as Record<symbol,unknown>)[Symbol.for('__cloudflare-context__')] as Contexto|undefined;
 
@@ -71,4 +71,21 @@ export async function entregaAvisos():Promise<number>{
 /** An account that is being deleted (account-deletion/process.ts): what it has in the areas of D1, and Supabase knows it before it deletes its own. Throws if it could not. */
 export async function olvidaEnDatos(persona:string):Promise<void>{
  if(process.env.DATA_DOOR_D1!=='1')return;const datos=contexto()?.env?.DATOS;if(!datos)throw new Error('datos: no engine');await datos.olvida(persona);
+}
+
+// With an area in D1, what a trigger of Supabase derives from its rows (professionals.work_hours) exists when the mirror brings them, a moment after saving. A cache that is renewed before that keeps the old
+// value, and nothing renews it again. This renews it once Supabase has the rows (docs/infra/puerta-de-datos.md).
+const LLEGADA_MS=8_000;
+
+/** `renueva` runs now, after the rows were sent; if they could not be, it runs again when they get there. It never fails the save. With the door off it only runs, as always.
+ * `despues`: the later tries, after the answer. A Worker keeps them for 30 seconds; the mirror of each minute goes on alone, without renewing. */
+export async function alLlegar(area:string,renueva:()=>Promise<unknown>,despues:readonly number[]=[3_000,10_000]):Promise<void>{
+ const w=contexto(),datos=process.env.DATA_DOOR_D1==='1'?w?.env?.DATOS:undefined;
+ const llego=async()=>!datos||await withPromiseTimeout(datos.envia(area),LLEGADA_MS,'datos: late').catch(()=>false);
+ const ya=await llego();await renueva();if(ya)return;
+ const luego=(async()=>{
+  for(const ms of despues){await new Promise(ok=>setTimeout(ok,ms));if(await llego())return void await renueva();}
+  console.error('[datos] llegada',area,'Supabase does not have it yet');
+ })().catch(e=>console.error('[datos] llegada',area,e instanceof Error?e.message.slice(0,160):'failed'));
+ if(w?.ctx?.waitUntil)w.ctx.waitUntil(luego);else await luego;
 }
