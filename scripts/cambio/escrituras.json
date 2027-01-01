@@ -880,7 +880,7 @@
  "nombre": "Instagram y archivos de la persona",
  "estado": "falta",
  "peso": "Pocas",
- "falta": "La conexión lleva una llave: no va a D1 en claro",
+ "falta": "Conexión e importaciones: listas y apagadas, por la puerta de datos, área `instagram` (991 en Supabase, 0109 en D1), con la llave cifrada. `user_media_assets`, sin camino: la lee la eliminación de cuenta",
  "escrituras": {
   "tabla instagram_connections delete": {
    "src/lib/integrations/instagram/server.ts": 1

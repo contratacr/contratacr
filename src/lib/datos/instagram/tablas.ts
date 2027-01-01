@@ -8,7 +8,7 @@ const largo=(v:unknown,max:number)=>{const n=[...String(v)].length;return n>=1&&
 export const conexiones:Tabla={
  nombre:'instagram_connections',en:'datos_instagram_connections',clave:['user_id'],
  columnas:columnas('user_id:uuid provider:texto ig_user_id:texto username:texto? access_token:texto token_expires_at:hora? created_at:hora updated_at:hora'),
- selladas:['ig_user_id','username','access_token'],pone:{created_at:ahora,updated_at:ahora},
+ selladas:['ig_user_id','username','access_token','token_expires_at'],pone:{created_at:ahora,updated_at:ahora},
  revisa:f=>!['meta','sandbox'].includes(String(f.provider))?'instagram_connections_provider_check':!largo(f.ig_user_id,64)?'instagram_connections_ig_user_id_check'
   :f.username!==null&&[...String(f.username)].length>64?'instagram_connections_username_check':!largo(f.access_token,4096)?'instagram_connections_access_token_check':null,
 };
