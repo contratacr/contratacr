@@ -2,13 +2,13 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1736,
+    "files": 1738,
     "controls": 7215,
     "pages": 166,
-    "handlers": 514,
-    "components": 957,
+    "handlers": 515,
+    "components": 958,
     "hooks": 41,
-    "specs": 833
+    "specs": 831
   },
   "dashboardTabs": [
     "pro_tools",
@@ -4695,7 +4695,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 673,
+          "line": 681,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -4703,7 +4703,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 678,
+          "line": 686,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -8466,6 +8466,30 @@
       "testIds": [],
       "relatedSpecs": [
         "tests/e2e/ai-assistant.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "API + integración BD + autorización/propiedad + idempotencia; smoke solo lectura",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/app/api/analytics/arrival/route.ts",
+      "kind": "API / handler",
+      "group": "Estadísticas",
+      "route": "/api/analytics/arrival",
+      "exports": [
+        "POST"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/statistics-dashboard.spec.ts",
+        "tests/e2e/runtime-analytics.spec.ts",
+        "tests/e2e/meta-growth-runtime.spec.ts"
       ],
       "directReferences": [],
       "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
@@ -19986,7 +20010,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 257,
+          "line": 259,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -19994,7 +20018,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 257,
+          "line": 259,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -20002,7 +20026,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 260,
+          "line": 262,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>setActive(id)}",
@@ -20010,7 +20034,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 303,
+          "line": 305,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -20018,7 +20042,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 387,
+          "line": 393,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -20026,7 +20050,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 422,
+          "line": 428,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -20034,7 +20058,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 445,
+          "line": 451,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -20089,6 +20113,31 @@
         }
       ],
       "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/admin-smoke.spec.ts",
+        "tests/e2e/admin-bottom-nav.spec.ts",
+        "tests/e2e/admin-editar-datos.spec.ts",
+        "tests/e2e/admin-campaigns-policy.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P0"
+    },
+    {
+      "file": "src/components/admin/admin-campaign-ads.tsx",
+      "kind": "Componente",
+      "group": "Administración",
+      "route": null,
+      "exports": [
+        "AdminCampaignAds"
+      ],
+      "methods": [],
+      "controls": [],
+      "testIds": [
+        "campaign-ads"
+      ],
       "relatedSpecs": [
         "tests/e2e/admin-smoke.spec.ts",
         "tests/e2e/admin-bottom-nav.spec.ts",
@@ -27436,8 +27485,7 @@
         "tests/e2e/pro-business-closed.spec.ts",
         "tests/e2e/pro-contenedores-filtros.spec.ts",
         "tests/e2e/pro-simplified-navigation.spec.ts",
-        "tests/e2e/pro-tools-panel.spec.ts",
-        "tests/e2e/zz-tmp-icons.spec.ts"
+        "tests/e2e/pro-tools-panel.spec.ts"
       ],
       "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
@@ -113194,24 +113242,6 @@
         {
           "line": 4,
           "title": "\"native home shows its last section even if scroll observers never fire\""
-        }
-      ]
-    },
-    {
-      "file": "tests/e2e/zz-tmp-css.spec.ts",
-      "cases": [
-        {
-          "line": 4,
-          "title": "\"tmp css\""
-        }
-      ]
-    },
-    {
-      "file": "tests/e2e/zz-tmp-icons.spec.ts",
-      "cases": [
-        {
-          "line": 12,
-          "title": "\"tmp shots\""
         }
       ]
     }
