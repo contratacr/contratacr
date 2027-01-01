@@ -1401,7 +1401,8 @@ export function BusinessPanel({
                 {dateField("start",tr("Empieza", "Starts"),!allowEmptyWorkDates)}
                 {dateField("end",tr("Termina", "Ends"),!allowEmptyWorkDates)}
                 {allowEmptyWorkDates&&<p className="text-sm text-[#68778d]">{row?.stage==='new'||row?.stage==='quoting'?tr("Puede dejar ambas fechas vacías para programarlo después. Si define un nuevo horario, el proyecto quedará agendado.","Leave both dates blank to schedule later. Setting a new time schedules the project."):tr("Puede conservar el proyecto sin fechas registradas.","You can keep this project without recorded dates.")}</p>}
-                <ProMoreOptions siempre>
+                {/* A quote that arrives already chosen is never left behind the closed row: its notice and «Reintentar» have to be in sight. */}
+                <ProMoreOptions siempre defaultOpen={!!(selectedQuote||legacyQuote)}>
                 <div role="group" aria-label={forms("duration")} className="space-y-2"><p className="text-sm text-[#68778d]">{forms("duration")}</p><div className="grid grid-cols-3 gap-2">{[30,60,120].map(minutes=><Button key={minutes} type="button" variant="secondary" onClick={event=>{const form=event.currentTarget.closest('form');if(!form)return;const start=form.elements.namedItem('start') as HTMLInputElement,end=form.elements.namedItem('end') as HTMLInputElement;const at=Date.parse(start.value+'-06:00');if(!Number.isFinite(at)){start.focus();start.reportValidity();return;}end.dispatchEvent(new CustomEvent(CR_DATETIME_SET,{detail:agendaWallTime(new Date(at+minutes*60000).toISOString())}));}}>{forms("minutes",{count:minutes})}</Button>)}</div></div>
                 <input type="hidden" name="quoteId" value={legacyQuote} />
                 <input

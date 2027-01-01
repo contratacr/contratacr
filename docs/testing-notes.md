@@ -5,6 +5,13 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Cotización ya elegida a la vista y «Notas y datos de su negocio» (2027-01-01)
+
+- [ ] Mi negocio > Cotizaciones > Nueva cotización: hay un solo «Más datos» (moneda y vigencia); el de abajo se llama «Notas y datos de su negocio».
+- [ ] Desde una cotización aceptada, «Agendar cita»: «Más datos» ya viene abierto y se ve la cotización elegida (y «Reintentar» si no carga). Sin cotización sigue cerrado.
+
+El resto de esta tanda son solo pruebas Pro al día (editor que queda oculto en la sección guardada, proyecto como página, menú del administrador, nombres nuevos).
+
 ## Pruebas Pro puestas al día, primera tanda (2027-01-01)
 
 Solo pruebas (textos nuevos, partes plegadas, «Etiqueta» en lugar de «Categoría», lo que recuerdan las sugerencias del inicio). No requiere prueba manual.

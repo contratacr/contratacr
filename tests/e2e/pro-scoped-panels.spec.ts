@@ -81,11 +81,11 @@ test('scoped Pro panels: day/month projections, 150 quotes, paged selectors, pre
  // Concurrent changes retain the draft; reloading fetches only the scoped day and permits retry.
  await db.rpc('pro_patch_core',{p_user:owner.id,p_section:'availability',p_row:{start:'2026-12-03T09:00:00-06:00',end:'2026-12-03T10:00:00-06:00'},p_revision:3}).throwOnError();
  await page.getByRole('button',{name:'Guardar',exact:true}).click();await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Recargue');await esperarElegido(page.getByLabel('Proyecto',{exact:true}),'Borrador aislado');
- await page.reload();await esperarElegido(page.getByLabel('Proyecto',{exact:true}),'Borrador aislado');await page.getByRole('button',{name:'Guardar',exact:true}).click();// The saved appointment opens its detail dialog, titled by the job, with the customer inside (unified appointments).
- await expect(page.getByRole('dialog',{name:'Borrador aislado',exact:true})).toContainText('Cliente Álvarez 044');
+ await page.reload();await esperarElegido(page.getByLabel('Proyecto',{exact:true}),'Borrador aislado');await page.getByRole('button',{name:'Guardar',exact:true}).click();// Owner 2026-12-29: the saved appointment opens its own page, titled by the project, with the customer under the title.
+ await expect(page.getByRole('heading',{level:1,name:'Borrador aislado',exact:true})).toBeVisible();await expect(page.locator('[data-job-client]').filter({visible:true})).toContainText('Cliente Álvarez 044');
  const afterSave=await db.from('pro_workspaces').select('document').eq('user_id',owner.id).single().throwOnError();expect(afterSave.data!.document.work).toHaveLength(doc.work.length+1);expect(afterSave.data!.document.work.find((w:{service:string})=>w.service==='Borrador aislado')).toMatchObject({clientId:'c-044',externalQuoteId:standards[104].id});expect(afterSave.data!.document.products).toEqual(doc.products);
  // The public-availability calendar lives in a collapsed <details> (agenda-workspace.tsx); open it explicitly.
- await page.goto('/es/dashboard/profesional?tab=pro');await page.locator('[data-availability-toggle]').click();await expect(page.locator('[data-reservation-calendar]')).toBeVisible();
+ await page.goto('/es/dashboard/pro?tab=pro_agenda');await page.locator('[data-availability-toggle]').filter({visible:true}).click();await expect(page.locator('[data-reservation-calendar]')).toBeVisible();
  expect(fullRequests).toEqual([]);
  await db.from('pro_memberships').update({status:'inactive'}).eq('user_id',owner.id).throwOnError();expect((await page.request.get('/api/pro/agenda?day=2026-11-15')).status()).toBe(403);expect((await page.request.get('/api/pro/quotes')).status()).toBe(403);
  }finally{await page.goto('about:blank');await foreign?.close();await cleanupDisposableAccount(owner);await cleanupDisposableAccount(other);}

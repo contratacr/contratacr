@@ -73,13 +73,15 @@ test("real local Supabase: admin MFA, Pro memberships, account isolation and rec
     await expect(
       page.getByRole("heading", { name: "Resumen", exact: true }),
     ).toBeVisible({ timeout: 30000 });
-    await page
-      .getByRole("link", { name: "Mi negocio", exact: true })
-      .filter({ visible: true })
-      .first()
-      .click();
+    // Owner 2026-12-29: the admin menu entry of this screen is called «ContrataCR».
+    // On a phone the admin menu opens from the header button.
+    const adminMenu = page.locator("[data-admin-menu]").filter({ visible: true });
+    if (await adminMenu.count()) await adminMenu.click();
+    const proEntry = page.locator('a[href$="/admin/pro"]').filter({ visible: true }).first();
+    await expect(proEntry).toHaveText("ContrataCR");
+    await proEntry.click();
     await expect(
-      page.getByRole("heading", { name: "Acceso Pro", exact: true }),
+      page.getByRole("heading", { name: "Acceso a Mi negocio", exact: true }),
     ).toBeVisible({ timeout: 30000 });
     await expectNoHorizontalOverflow(page);
     expect(
@@ -115,7 +117,7 @@ test("real local Supabase: admin MFA, Pro memberships, account isolation and rec
       .click();
     await expect(page.getByRole("status")).toContainText("actualizado");
     await page.getByRole("button", { name: "Consultar cuenta" }).click();
-    await expect(page.getByRole("status")).toContainText("Pro activo");
+    await expect(page.getByRole("status")).toContainText("· Activo");
     await page.goto("/dashboard/profesional?tab=pro_clients");
     await expect(
       page.getByRole("button", { name: "Nuevo cliente" }),
@@ -305,10 +307,11 @@ test("real local Supabase: admin MFA, Pro memberships, account isolation and rec
     // Saving a new appointment from a quote opens the saved job directly
     // (docs/pro/autonomous-pro-plan.md:324). The job keeps its link back to the
     // originating quote («Ver cotización»), then the Agenda list check follows.
-    const savedJob = page.getByRole("dialog", { name: "Trabajo desde cotización", exact: true });
-    await expect(savedJob).toBeVisible();
-    await expect(page).toHaveURL(/[?&]tab=pro_agenda(?:&|$).*[?&]?cita=/);
-    await savedJob.getByRole("button", { name: "Ver cotización", exact: true }).click();
+    // Owner 2026-12-29: the saved job is its own page of «Mi negocio»; «Ver cotización» lives in its «…» menu.
+    await expect(page.getByRole("heading", { level: 1, name: "Trabajo desde cotización", exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/dashboard\/pro\/trabajo\/[^/?]+|[?&]tab=pro_agenda(?:&|$).*[?&]?cita=/);
+    await page.locator("[data-job-menu] button").filter({ visible: true }).first().click();
+    await page.getByRole("menuitem", { name: "Ver cotización", exact: true }).click();
     await expect(page.getByRole("dialog")).toContainText("Cotización unificada nueva");
     // 2026-12-12: from Mi panel a Pro quote opens in the Pro space's Cotizaciones (navigatePro), never the classic section.
     await expect(page).toHaveURL(new RegExp("/dashboard/(?:pro|profesional)\\?tab=(?:quotes|pro_estimates)&cotizacion=" + canonical.id));
@@ -348,8 +351,8 @@ test("real local Supabase: admin MFA, Pro memberships, account isolation and rec
       .getByLabel("Cotización aceptada (opcional)"),{ label: "Servicio de prueba" });
     await page.getByRole("button", { name: "Guardar", exact: true }).click();
     await expect(page).toHaveURL(/tab=pro_agenda|\/dashboard\/pro\/trabajo\//);
-    await expect(page.getByRole('dialog',{name:'Reparación',exact:true})).toBeVisible();
-    await expect(page).toHaveURL(/estadoCitas=confirmed/);
+    await expect(page.getByRole('heading',{level:1,name:'Reparación',exact:true})).toBeVisible();
+    await expect(page.getByText('Agendada',{exact:true}).filter({visible:true}).first()).toBeVisible();
     await page.goto("/dashboard/profesional?tab=pro_inventory");
     await page.getByRole("button", { name: "Nuevo producto o servicio" }).click();
     // The code now lives in the collapsed «Datos del catálogo (opcionales)».

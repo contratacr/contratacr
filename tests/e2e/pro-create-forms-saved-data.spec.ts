@@ -13,7 +13,7 @@ async function stored(f:Owner){
  return out.join('\n');
 }
 const saved=async(f:Owner,marks:string[])=>expect.poll(async()=>{const all=await stored(f);return marks.filter(mark=>!all.includes(mark));},{timeout:30000}).toEqual([]);
-const more=(form:Locator)=>form.getByRole('button',{name:'Más datos',exact:true});
+const more=(form:Locator)=>form.getByRole('button',{name:/^(Más datos|Notas y datos de su negocio)$/});
 /** Once saved, leaving asks nothing: the warning is only for what is being written or saved. */
 const free=(page:Page)=>expect.poll(()=>page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),{timeout:20000}).toBe(true);
 async function start(page:Page,tab:string,button:RegExp){

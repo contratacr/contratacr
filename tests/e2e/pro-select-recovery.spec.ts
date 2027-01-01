@@ -17,8 +17,8 @@ test('Pro selectors: retry the selected record outside the first page and announ
   await page.route('**/api/pro/quotes?*',route=>{const url=new URL(route.request().url());if(url.searchParams.get('id')==='q-024'){detailRequests++;if(!detailAvailable)return route.fulfill({status:503,json:{error:'Temporary detail failure'}});}return route.continue();});
   await page.goto('/es/dashboard/profesional?tab=pro_agenda&nueva=1&cliente=customer&anterior=q-024');
   const chosen=page.getByLabel('Cotización aceptada (opcional)',{exact:true});await esperarElegido(chosen,'q-024');
-  // 2026-12-11 (Pro on phones: forms keep optional fields behind «Más opciones»): open it before reading its notice.
-  if((page.viewportSize()?.width??0)<640)await page.getByRole('dialog').locator('[data-pro-more-toggle][aria-expanded="false"]').first().click();
+  // A quote that arrives already chosen opens «Más datos», so its notice is in sight on every screen.
+  await expect(chosen).toBeVisible();
   await esperarOpciones(chosen,22); // Selected fallback plus the first twenty rows and placeholder.
 
   const failed=page.getByRole('alert').filter({hasText:'El registro seleccionado no está disponible.'});await expect(failed).toBeVisible();const failedRequests=detailRequests;detailAvailable=true;await failed.getByRole('button',{name:'Reintentar',exact:true}).click();

@@ -51,14 +51,15 @@ test('Pro web app: manifest, service worker, offline fallback and responsive she
   }
   // Manifest link is switched to the Pro manifest while the space is open, and the worker registers.
   await page.setViewportSize({width:390,height:844});await gotoOK(page,'/dashboard/pro?tab=pro_agenda');
-  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href',/\/api\/pro\/app-manifest\?lang=es/,{timeout:30000});
+  // Browsers use the first manifest link of the document; a later navigation can add the site's own one after it.
+  await expect(page.locator('link[rel="manifest"]').first()).toHaveAttribute('href',/\/api\/pro\/app-manifest\?lang=es/,{timeout:30000});
   const registered=await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration('/');return !!reg;});
   expect(registered).toBe(true);
   // Offline: the notice appears, reading what is open keeps working, and it disappears when the signal returns.
   await page.context().setOffline(true);await expect(page.locator('[data-pro-offline]')).toBeVisible({timeout:15000});await expectNoHorizontalOverflow(page);
   await page.context().setOffline(false);await expect(page.locator('[data-pro-offline]')).toHaveCount(0,{timeout:15000});
   // English copy of the notice.
-  await gotoOK(page,'/en/dashboard/pro?tab=pro_agenda');/* hydrated: the manifest link switches to the English Pro manifest */await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href',/\/api\/pro\/app-manifest\?lang=en/,{timeout:30000});await page.context().setOffline(true);await expect(page.locator('[data-pro-offline]')).toContainText('You are offline',{timeout:15000});await page.context().setOffline(false);
+  await gotoOK(page,'/en/dashboard/pro?tab=pro_agenda');/* hydrated: the manifest link switches to the English Pro manifest */await expect(page.locator('link[rel="manifest"]').first()).toHaveAttribute('href',/\/api\/pro\/app-manifest\?lang=en/,{timeout:30000});await page.context().setOffline(true);await expect(page.locator('[data-pro-offline]')).toContainText('You are offline',{timeout:15000});await page.context().setOffline(false);
   expect(runtime.filter(m=>!/Failed to fetch|NetworkError|Load failed/i.test(m))).toEqual([]);
  }finally{await cleanupDisposableAccount(actor);}
 });
