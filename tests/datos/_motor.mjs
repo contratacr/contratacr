@@ -78,7 +78,10 @@ export async function modulo(contents, stubs = {}, cambios = []) {
 }
 /** A transcript that is the same each time: the moment and the random codes are taken out. */
 export function fijo(x) {
-  const codes = new Map(), now = Date.now();
+  // A day with no time is said from today in Costa Rica, as the invented rows are written: what was recorded one day is the same the next.
+  const codes = new Map(), now = Date.now(), today = Date.parse(new Date(now - 6 * 3_600_000).toISOString().slice(0, 10));
+  const day = (t, d) => { const n = Math.round((Date.parse(d) - today) / 86_400_000); return Math.abs(n) <= 30 ? `"<hoy${n < 0 ? "" : "+"}${n}>"` : t; };
   return JSON.parse(JSON.stringify(x, (_, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v)).replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:\+00:00|Z)/g, (t) => (Math.abs(Date.parse(t) - now) < 86_400_000 ? "<ahora>" : t))
+    .replace(/"(\d{4}-\d\d-\d\d)"/g, day)
     .replace(/\b[0-9a-f]{32}\b/g, (t) => (/^(..)\1+$/.test(t) ? t : codes.get(t) ?? (codes.set(t, `<codigo ${codes.size + 1}>`), codes.get(t)))));
 }
