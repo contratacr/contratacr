@@ -23,7 +23,7 @@ const bare = (v) => canonical(JSON.parse(JSON.stringify(v, (k, x) => (k === "upd
 /** Everything, allowed and not, with the answer and what is left. */
 async function everything() {
   const out = [], run = async (r) => { r = await r; out.push([r.status, bare(r.body)]); };
-  await run(create(ANA, 10, F("  Noche  de \"ñ\" 🙂 ", 24, { endsAt: at(30), priceText: " ₡3 000 ", description: "Uno\ndos" }))); await run(create(ANA, 10)); await run(create(ANA, 90)); await run(create(ANA, 11, F("Con zona", 24, { startsAt: "2026-12-31T20:00:00-06:00" })));
+  await run(create(ANA, 10, F("  Noche  de \"ñ\" 🙂 ", 24, { endsAt: at(30), priceText: " ₡3 000 ", description: "Uno\ndos" }))); await run(create(ANA, 10)); await run(create(ANA, 90)); await run(create(ANA, 11, F("Con zona", 24, { startsAt: `${at(24 - 6).slice(0, 19)}-06:00` })));
   await run(update(ANA, 10, 1, F("Otra noche"))); await run(update(ANA, 10, 1)); await run(cancel(ANA, 10, 1)); await run(cancel(ANA, 10, 2)); await run(update(ANA, 10, 3)); await run(cancel(ANA, 10, 3));
   await run(update(ANA, 4, 1, F("Sigue oculto", 61))); await run(update(ANA, 2, 1, F("Se repite", 5))); await run(cancel(ANA, 1, 1)); await run(update(ANA, 90, 1)); await run(cancel(ANA, 77, 1)); await run(cancel(ANA, 3, 1));
   for (const bad of [F("x"), F("🙂a"), F("Vea www.sitio.test"), F("Viejo", -30), F("Lejos", 24 * 400), F("Al revés", 24, { endsAt: at(23) }), F("Largo", 24, { endsAt: at(24 * 16) }), F("Hora", 24, { startsAt: "mañana" }), F("Precio", 24, { priceText: "" }), F("De más", 24, { otro: 1 })]) await run(create(ANA, 12, bad));
