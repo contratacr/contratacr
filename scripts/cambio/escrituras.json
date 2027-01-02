@@ -1040,7 +1040,7 @@
    "src/lib/direct-chat/bloqueo.ts": 1
   },
   "función review_helpful_vote": {
-   "src/lib/directory/review-votes-write.ts": 1
+   "src/lib/directory/review-votes-write.ts": 2
   },
   "función review_react": {
    "src/lib/directory/review-votes-write.ts": 1

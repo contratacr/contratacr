@@ -97,7 +97,7 @@ function escribirCookie(valor: string) {
 
 /** Changing the language keeps the menu open (owner 2026-12-23): the page of the other language draws its own navbar, which
  *  opens already in place. Only for the change itself, never for a later visit. */
-let menuTrasIdioma: { alto: number; hasta: number } | null = null;
+let menuTrasIdioma: { alto: number; hasta: number; ayuda: boolean; herramientas: boolean } | null = null;
 const menuPorIdioma = () => (menuTrasIdioma && menuTrasIdioma.hasta > Date.now() ? menuTrasIdioma : null);
 
 export function useSwitchLang() {
@@ -650,8 +650,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const [compact, setCompact] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(() => menuPorIdioma() !== null);
-  const [mobileHelpOpen, setMobileHelpOpen] = useState(false);
-  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+  const [mobileHelpOpen, setMobileHelpOpen] = useState(() => menuPorIdioma()?.ayuda ?? false);
+  // What was unfolded stays unfolded after changing the language, like the menu itself.
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(() => menuPorIdioma()?.herramientas ?? false);
   const locale = useLocale();
   const pathname = usePathname();
   const currentSearchParams = useParametrosDeBusqueda();
@@ -3217,7 +3218,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     onPointerDown={(e) => { e.stopPropagation(); switchLang.precargar(); }}
                     onClick={(e) => {
                       e.stopPropagation();
-                      menuTrasIdioma = { alto: altoSobreCabecera, hasta: Date.now() + 4000 };
+                      menuTrasIdioma = { alto: altoSobreCabecera, hasta: Date.now() + 4000, ayuda: mobileHelpOpen, herramientas: mobileToolsOpen };
                       switchLang(alternateLocale);
                     }}
                     className="inline-flex min-h-11 min-w-11 items-center gap-2 text-left text-[15px] font-semibold text-[#162543] transition-colors hover:text-[#009FD9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
