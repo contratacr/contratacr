@@ -14,8 +14,10 @@ const todos = (m) => ({ sitio: cliente(m, SITIO), anon: cliente(m, NADIE), ana: 
 const abre = async (o) => { const m = await motor(o); await siembra(m); return m; };
 let m, sitio; before(async () => { m = await abre(); sitio = cliente(m, SITIO); }); after(() => m.stop());
 
-for (const area of AREAS) test(`${area}: the same answers as Postgres, one by one, and the same rows at the end`, async () => {
-  const mine = fijo(await corre(todos(m), area)), theirs = postgres(area); assert.equal(mine.length, theirs.length, `other calls: node scripts/datos/comparador.mjs ${area} --graba`); assert.ok(mine.length > (area === "motor" ? 120 : 5));
+for (const area of AREAS) // Each area on a base of its own, as comparador.mjs records it (--graba of one area): what an earlier area wrote is not in it.
+test(`${area}: the same answers as Postgres, one by one, and the same rows at the end`, async () => {
+  const own = await abre(); let all; try { all = await corre(todos(own), area); } finally { await own.stop(); }
+  const mine = fijo(all), theirs = postgres(area); assert.equal(mine.length, theirs.length, `other calls: node scripts/datos/comparador.mjs ${area} --graba`); assert.ok(mine.length > (area === "motor" ? 120 : 5));
   for (const [i, [name, answer]] of theirs.entries()) { assert.equal(mine[i][0], name, `other calls: node scripts/datos/comparador.mjs ${area} --graba`); assert.deepEqual(mine[i][1], answer, name); }
 });
 

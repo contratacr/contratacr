@@ -69,6 +69,8 @@ export async function votarEnLugar(db:SupabaseClient,actor:string,{slug,reviewId
 
 export async function reaccionar(db:SupabaseClient,actor:string,{kind,reviewId,reaction,on}:{kind:'pro'|'place';reviewId:string;reaction:ReviewReaction;on:boolean}):Promise<Result<ReviewReactionResult>>{
  const write=()=>db.rpc('review_react',{p_actor:actor,p_kind:kind,p_review_id:reviewId,p_reaction:reaction,p_on:on});
+ // With the reactions out of Supabase its queue would write a closed table.
+ if(await fueraDeSupabase('reacciones'))return write();
  if(kind==='place'&&!areaWasFirst('votos'))return writeArea('resenas',write);
  const n=await others(db,actor,reviewId,on,'reactions',kind==='pro'?PRO:PLACE,`review_reactions m where m.review_kind='${kind}' and m.review_id=r.id and m.reaction=?3 and m.user_id<>?2`,reaction);
  const change:LedChange|null=n===null?null:on?{table:'review_reactions',put:[{review_kind:kind,review_id:reviewId,reaction}]}:{table:'review_reactions',del:[kind,reviewId,reaction]};

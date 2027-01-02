@@ -146,6 +146,8 @@ insert into public.datos_tablas(tabla,area) values('moderation_marks','moderacio
 -- The reviews of professionals, their photos and «Útil» votes (src/lib/datos/resenas_pro). The total on the profile and what tells the copies go on with what the mirror brings; the history, moderation and
 -- the guard of its fields are decided by whoever saves. The old queues of votes and reviews (838, 905) have to be off and empty before: here they would find these tables closed.
 insert into public.datos_tablas(tabla,area,siguen) values('reviews','resenas_pro','{update_professional_rating,prof_sync_note_child,area_sync_note_view}'),('review_photos','resenas_pro','{}'),('review_helpful_votes','resenas_pro','{area_sync_note_view}');
+-- The reactions on reviews (src/lib/datos/reacciones): what tells the copies goes on with what the mirror brings. Their old queue (838, 905) has to be off and empty before, as that of the votes.
+insert into public.datos_tablas(tabla,area,siguen) values('review_reactions','reacciones','{area_sync_note,area_sync_note_row}');
 -- The promotions: what tells the copies of the boards, of the profiles and of the contacts goes on with what the mirror brings.
 insert into public.datos_tablas(tabla,area,siguen) values('professional_offers','promociones','{area_sync_note_view,prof_sync_note_child,contact_copy_mark}');
 notify pgrst,'reload schema';

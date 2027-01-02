@@ -1,5 +1,6 @@
 import 'server-only';
 import {areaRead} from '@/lib/data-d1';
+import {fueraDeSupabase} from '@/lib/datos/puerta';
 
 // The door to the reviews copied in Cloudflare D1. The queries and their permissions are in reviews-copy.ts, loaded only when the
 // copy is on: every route that shows reviews carries this file.
@@ -13,7 +14,8 @@ export function readReviews<T extends {rpc(name:string,args?:Args):unknown}>(db:
  const rpc=async(name:string,args:Args={})=>{
   // The votes and reactions on the reviews of professionals have their own area (review-votes-copy.ts).
   const pro=name==='review_helpful_state'||(name==='review_reaction_counts'&&args.p_kind==='pro');
-  const data=!areaRead(pro?'votos':'resenas')?undefined:pro?await (await import('./review-votes-copy')).votesFromCopy(name,args):await (await import('./reviews-copy')).reviewsFromCopy(name,args);
+  // With the reactions saved in the engine, their copies are behind.
+  const data=name==='review_reaction_counts'&&await fueraDeSupabase('reacciones')||!areaRead(pro?'votos':'resenas')?undefined:pro?await (await import('./review-votes-copy')).votesFromCopy(name,args):await (await import('./reviews-copy')).reviewsFromCopy(name,args);
   return data===undefined?await (db.rpc(name,args) as PromiseLike<unknown>):{data,error:null};
  };
  return {rpc} as unknown as Pick<T,'rpc'>;

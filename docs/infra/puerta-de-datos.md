@@ -490,7 +490,7 @@ Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y r
 
 ### `resenas_pro`: reseñas de profesionales, por etapas (1 de enero de 2027)
 
-**Hecho, apagado** (993, `0114` a `0118`, `src/lib/datos/resenas_pro`): `reviews`, `review_photos` y `review_helpful_votes` con los permisos de 170, 261, 780 y 781 (el navegador solo lee: las reseñas las escribe el servidor), y `review_helpful_vote`, `review_helpful_state`, `review_photo_add`, `_remove`, `_public`, `_own`, `_object`, `_decide` y `account_deletion_review_photos`. `review_reactions` se queda en Supabase. Comparador: 97 llamadas, 0 distintas (`review_photo_decide` va aparte, en `moderacion-resenas`). Ida y regreso: `tests/datos/resenas-pro-viaje.test.mjs`. Pruebas de «otra cuenta no puede»: `tests/datos/resenas-pro.test.mjs`.
+**Hecho, apagado** (993, `0114` a `0118`, `src/lib/datos/resenas_pro`): `reviews`, `review_photos` y `review_helpful_votes` con los permisos de 170, 261, 780 y 781 (el navegador solo lee: las reseñas las escribe el servidor), y `review_helpful_vote`, `review_helpful_state`, `review_photo_add`, `_remove`, `_public`, `_own`, `_object`, `_decide` y `account_deletion_review_photos`. `review_reactions` tiene su área (`reacciones`, abajo). Comparador: 97 llamadas, 0 distintas (`review_photo_decide` va aparte, en `moderacion-resenas`). Ida y regreso: `tests/datos/resenas-pro-viaje.test.mjs`. Pruebas de «otra cuenta no puede»: `tests/datos/resenas-pro.test.mjs`.
 
 Las etapas:
 
@@ -503,6 +503,15 @@ Las etapas:
 - Con el área en `d1` el espejo no dispara `audit_reviews_row_change`: queda la línea que escribe la ruta al crear o corregir (`review.create`, `review.edit`) y `moderation_actions` para el equipo; un borrado fuera de esas rutas no deja línea.
 - Con el área en `d1`, la nota del profesional la cambia el espejo, unos segundos después. Cuando el equipo oculta o restaura una reseña, la ficha en caché no espera ese envío.
 - Regreso: el de siempre (`volviendo`), antes que `solicitudes`, `seguimientos` y `moderacion`.
+
+### `reacciones`: «Gracias», «Me encanta» y «Uy» en las reseñas (2 de enero de 2027)
+
+**Hecho, apagado** (993, D1 `0119`, `src/lib/datos/reacciones`): `review_reactions`, `review_react` y `review_reaction_counts` (720), en reseñas de negocios y de profesionales. Comparador: 44 llamadas, 0 distintas. Pruebas de «otra cuenta no puede»: `tests/datos/reacciones.test.mjs`.
+
+- Antes de pasarla: `resenas` y `resenas_pro` en `d1` (D1 lo exige), y `0119` (D1) y 993 (Supabase) aplicadas.
+- Su cola vieja (838 y 905) es la de los votos: antes, apagar `REVIEW_VOTES_D1_WRITE` y `REVIEW_VOTES_D1_READ` y comprobar que `pending_writes` no tiene nada de `votos` sobre `review_reactions`. Fuera de `base`, la reacción ya no entra a la cola y los conteos no se leen de las copias.
+- `review_marks_today` sigue en Supabase y solo lo usa esa cola.
+- Regreso: el de siempre (`volviendo`), antes que `resenas` y `resenas_pro`.
 
 ### Avisos y mensajes: por qué no tienen área todavía
 

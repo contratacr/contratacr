@@ -5,7 +5,7 @@ import {retirados} from '../fuera';
 import {sinSancion} from '../moderacion';
 import {columnas,type Fila,type Tabla} from '../tipos';
 
-// Reviews of professionals (migrations 001, 034 to 036, 063, 100, 134, 170, 208, 217, 261, 604, 780 and 940 of Supabase). review_reactions stays in Supabase.
+// Reviews of professionals (migrations 001, 034 to 036, 063, 100, 134, 170, 208, 217, 261, 604, 780 and 940 of Supabase). review_reactions is its own area (reacciones).
 // Who has a professional profile is asked of Supabase, and so are the holds of moderation to read; to save, restrictions and holds are the marks of moderation (src/lib/datos/moderacion).
 
 /** What the browser reads, column by column (780). It writes nothing: reviews are written by the server (781). The e-mail of whoever wrote is sealed and never theirs to read. */

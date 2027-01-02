@@ -8164,3 +8164,15 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 - [ ] Una segunda cuenta reporta casi el mismo precio: los dos se publican.
 - [ ] Panel > Directorio > precios: publicar y rechazar uno; al volver la respuesta, la cola y la ficha ya lo muestran así.
 - [ ] Borrar una cuenta de prueba que reportó un precio: la eliminación termina y el precio sigue publicado.
+
+## Reacciones en reseñas por la puerta de datos (2027-01-02, migraciones 993 y D1 0119; apagado)
+
+`node --test tests/datos/reacciones.test.mjs` y `node scripts/datos/comparador.mjs reacciones`. Al encender en test (después de `resenas` y `resenas_pro`):
+
+- [ ] En una reseña de un negocio y en una de un profesional: tocar «Gracias», «Me encanta» y «Uy»; el número sube y, al recargar, sigue marcado. Tocar otra vez lo quita.
+- [ ] En la reseña propia, o en las del propio negocio o perfil, no se puede reaccionar.
+- [ ] Borrar una cuenta de prueba que reaccionó: la eliminación termina y el número baja.
+
+## Menú del teléfono al cambiar de idioma (2027-01-02)
+
+- [ ] En el teléfono, abrir el menú, desplegar «Ayuda y soporte» (o «Herramientas») y tocar el idioma: el menú sigue abierto y la misma sección sigue desplegada, ya en el otro idioma.
