@@ -33,11 +33,16 @@ test("another account cannot, and the area cannot leave base", { timeout: 120_00
     const pone = (estado) => m.datos.prepare(`insert into datos_areas(area,estado) values('resenas_pro','${estado}')`).run();
     for (const e of ["yendo", "d1"]) await assert.rejects(pone(e), /cannot leave base/);
     await pone("base");
+    // To save, restrictions and holds are the marks of moderation: without its area here, nothing is saved.
+    const moderacion = (estado) => m.datos.prepare(`update datos_areas set estado='${estado}',paso=null where area='moderacion'`).run();
     for (const e of ["yendo", "d1", "volviendo"]) await assert.rejects(m.datos.prepare(`update datos_areas set estado='${e}' where area='resenas_pro'`).run(), /cannot leave base/);
     // Only the test takes the guard away.
     await m.datos.prepare("drop trigger datos_areas_resenas_pro_ida").run(); await m.estado("resenas_pro", "d1");
     const sitio = cliente(m, SITIO), ana = cliente(m, de(ANA)), luis = cliente(m, de(LUIS)), nadie = cliente(m, NADIE);
     const nueva = { id: R, professional_id: PRO, client_id: ANA, rating: 4.5, comment: "Muy buen trabajo", client_email_snapshot: "secreto@ensayo.invalid" };
+
+    assert.equal((await sitio.from("reviews").insert(nueva)).error.code, "DATOS2");
+    await moderacion("d1");
 
     // Writing: only as oneself, and never what is of the team.
     assert.equal((await luis.from("reviews").insert({ professional_id: PRO, client_id: ANA, rating: 1, comment: "en nombre de otra" })).error.code, "42501");
@@ -87,8 +92,15 @@ test("another account cannot, and the area cannot leave base", { timeout: 120_00
 
     // Taken down by moderation: not even its author reads nor changes it.
     retenidas.add(R);
+    await m.datos.prepare("insert into datos_moderation_marks(kind,id,retenida,at) values('review',?1,1,'2027-01-01T00:00:00.000Z')").bind(R).run();
     assert.deepEqual(bien(await ana.from("reviews").select("id")), []);
     assert.equal((await sitio.from("reviews").update({ comment: "otra vez" }).eq("id", R)).error.code, "42501");
     assert.equal((await vota(LUIS)).error.code, "P0002");
+    // A restriction, that is only its mark here: nothing written, and no photo.
+    retenidas.clear();
+    await m.datos.prepare("delete from datos_moderation_marks").run();
+    await m.datos.prepare("insert into datos_moderation_marks(kind,id,retenida,hasta,at) values('account',?1,0,'2099-01-01T00:00:00.000Z','2027-01-01T00:00:00.000Z')").bind(ANA).run();
+    assert.equal((await ana.from("reviews").update({ comment: "restringida" }).eq("id", R)).error.message, "Cuenta restringida temporalmente; consulta soporte.");
+    assert.equal((await sitio.rpc("review_photo_add", { p_actor: ANA, p_input: { ...foto, id: uid(94_301), sha256: "b".repeat(64), path1600: `resenas/${uid(94_301)}/1600.webp`, path800: `resenas/${uid(94_301)}/800.webp`, path320: `resenas/${uid(94_301)}/320.webp` } })).error.code, "42501");
   } finally { await m.stop(); server.closeAllConnections(); server.close(); }
 });

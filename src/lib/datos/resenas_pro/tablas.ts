@@ -2,27 +2,22 @@ import type {Cambio} from '../decidir';
 import {entre,pone} from '../directorio';
 import {Falla} from '../errores';
 import {retirados} from '../fuera';
+import {sinSancion} from '../moderacion';
 import {columnas,type Fila,type Tabla} from '../tipos';
 
 // Reviews of professionals (migrations 001, 034 to 036, 063, 100, 134, 170, 208, 217, 261, 604, 780 and 940 of Supabase). review_reactions stays in Supabase.
-// Stage 1: this area is not in registro.ts nor in areas.ts (docs/infra/puerta-de-datos.md). Restrictions and holds of moderation, and who has a professional profile, are asked of Supabase.
+// Stage 1: this area is not in registro.ts nor in areas.ts (docs/infra/puerta-de-datos.md). Who has a professional profile is asked of Supabase, and so are the holds of moderation to read; to save, restrictions and holds are the marks of moderation (src/lib/datos/moderacion).
 
 /** What the browser reads and writes, column by column (780). The e-mail of whoever wrote is sealed and never theirs to read. */
 const VE=['id','professional_id','client_id','rating','comment','created_at','edited_at','job_title','project_id','whatsapp_contact_id','moderation_status'];
 const ESCRIBE=['professional_id','client_id','rating','comment','job_title','whatsapp_contact_id','client_name_snapshot','client_email_snapshot','created_source_host','created_app_environment','created_supabase_project_ref'];
 const CAMBIA=['rating','comment','edited_at'];
 
-/** content_is_held('review', id) */
-export const retenida=async(c:Cambio,id:unknown)=>(await c.fuera.lee(`moderation_holds?select=target_id&target_type=eq.review&active=is.true&target_id=eq.${String(id)}`)).length>0;
-export const restringida=async(c:Cambio,persona:unknown)=>(await c.fuera.lee(`moderation_restrictions?${new URLSearchParams({select:'user_id',user_id:`eq.${String(persona)}`,expires_at:`gt.${c.ahora}`,limit:'1'})}`)).length>0;
 /** The professional profile of a review, whatever moderation did with it: as the triggers and `security definer` functions see it. */
 export const ficha=async(c:Pick<Cambio,'fuera'>,id:unknown)=>(await c.fuera.lee(`professionals?select=profile_id,is_banned&id=eq.${String(id)}`))[0]??null;
 
-/** enforce_moderation_write (261): of whoever writes it too. */
-async function sancion(v:Fila|null,n:Fila,c:Cambio):Promise<void>{
- if(n.client_id!==null&&await restringida(c,n.client_id))throw new Falla('42501','Cuenta restringida temporalmente; consulta soporte.');
- if(v&&await retenida(c,n.id))throw new Falla('42501','Contenido retirado por moderación; solicita revisión en soporte.');
-}
+/** enforce_moderation_write (261): of whoever writes it too. Restrictions and what was taken down are the marks of moderation, here. */
+const sancion=(v:Fila|null,n:Fila,c:Cambio)=>sinSancion(c,{persona:n.client_id as string|null,kind:'review',id:v?String(n.id):undefined});
 
 export const resenas:Tabla={
  nombre:'reviews',en:'datos_reviews',clave:['id'],

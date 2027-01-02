@@ -3,10 +3,11 @@ import type {Cambio} from '../decidir';
 import {Falla} from '../errores';
 import {retirados} from '../fuera';
 import {argumentos,type Area,type Fila,type Fuera,type Lectura} from '../tipos';
-import {ficha,fotos,resenas,restringida,retenida,votos} from './tablas';
+import {restringido,retirado} from '../moderacion';
+import {ficha,fotos,resenas,votos} from './tablas';
 
-// The functions of the reviews of professionals: the «Útil» votes (604) and the photos (940). Stage 1: not registered. Missing: the decisions of the team over photos and reviews, the cascades and
-// account deletion (docs/infra/puerta-de-datos.md).
+// The functions of the reviews of professionals: the «Útil» votes (604) and the photos (940). Not registered yet. Missing: the cascades and account deletion
+// (the team decides over a review through moderacion, and over a photo with review_photo_decide) (docs/infra/puerta-de-datos.md).
 
 const TOPE_VOTOS=60,TOPE_FOTOS=20;
 const noEsta=()=>new Falla('P0002','Not found');
@@ -14,7 +15,7 @@ const noEsta=()=>new Falla('P0002','Not found');
 /** review_helpful_vote. The sixty of a day are also of the reviews of businesses, that are in another area. */
 async function vota(c:Cambio,{p_actor,p_review_id,p_helpful}:Fila):Promise<unknown>{
  if(p_actor===null)throw new Falla('42501','Sign in to vote',{hint:'review_vote_login'});if(p_review_id===null||p_helpful===null)throw new Falla('22023','Invalid vote');
- const r=await c.una(resenas,{id:p_review_id});if(r?.moderation_status!=='published'||await retenida(c,r.id))throw noEsta();
+ const r=await c.una(resenas,{id:p_review_id});if(r?.moderation_status!=='published'||await retirado(c,'review',String(r.id)))throw noEsta();
  if(r.client_id===p_actor)throw new Falla('42501','Own review',{hint:'review_vote_own'});
  if((await ficha(c,r.professional_id))?.profile_id===p_actor)throw new Falla('42501','Own profile',{hint:'review_vote_self'});
  const v=await c.una(votos,{review_id:p_review_id,voter_id:p_actor});let n=await c.cuenta(votos,'t.review_id=?1 and t.active=1',p_review_id);
@@ -38,9 +39,9 @@ async function estado(x:Lectura,{p_professional_id,p_actor}:Fila):Promise<unknow
 }
 
 /** review_photos_visible, without the state of the review: the professional is not banned and moderation did not take the review down. */
-const visible=async(x:Fuera,r:Fila|null)=>{
+const visible=async(x:Fuera,r:Fila|null,quitada=async(id:string)=>(await retirados(x,'review')).includes(id))=>{
  if(r?.moderation_status!=='published')return false;const p=await ficha({fuera:x},r.professional_id);
- return !!p&&p.is_banned!==true&&!(await retirados(x,'review')).includes(String(r.id));
+ return !!p&&p.is_banned!==true&&!await quitada(String(r.id));
 };
 const respuesta=(f:Fila)=>({id:f.id,status:f.status});
 
@@ -49,8 +50,8 @@ async function agrega(c:Cambio,{p_actor,p_input}:Fila):Promise<unknown>{
  const mal=()=>new Falla('22023','Invalid photo');if(p_actor===null||!esPedido(p_input,'id','professionalId','sha256','width','height','path1600','path800','path320','store'))throw mal();
  const pid=uuidDe(p_input,'id'),pro=uuidDe(p_input,'professionalId');if(!pid||!pro)throw mal();
  const cuenta=(await c.fuera.lee(`profiles?select=is_disabled&id=eq.${String(p_actor)}`))[0];
- if(!cuenta||cuenta.is_disabled===true||await restringida(c,p_actor)||(await ficha(c,pro))?.profile_id===p_actor)throw new Falla('42501','Not allowed');
- const r=await c.una(resenas,{client_id:p_actor,professional_id:pro});if(!await visible(c.fuera,r))throw new Falla('P0002','Review first',{hint:'dir_photo_review_missing'});
+ if(!cuenta||cuenta.is_disabled===true||await restringido(c,String(p_actor))||(await ficha(c,pro))?.profile_id===p_actor)throw new Falla('42501','Not allowed');
+ const r=await c.una(resenas,{client_id:p_actor,professional_id:pro});if(!await visible(c.fuera,r,id=>retirado(c,'review',id)))throw new Falla('P0002','Review first',{hint:'dir_photo_review_missing'});
  const repetida=()=>new Falla('23505','Photo id reused',{hint:'dir_photo_duplicate'}),ya=await c.una(fotos,{id:pid});
  if(ya){if(ya.uploader_id!==p_actor||ya.review_id!==r!.id)throw repetida();return respuesta(ya);}
  const puestas=(await c.filas(fotos,{review_id:r!.id})).filter(f=>f.slot!==null),sha=texto(p_input,'sha256');
@@ -84,6 +85,26 @@ async function objeto(x:Lectura,{p_id,p_viewer,p_staff}:Fila):Promise<unknown>{
  return ok||p_staff===true||(f.uploader_id===p_viewer&&f.slot!==null&&ve)?{path1600:f.path_1600,path800:f.path_800,path320:f.path_320,store:f.photo_store,public:ok}:null;
 }
 
+/** review_photo_moderate: the decision of the team, that the site asks only after it looked at who decides (moderationAccess) and at admin_can_moderate. Supabase keeps its line of history
+ * (review_photo_note, 993). The same one asked again, by whoever took it, answers the same: so the line can be written if it was left out. */
+async function decide(c:Cambio,{p_actor,p_id,p_decision,p_expected,p_reason}:Fila):Promise<unknown>{
+ const why=String(p_reason??'').trim()||null,que=String(p_decision),queda=({approve:'approved',restore:'approved',reject:'rejected',hide:'hidden'} as Record<string,string>)[que];
+ if(p_actor===null||!queda||(que!=='approve'&&!why)||(why!==null&&(why.length<5||why.length>1000)))throw new Falla('22023','Invalid decision');
+ const f=await c.una(fotos,{id:p_id});if(!f)throw new Falla('P0002','no data found');
+ if(f.uploader_id===p_actor)throw new Falla('42501','Staff cannot moderate their own photo');
+ const r=await c.una(resenas,{id:f.review_id}),dice=(at:unknown)=>({status:queda,before:p_expected,at,reviewId:f.review_id,professionalId:r?.professional_id??null});
+ if(f.status===queda&&f.moderated_by===p_actor&&(f.moderation_reason??null)===why)return dice(f.moderated_at);
+ const de:Record<string,readonly string[]>={approve:['pending'],reject:['pending'],hide:['approved'],restore:['hidden','rejected']};
+ if(f.status!==p_expected||!de[que]!.includes(String(f.status)))throw new Falla('PT409','The photo changed');
+ let slot=f.slot;
+ if(queda==='approved'&&slot===null){
+  const puestas=await c.filas(fotos,{review_id:f.review_id});slot=[1,2,3,4,5].find(n=>!puestas.some(x=>x.slot===n))??null;
+  if(slot===null)throw new Falla('54000','Too many photos in this review',{hint:'dir_photo_review_cap'});
+ }
+ await c.cambia(fotos,f,{status:queda,slot:queda==='approved'?slot:null,moderated_by:p_actor,moderated_at:c.ahora,moderation_reason:why,updated_at:c.ahora});
+ return dice(c.ahora);
+}
+
 const SITIO=['service_role'] as const;
 export const resenasPro:Area={
  nombre:'resenas_pro',tablas:[resenas,fotos,votos],
@@ -94,6 +115,7 @@ export const resenasPro:Area={
   review_photo_remove:{args:argumentos('p_actor:uuid p_id:uuid'),pueden:SITIO,escribe:quita},
   review_photos_public:{args:argumentos('p_professional:uuid'),pueden:SITIO,lee:publicas},
   review_photos_own:{args:argumentos('p_actor:uuid p_professional:uuid'),pueden:SITIO,lee:propias},
+  review_photo_decide:{args:argumentos('p_actor:uuid p_id:uuid p_decision:texto p_expected:texto p_reason:texto?'),pueden:SITIO,escribe:decide},
   review_photo_object:{args:argumentos('p_id:uuid p_viewer:uuid? p_staff:si?'),pueden:SITIO,lee:objeto},
  },
 };
