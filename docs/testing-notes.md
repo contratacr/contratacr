@@ -5,6 +5,10 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Reseñas de profesionales por la puerta de datos, etapa 1 (2027-01-01, no seleccionable)
+
+Nada que probar a mano todavía: el sitio no cambia. `node --test tests/datos/resenas-pro.test.mjs`.
+
 ## Anuncios de vehículos y propiedades por la puerta de datos (2027-01-01, apagado)
 
 `node --test tests/datos/anuncios.test.mjs`. Con `anuncios` en D1 (antes: 999 y `0095`, `LISTINGS_D1_WRITE` apagada):
