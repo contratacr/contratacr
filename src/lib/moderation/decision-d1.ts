@@ -28,6 +28,8 @@ export async function decidir(db: Db, p: Decision, antes: () => PromiseLike<{ da
   const que = p.action === "publication_state" ? `state:${p.status}` : p.action === "restrict" ? `restrict:${p.days ?? 7}` : p.action;
   const i = await sitio.rpc("moderation_begin", { p_kind: p.kind, p_id: p.id, p_que: que, p_action_id: crypto.randomUUID() });
   if (i.error) {
+    // Without 993 there is no such function: reviews are decided as always.
+    if (p.kind === "review" && i.error.code === "PGRST202") return antes();
     if (i.error.message === "Another decision about this is halfway") return { data: null, error: { status: 409, aMedias: true, message: OTRA } };
     // It may have begun: the panel shows it, and doing it again goes on.
     return { data: null, error: seguro(i.status, i.error) ? i.error : { status: 503, message: NO_SE_GUARDO } };

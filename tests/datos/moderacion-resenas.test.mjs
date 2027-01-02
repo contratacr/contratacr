@@ -37,7 +37,10 @@ test("with the areas in Supabase, the decision is the one of always", { timeout:
   let veces = 0; const antes = async () => { veces++; return { data: 1, error: null }; };
   // The door sends these calls to Supabase, where its functions say so.
   await decidir(jefe, { kind: "review", id: R, action: "hide", reason: motivo }, antes, jefe); await decidirFoto(jefe, { id: F, decision: "approve", expected: "pending", reason: null, actor: JEFE }, antes, jefe);
-  assert.equal(veces, 2); assert.equal(await aca("datos_moderation_marks", R), undefined);
+  // Without 993 neither function is there.
+  const sin = { rpc: async (f) => f === "admin_can_moderate" ? { data: true, error: null } : { data: null, error: { code: "PGRST202", message: "not found" }, status: 404 } };
+  await decidir(sin, { kind: "review", id: R, action: "hide", reason: motivo }, antes, sin); await decidirFoto(sin, { id: F, decision: "approve", expected: "pending", reason: null, actor: JEFE }, antes, sin);
+  assert.equal(veces, 4); assert.equal(await aca("datos_moderation_marks", R), undefined);
 });
 
 test("reviews still in Supabase: what is taken down has its mark here, and it goes with giving it back", { timeout: 60_000 }, async () => {
