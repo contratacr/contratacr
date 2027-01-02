@@ -65,7 +65,8 @@ test("live administrative metadata and health require MFA and never grant chat c
     const metadata = await response.json();
     expect(metadata.canReview).toBe(false);
     expect(Array.isArray(metadata.rows)).toBe(true);
-    for (const row of metadata.rows) expect(Object.keys(row).sort()).toEqual(["client_name", "id", "last_message_at", "professional_name", "since", "waiting_for"]);
+    // 893: the two account ids come too, for «Cuenta de prueba: ocultar»; still names and dates only, never text.
+    for (const row of metadata.rows) expect(Object.keys(row).sort()).toEqual(["client_id", "client_name", "id", "last_message_at", "professional_id", "professional_name", "since", "waiting_for"]);
     expect(metadata).not.toHaveProperty("messages");
     expect(JSON.stringify(metadata)).not.toContain(privateBody);
     await expect(page.getByText(privateBody,{exact:true})).toHaveCount(0);

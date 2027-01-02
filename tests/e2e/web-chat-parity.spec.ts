@@ -27,7 +27,8 @@ test("signed-out mobile drawer keeps language left and social links right on whi
   await expect(footer).toBeVisible();
   // Owner 2026-12-30: no network at the foot of the phone menu; Instagram is inside «Ayuda y soporte».
   await expect(footer.getByRole("link")).toHaveCount(0);
-  await page.getByRole("button", { name: /Ayuda y soporte|Help/ }).click();
+  // Inside the menu: the website's footer behind it has its own «Ayuda y soporte» section with the same name.
+  await page.getByRole("dialog", { name: "Menú" }).getByRole("button", { name: /Ayuda y soporte|Help/ }).click();
   const social = page.getByTestId("mobile-menu-social-links");
   // Owner 2026-12-30: the phone menu keeps only Instagram; the website footer keeps the three networks.
   await expect(social.getByRole("link")).toHaveCount(1);
