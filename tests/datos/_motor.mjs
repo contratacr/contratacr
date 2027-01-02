@@ -83,5 +83,7 @@ export function fijo(x) {
   const day = (t, d) => { const n = Math.round((Date.parse(d) - today) / 86_400_000); return Math.abs(n) <= 30 ? `"<hoy${n < 0 ? "" : "+"}${n}>"` : t; };
   return JSON.parse(JSON.stringify(x, (_, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v)).replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:\+00:00|Z)/g, (t) => (Math.abs(Date.parse(t) - now) < 86_400_000 ? "<ahora>" : t))
     .replace(/"(\d{4}-\d\d-\d\d)"/g, day)
+    // The same day inside the message of a repeated key ("Key (…)=(…, 2027-01-01) already exists."), and only there.
+    .replace(/Key \([^()]*\)=\([^()]*\)/g, (key) => key.replace(/\d{4}-\d\d-\d\d/g, (d) => day(d, d).replaceAll('"', "")))
     .replace(/\b[0-9a-f]{32}\b/g, (t) => (/^(..)\1+$/.test(t) ? t : codes.get(t) ?? (codes.set(t, `<codigo ${codes.size + 1}>`), codes.get(t)))));
 }
