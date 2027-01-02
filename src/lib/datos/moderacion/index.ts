@@ -8,22 +8,33 @@ import {argumentos,columnas,type Area,type Fila,type Tabla} from '../tipos';
 //  · A decision begins here, is saved in Supabase, and ends here. In between `accion` is its number: it counts as restricted or taken down, and nobody begins a different one.
 //  · What is of this file is written only by `empieza` and `termina`; not even the site does it by hand.
 
-const CLASES:Record<string,{tabla:string;area:string}>={project:{tabla:'projects',area:'solicitudes'},job:{tabla:'job_posts',area:'empleos'},offer:{tabla:'professional_offers',area:'promociones'}};
+const CLASES:Record<string,{tabla:string;area:string}>={project:{tabla:'projects',area:'solicitudes'},job:{tabla:'job_posts',area:'empleos'},offer:{tabla:'professional_offers',area:'promociones'},review:{tabla:'reviews',area:'resenas_pro'}};
 const QUE=/^(?:hide|restore|restrict:[1-9]\d?|unrestrict|state:[a-z_]{2,20})$/;
 export const marcas:Tabla={permisos:{service_role:{select:true}},
  nombre:'moderation_marks',en:'datos_moderation_marks',clave:['kind','id'],columnas:columnas('kind:texto id:uuid retenida:si hasta:hora? accion:uuid? que:texto? estado:json? at:hora'),pone:{retenida:()=>false,at:x=>x.ahora},
- revisa:f=>!['project','job','offer','professional','account'].includes(String(f.kind))?'moderation_marks_kind_check':(f.accion===null)!==(f.que===null)?'moderation_marks_check':null,
+ revisa:f=>!['project','job','offer','professional','account','review'].includes(String(f.kind))?'moderation_marks_kind_check':(f.accion===null)!==(f.que===null)?'moderation_marks_check':null,
 };
 /** Where an area is, read again in the step that saves. */
 export const donde=(c:Cambio,area:string)=>c.lee(['datos_areas'],['estado'],'select estado c0 from datos_areas where area=?1',area).then(r=>String(r[0]?.estado??'base'));
 
+/** Whether the marks can be looked at in this decision. Without knowing, nothing is saved. Not while moderation itself writes: it is the one that takes down and gives back. */
+async function mira(c:Cambio):Promise<boolean>{
+ if(c.marcas.has('moderacion'))return false;
+ if(!['d1','volviendo'].includes(await donde(c,'moderacion')))throw new Detenida('Nobody knows here who may not publish');
+ return true;
+}
+export async function restringido(c:Cambio,persona:string):Promise<boolean>{
+ const m=await mira(c)?await c.una(marcas,{kind:'account',id:persona}):null;
+ return !!m&&(String(m.que).startsWith('restrict:')||(m.hasta!==null&&Date.parse(String(m.hasta))>c.ms));
+}
+/** Taken down, or on the way of being it or of being given back. */
+export const retirado=async(c:Cambio,kind:string,id:string):Promise<boolean>=>await mira(c)&&!!await c.una(marcas,{kind,id});
+
 /** For `antes` of what a person publishes, as enforce_moderation_write (261, 775). It is read again in the step that saves: a restriction that enters in between stops it. Without knowing, nothing is saved. */
 export async function sinSancion(c:Cambio,{persona,kind,id}:{persona?:string|null;kind?:string;id?:string}):Promise<void>{
- if(c.marcas.has('moderacion'))return;
- if(!['d1','volviendo'].includes(await donde(c,'moderacion')))throw new Detenida('Nobody knows here who may not publish');
- const m=persona?await c.una(marcas,{kind:'account',id:persona}):null;
- if(m&&(String(m.que).startsWith('restrict:')||(m.hasta!==null&&Date.parse(String(m.hasta))>c.ms)))throw new Falla('42501','Cuenta restringida temporalmente; consulta soporte.');
- if(kind&&id&&await c.una(marcas,{kind,id}))throw new Falla('42501','Contenido retirado por moderación; solicita revisión en soporte.');
+ if(!await mira(c))return;
+ if(persona&&await restringido(c,persona))throw new Falla('42501','Cuenta restringida temporalmente; consulta soporte.');
+ if(kind&&id&&await retirado(c,kind,id))throw new Falla('42501','Contenido retirado por moderación; solicita revisión en soporte.');
 }
 
 /** The publication, when it is saved here. Its area on the way: nobody decides about it. */
@@ -32,11 +43,13 @@ async function publicacion(c:Cambio,kind:string,id:string):Promise<{t:Tabla;fila
  return {t,fila:await c.una(t,{id})};
 }
 /** What Supabase has to know of it: never what it says. */
-const deElla=(f:Fila):Fila=>Object.fromEntries(['status','allow_direct_contact','client_id','professional_id','employer_id','employer_profile_id'].filter(k=>Object.hasOwn(f,k)).map(k=>[k,f[k]]));
+const deElla=(f:Fila):Fila=>Object.fromEntries(['status','allow_direct_contact','moderation_status','client_id','professional_id','employer_id','employer_profile_id'].filter(k=>Object.hasOwn(f,k)).map(k=>[k,f[k]]));
 const pone=async(c:Cambio,p:{t:Tabla;fila:Fila|null},parche:Fila)=>{c.marcas.add('moderacion');if(p.fila)await c.cambia(p.t,p.fila,parche);};
-const escondida=(kind:string):Fila=>kind==='project'?{allow_direct_contact:false}:{status:'paused'};
+const escondida=(kind:string):Fila=>kind==='project'?{allow_direct_contact:false}:kind==='review'?{moderation_status:'hidden'}:{status:'paused'};
 /** What it had, to give it back. */
-const deVuelta=(kind:string,estado:Fila):Fila=>kind==='project'?{allow_direct_contact:estado.allow_direct_contact===true}:{status:estado.status};
+const deVuelta=(kind:string,estado:Fila):Fila=>kind==='project'?{allow_direct_contact:estado.allow_direct_contact===true}:kind==='review'?{moderation_status:estado.moderation_status??'published'}:{status:estado.status};
+/** Who decided about a review, when and why is also in its row (170): Supabase answers it from its line of history, and it goes with the row. */
+const firmada=(e:Fila):Fila=>({moderation_reason:e.moderation_reason,moderated_at:e.moderated_at,moderated_by:e.moderated_by});
 const mal=()=>new Falla('22023','Invalid moderation');
 
 /** Begins, or goes on with the same one that was left halfway: then its number is the first one. What is taken down stops being seen from here on. */
@@ -63,9 +76,10 @@ async function empieza(c:Cambio,{p_kind,p_id,p_que,p_action_id}:Fila):Promise<un
 async function termina(c:Cambio,{p_kind,p_id,p_action_id,p_ok,p_hasta,p_estado,p_actor}:Fila):Promise<unknown>{
  const kind=String(p_kind),m=await c.una(marcas,{kind,id:p_id});if(!m||m.accion===null||m.accion!==p_action_id)return {ya:true};
  const que=String(m.que),p=await publicacion(c,kind,String(p_id)),nuevo=/^state:(.+)$/.exec(que)?.[1],limita=que.startsWith('restrict:'),estado=m.estado as Fila|null,libre={accion:null,que:null,estado:null,at:c.ahora};
- if(p_ok===null||(p_ok&&limita&&p_hasta===null)||(p_ok&&p&&que==='restore'&&!p_estado))throw mal();
+ if(p_ok===null||(p_ok&&limita&&p_hasta===null)||(p_ok&&p&&(que==='restore'||(kind==='review'&&que==='hide'))&&!p_estado))throw mal();
  if(p?.fila){
-  if(p_ok&&que==='restore')await pone(c,p,deVuelta(kind,p_estado as Fila));
+  if(p_ok&&que==='restore')await pone(c,p,{...deVuelta(kind,p_estado as Fila),...kind==='review'?firmada(p_estado as Fila):{}});
+  else if(p_ok&&kind==='review'&&que==='hide')await pone(c,p,firmada(p_estado as Fila));
   // The first time that the job of a client is approved (775).
   else if(p_ok&&nuevo==='published')await pone(c,p,{status:nuevo,...kind==='job'&&p.fila.employer_profile_id?{approved_at:p.fila.approved_at??c.ahora,approved_by:p.fila.approved_by??p_actor,review_note:null}:{}});
   else if(!p_ok&&estado&&(que==='hide'||(nuevo&&nuevo!=='published')))await pone(c,p,deVuelta(kind,estado));

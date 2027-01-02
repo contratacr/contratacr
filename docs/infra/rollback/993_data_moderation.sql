@@ -9,6 +9,8 @@ delete from public.datos_tablas where area in('moderacion','promociones');
 drop trigger moderation_marks_note on public.moderation_holds;
 drop trigger moderation_marks_note on public.moderation_restrictions;
 drop function public.account_deletion_refs(uuid);
+drop function public.review_photo_note(uuid,uuid,uuid,text,text,text,text);
+drop function public.review_photo_decide(uuid,uuid,text,text,text);
 drop function public.moderation_marks_different();
 drop function public.moderation_finish(text,uuid,uuid,boolean,timestamptz,jsonb,uuid);
 drop function public.moderation_begin(text,uuid,text,uuid);
