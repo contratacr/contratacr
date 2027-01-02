@@ -142,7 +142,7 @@ async function funcion(e:Entorno,p:Peticion,quien:Quien,name:string):Promise<Res
  if(typeof body!=='object'||!body||Array.isArray(body)||Object.keys(given).some(k=>!Object.hasOwn(f.args,k))||names.some(k=>!f.args[k]!.opcional&&!Object.hasOwn(given,k)))
   throw new Falla('PGRST202',`Could not find the function public.${name}(${Object.keys(given??{}).sort().join(', ')}) in the schema cache`,{status:404});
  for(const k of names)args[k]=valor(f.args[k]!.tipo,given[k]);
- if('escribe' in f){const {dio,c}=await decide(e,area.nombre,quien,tablaDe,async c=>{const v=await f.escribe(c,args,f.antes?await f.antes(c.fuera,args):null);if(!solo)recorta(name,f.filas!,(v??[]) as Fila[],q);return v;});return da(dio,{guardo:!c.vacio,avisos:c.avisos.length>0});}
+ if('escribe' in f){const {dio,c}=await decide(e,area.nombre,quien,tablaDe,async c=>{const v=await f.escribe(c,args,f.antes?await f.antes(c.fuera,args):null);if(!solo)recorta(name,f.filas!,(v??[]) as Fila[],q);return v;});return {...da(dio,{guardo:!c.vacio,avisos:c.avisos.length>0}),...f.nada&&solo?{estado:204,cuerpo:null}:{}};}
 // A reading asks and shows the places with the tables that are good now.
  const abrir:Lectura['abre']=async(t,rows)=>{
   const sellos:Sellado[]=[],out=rows.map(r=>{const o={...r};for(const c of t.selladas??[])if(o[c]!=null){sellos.push({en:o,k:c,tipo:t.columnas[c]!.tipo,tabla:t.nombre,columna:c,ref:o[c] as string,clave:claveDe(t,r)});o[c]=null;}return o;});

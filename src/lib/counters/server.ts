@@ -40,7 +40,8 @@ const QUEUE_MS=1_500,RECORD={lugar:'dir_place_activity_record',anuncio:'dir_list
  * sends them in groups, and `compare` counts here and only checks. The rules (public, not the business's own, once a day) are always those of the database. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function countVisit(db:SupabaseClient<any,any,any>,visit:Omit<Visit,'day'>):Promise<{counted:boolean;error:{code?:string;message:string}|null}>{
- const cf=process.env.VISITS_D1_WRITE==='1'?await cloudflare():null,d1=cf?.env.DATOS_D1,v={...visit,day:crDay(Date.now())};
+ // With the data door on, a listing is counted where its rows are (area `anuncios`), not left in the queue.
+ const cf=process.env.VISITS_D1_WRITE==='1'&&!(visit.kind==='anuncio'&&process.env.DATA_DOOR_D1==='1')?await cloudflare():null,d1=cf?.env.DATOS_D1,v={...visit,day:crDay(Date.now())};
  // False also when D1 did not answer in time. It may have it: the same visit then reaches the database twice, and is one.
  const leave=async(known?:boolean)=>!!d1&&withPromiseTimeout(import('@/lib/directory/d1/sync').then(({sourceHost})=>enqueueVisit(d1,sourceHost(process.env.NEXT_PUBLIC_SUPABASE_URL),v,known)),QUEUE_MS,'visit: write timeout')
   .catch(e=>{console.warn('[visits] counted in the database',e instanceof Error?e.message.slice(0,120):'failed');return false;});

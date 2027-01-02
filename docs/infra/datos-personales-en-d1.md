@@ -246,6 +246,21 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `datos_dir_place_actions_reservas` | — | `input` `result` (cifrados) | — |
 | `datos_dir_place_threads` | — | `subject` (cifrado) | `kind` `created_by` |
 | `datos_dir_place_thread_messages` | — | `body` (cifrado) | `sender` |
+| `datos_dir_listings` | `title` `description` `admin_area_1` `admin_area_2` `admin_area_3` `locality` (salen en el anuncio) | `lat` `lng` (cifrados) | `vertical` `seller_kind` `status` `moderation_status` `currency` `country_code` `public_code` |
+| `datos_dir_listing_vehicle` | `version` `color` | `plate_private` `vin_private` (cifrados) | `vehicle_type` `condition` `transmission` `fuel` `drivetrain` |
+| `datos_dir_listing_property` | `amenities` | `cadastral_plan_private` `folio_real_private` (cifrados) | `operation` `property_type` |
+| `datos_dir_listing_media` | `path_1600` `path_800` `path_320` `alt_es` `alt_en` | `sha256` | `status` |
+| `datos_dir_listing_history` | — | `before` `after` (cifrados) | `action` |
+| `datos_dir_listing_actions` | — | `input` `result` (cifrados) | — |
+| `datos_dir_listing_flags` | — | `detail` | `kind` `key` |
+| `datos_dir_listing_requests` | — | `name` `phone` `email` `message` (cifrados) | `kind` `preferred_slot` `status` |
+| `datos_dir_listing_saves` | — | — | — |
+| `datos_dir_listing_sellers` | — | `note` | — |
+| `datos_dir_listing_limits` | — | — | `key` |
+| `datos_dir_listing_financing` | `provider_name` | — | `status` `provider_kind` |
+| `datos_dir_listing_activity_daily` | — | — | `metric` |
+| `datos_dir_listing_activity_seen` | — | — | `metric` `visitor_hash` |
+| `datos_dir_reports_anuncios` | — | `message` `contact_email` `resolution_note` (cifrados), `input_hash` | `kind` `status` |
 
 `input_hash` de `datos_dir_review_flags` es la huella de lo que se denunció: no lo muestra, pero quien ya adivina el texto exacto podría confirmarlo. Se borra con la cuenta.
 

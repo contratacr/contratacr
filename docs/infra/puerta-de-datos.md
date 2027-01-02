@@ -228,7 +228,7 @@ Salió de `dependencias.mjs`. `dir_place_actions` (recibos) la escriben unas 50 
 | reportes de datos equivocados | `dir_reports` | `dir_admin_report_resolve` escribe `dir_places`: **va con `negocios`** |
 | `negocios` | `dir_places`, horario, descripción (ya en `vitrina`), fotos, reclamos, administradores e historial | `dir_place_mutate`, `dir_claim_place_set`, `dir_place_without_manager` y `dir_account_erase_drafts` escriben `dir_places`: **pasan juntas**. Al pasar, el promedio de las reseñas se suma en D1 |
 | reservas y espera | por revisar | Contacto de clientes: cifrado |
-| anuncios | por revisar | Contacto de interesados: cifrado |
+| `anuncios` | vehículos y propiedades, con solicitudes, guardados, vistas, fotos y reportes de anuncio | Hecha, apagada (ver abajo) |
 
 **`preguntas`, completa y apagada** (988 y `0080`): 118 llamadas, 0 distintas. En D1 los topes son exactos; en Postgres, varias denuncias a la vez, o varias preguntas al mismo negocio, pueden pasarse. Antes de pasarla:
 
@@ -474,6 +474,18 @@ Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y r
 - `dir_place_inbox` y las funciones `dir_place_thread_side` y `_notify` siguen en Supabase, sobre el espejo.
 - Borrar un perfil **sin** la eliminación de cuenta (limpiezas de pruebas): con el área en `d1`, la cascada a `dir_place_threads` da `datos_cerrada`.
 - Antes de pasarla: `0113` (D1) y 999 (Supabase; `permisos.json` ya nombra sus tablas, así que con `DATA_DOOR_D1=1` la siguiente publicación del motor se detiene sin ellas). Apagar `CONTACTS_D1_READ`: esa copia iría atrás de lo guardado aquí. No hay cola vieja que apagar.
+- Regreso: el de siempre (`volviendo`).
+
+### `anuncios`: vehículos y propiedades (1 de enero de 2027)
+
+**Hecho, apagado** (999 y `0095`, `src/lib/datos/anuncios`): las 14 tablas `dir_listing*` (sin las vistas) y la parte de `dir_reports` que es de un anuncio; 19 funciones. Comparador: 137 llamadas, 0 distintas; ida y regreso con las tablas de 310, 590 y 599 y la parte de 999, otra cuenta, sin sesión, lo privado solo cifrado y borrado de cuenta (`tests/datos/anuncios.test.mjs`). No hay rondas en `riesgo.mjs`.
+- Cifrados: placa, VIN, plano, folio, coordenadas exactas, quién pregunta y lo que escribe, el historial y los recibos.
+- Las listas públicas (`public_vehicle_listings`, `public_property_listings`) y las copias `LISTINGS_D1_READ`/`SYNC` siguen saliendo de Supabase, que recibe el espejo. Lo pedido por código o id (`dir_listing_public`, inventario, solicitudes) sale de D1.
+- Se preguntan a Supabase: marcas y modelos, tipo de cambio (`dir_fx_usd_crc`), equipo y rol (`pro_role_of`), y el lugar y quién lo administra (o a `negocios`, si está en D1).
+- Borrar la cuenta: al pedirlo, el sitio llama `dir_account_close_listings` por la puerta; luego el motor quita a la persona. Las funciones de Supabase que lo hacían no tocan tablas cerradas (999).
+- `dir_listing_expire_due` atiende 100 por llamada (en Postgres 500).
+- Resolver en Supabase un reporte de anuncio no llega a D1; hoy el sitio no llama `dir_listing_report_create`, `_moderate`, `_review_queue`, `_expire_due` ni `_fx_refresh`.
+- Antes de pasarla: apagar `LISTINGS_D1_WRITE` y dejar vaciar su cola; aplicar `0095` (D1) y 999 (Supabase; `permisos.json` ya nombra sus tablas). Con `DATA_DOOR_D1=1` la vista de un anuncio no usa la cola de visitas, y las que esperaban no se cuentan.
 - Regreso: el de siempre (`volviendo`).
 
 ### Avisos y mensajes: por qué no tienen área todavía

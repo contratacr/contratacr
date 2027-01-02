@@ -48,6 +48,12 @@ export async function POST(req: Request) {
   }
 
   const admin = createAdminClient();
+  // With the listings in D1 (src/lib/datos/anuncios) the request above cannot take them off: the site asks it through the door. In Supabase it does the same as the request already did.
+  if (process.env.DATA_DOOR_D1 === "1") {
+    const { error } = await admin.rpc("dir_account_close_listings", { p_user: user.id, p_all: false });
+    // PGRST202 / 42883: a base without listings, or before 999.
+    if (error && !["PGRST202", "42883", "42501"].includes(error.code ?? "")) console.warn("[account-delete] Listings still published", { userId: user.id, code: error.code });
+  }
   // If cleanup needs a retry, prevent new sessions while the account remains
   // hidden. The finalizer removes this Auth user once its own assets are gone.
   const { error: banError } = await admin.auth.admin.updateUserById(user.id, { ban_duration: "876000h" });

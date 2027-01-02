@@ -13,7 +13,7 @@ export const AJENAS = {
   dir_place_offers: [[1, "Postre", -1, 5, true, "active"], [2, "Café", 0, 2, true, "active"], [3, "Sin visita", -1, 5, false, "active"], [4, "Vencida", -9, -2, true, "active"], [5, "Futura", 3, 9, true, "active"], [6, "Terminada", -1, 5, true, "ended"]]
     .map(([n, title, a, b, on_checkin, status]) => ({ id: O(n), place_id: M, title, terms: "x", starts_on: dia(a), ends_on: dia(b), on_checkin, status, created_by: ANA, created_at: `${dia(-10)}T12:00:00+00:00` })),
   dir_place_managers: [[1, 101, ANA, "active"], [2, 102, ANA, "revoked"], [3, 104, JEFE, "active"]].map(([n, p, user_id, status]) => ({ id: uid(1900 + n), place_id: uid(p), user_id, role: "owner", status, granted_by: ANA })),
-  pro_company_members: [[1, LUIS, "manager"], [2, EVA, "member"]].map(([n, member_user_id, role]) => ({ id: uid(1950 + n), owner_id: ANA, member_user_id, role, active: true })),
+  pro_company_members: [[1, LUIS, "manager"], [2, EVA, "member"]].map(([n, member_user_id, role]) => ({ id: uid(1950 + n), owner_id: ANA, member_user_id, member_name: `Del equipo ${n}`, member_email: `equipo${n}@ensayo.invalid`, role, active: true })),
 };
 const role = (a, all) => (a.p_member === a.p_owner ? "admin" : all.pro_company_members.find((m) => m.owner_id === a.p_owner && m.member_user_id === a.p_member && m.active)?.role ?? null);
 export const FUNCIONES = { dir_business_role_of: role, dir_business_allows: (a) => a.p_capability === "listing.publish" && ["admin", "manager"].includes(a.p_role) };

@@ -72,6 +72,8 @@ export type Funcion={
  pueden:readonly Rol[];
  /** Tables of a copy that it reads. */
  copias?:readonly string[];
+ /** `returns void`: it answers with nothing (204), as the API does. */
+ nada?:boolean;
  /** It gives rows with these columns: they may be ordered, narrowed or asked as only one, as with a table. */
  filas?:Readonly<Record<string,Columna>>;
  /** What it needs of Supabase, asked each time it is decided (or read): what it gives is the third value of `escribe` or `lee`. Only reads. */

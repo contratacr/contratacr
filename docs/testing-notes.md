@@ -5,6 +5,16 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Anuncios de vehículos y propiedades por la puerta de datos (2027-01-01, apagado)
+
+`node --test tests/datos/anuncios.test.mjs`. Con `anuncios` en D1 (antes: 999 y `0095`, `LISTINGS_D1_WRITE` apagada):
+- [ ] Crear un carro y una propiedad, subir 4 fotos, cambiar el orden y publicar.
+- [ ] Otra cuenta no puede editarlo ni ver sus solicitudes.
+- [ ] «Me interesa»: llega a la lista del vendedor; marcar vista.
+- [ ] Guardar y quitar de guardados; la vista cuenta en las cifras.
+- [ ] Pedir borrar una cuenta de prueba quita sus anuncios publicados de inmediato.
+- [ ] Regresar a Supabase: el inventario se ve igual.
+
 ## Mensajes con negocios por la puerta de datos (2027-01-01, apagado)
 
 `node --test tests/datos/buzon.test.mjs`. Con `buzon` en D1 (antes: 999 y `0113`, `CONTACTS_D1_READ` apagada):
