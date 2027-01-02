@@ -18,7 +18,6 @@ const servidor = async () => {
   return server;
 };
 const apagado = [["trabajador.ts", "r.guardo&&e.fuente", "false"], ["trabajador.ts", "if(e.fuente){", "if(false){"]];
-const registrada = [["registro.ts", "import {anunciosArea} from './anuncios';", "import {anunciosArea} from './anuncios';import {resenasPro} from './resenas_pro';"], ["registro.ts", "anunciosArea,prueba]", "anunciosArea,resenasPro,prueba]"]];
 const arranca = async (cambios) => {
   const server = await servidor(), m = await motor({ fuente: { url: `http://127.0.0.1:${server.address().port}`, llave: "llave-del-sitio" }, cambios: [...apagado, ...cambios] });
   for (const a of ["solicitudes", "seguimientos", "moderacion"]) await m.datos.prepare("insert or ignore into datos_areas(area,estado) values(?1,'base')").bind(a).run().then(() => m.estado(a, "d1"));
@@ -30,7 +29,7 @@ const siembra = async (sitio) => {
 };
 const resenas = (m) => m.filas("select id,project_id,whatsapp_contact_id from datos_reviews order by id");
 
-test("with the area not registered, deleting does not look at reviews", { timeout: 120_000 }, async () => {
+test("with the area in Supabase, deleting does not look at reviews", { timeout: 120_000 }, async () => {
   const { m, cierra } = await arranca([]);
   try {
     const sitio = cliente(m, SITIO); await siembra(sitio);
@@ -42,9 +41,8 @@ test("with the area not registered, deleting does not look at reviews", { timeou
 });
 
 test("with the reviews here, the review stays and lets go; another account cannot", { timeout: 120_000 }, async () => {
-  const { m, cierra } = await arranca(registrada);
+  const { m, cierra } = await arranca([]);
   try {
-    await m.datos.prepare("insert into datos_areas(area,estado) values('resenas_pro','base')").run();
     const sitio = cliente(m, SITIO), ana = cliente(m, de(ANA)), luis = cliente(m, de(LUIS)), nadie = cliente(m, NADIE); await siembra(sitio);
     // In `base` its rows are not touched, even if some are left here.
     await m.datos.prepare("insert into datos_reviews(id,professional_id,client_id,rating,comment,created_at,project_id,moderation_status) values(?1,?2,?3,5,'x','2026-01-01T00:00:00+00:00',?4,'published')").bind(R, PRO, ANA, P2).run();
@@ -53,7 +51,6 @@ test("with the reviews here, the review stays and lets go; another account canno
     await m.datos.prepare("delete from datos_reviews").run();
 
     // The order of the two areas (0116).
-    await m.datos.prepare("drop trigger datos_areas_resenas_pro_ida").run();
     await m.estado("seguimientos", "base");
     await assert.rejects(m.datos.prepare("update datos_areas set estado='yendo' where area='resenas_pro'").run(), /have to be in d1 first/);
     await m.estado("seguimientos", "d1"); await m.estado("resenas_pro", "d1");

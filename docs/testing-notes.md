@@ -5,6 +5,13 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Reseñas de profesionales, etapa 5: se puede encender (2027-01-02, apagado)
+
+Con la puerta apagada nada cambia. `node --test tests/datos/resenas-pro-viaje.test.mjs`. En test, con 993 y `0118` aplicadas, `moderacion`, `solicitudes` y `seguimientos` en `d1`, `REVIEW_VOTES_D1_WRITE` y `REVIEW_VOTES_D1_READ` apagadas (la `SYNC` puede quedar) y la cola vacía, y `resenas_pro` en `d1`:
+- [ ] Escribir y corregir una reseña de un profesional: sale en su perfil y la nota y el conteo cambian.
+- [ ] «Útil», subir y quitar una foto, aprobarla en el panel.
+- [ ] Volver el área a `base`: las reseñas, fotos y votos quedan igual en Supabase.
+
 ## Reseñas de profesionales, etapa 4: borrado de cuenta (2027-01-02, apagado)
 
 Con la puerta apagada nada cambia. `node --test tests/datos/resenas-pro-cuenta.test.mjs`. A mano, cuando `resenas_pro` se pueda pasar (antes: `0117`):

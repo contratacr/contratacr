@@ -21,6 +21,7 @@ import { noPuedeVotar } from "@/lib/directory/review-votes-write";
 import { contarResena, refrescarFicha } from "@/lib/reviews/contar-resena";
 import type { EnEspera } from "@/lib/reviews/resena-primero";
 import { fotosPropias } from "@/lib/reviews/fotos-propias";
+import { alLlegar } from "@/lib/datos/puerta";
 
 const RETIRADA = {
   status: 403,
@@ -295,7 +296,7 @@ export async function POST(req: NextRequest) {
       .eq("id", existing.id)
       .eq("client_id", user.id);
     if (error) return fallo(error);
-    await refrescarFicha(targetPro.slug);
+    await alLlegar("resenas_pro", () => refrescarFicha(targetPro.slug));
 
     await auditar(existing.id, "review.edit");
     return NextResponse.json({ ok: true, edited: true });
@@ -315,7 +316,7 @@ export async function POST(req: NextRequest) {
 
   const { data: insertedReview, error } = await writer.from("reviews").insert(row).select("id").single();
   if (error) return fallo(error);
-  await refrescarFicha(targetPro.slug);
+  await alLlegar("resenas_pro", () => refrescarFicha(targetPro.slug));
 
   await auditar(insertedReview?.id, "review.create");
   if (insertedReview?.id) {

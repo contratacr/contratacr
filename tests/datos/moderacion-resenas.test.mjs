@@ -24,8 +24,7 @@ before(async () => {
   b = await supabase({ antes: ANTES, despues: [migracion("993_data_moderation.sql")] });
   m = await motor({
     fuente: { url: b.url, llave: "llave-del-sitio", publica: "llave-de-cualquiera" },
-    cambios: [["registro.ts", "import {anunciosArea} from './anuncios';", "import {anunciosArea} from './anuncios';import {resenasPro} from './resenas_pro';"], ["registro.ts", "anunciosArea,prueba]", "anunciosArea,resenasPro,prueba]"],
-      ["trabajador.ts", "r.guardo&&e.fuente", "false"], ["trabajador.ts", "if(e.fuente){", "if(false){"]],
+    cambios: [["trabajador.ts", "r.guardo&&e.fuente", "false"], ["trabajador.ts", "if(e.fuente){", "if(false){"]],
   });
   ({ decidir, decidirFoto } = await modulo("export * from './src/lib/moderation/decision-d1'", { "@/lib/supabase/admin": "export const createAdminClient=()=>null" }));
   sitio = cliente(m, SITIO);
@@ -51,8 +50,8 @@ test("reviews still in Supabase: what is taken down has its mark here, and it go
 });
 
 test("reviews in D1: hidden and given back there, with who and why, and one line each in Supabase", { timeout: 60_000 }, async () => {
-  await m.datos.prepare("insert into datos_areas(area) values('resenas_pro')").run(); await m.datos.prepare("drop trigger datos_areas_resenas_pro_ida").run(); await m.estado("resenas_pro", "d1");
-  await b.pg.exec("insert into datos_tablas(tabla,area,cerrada) values('reviews','resenas_pro',true); delete from moderation_actions");
+  await m.estado("resenas_pro", "d1");
+  await b.pg.exec("update datos_tablas set cerrada=true where tabla='reviews'; delete from moderation_actions");
   bien(await sitio.from("reviews").insert({ id: R, professional_id: PRO, client_id: ANA, rating: 5, comment: "Muy bien" }));
   bien(await haz(R, "hide"));
   let f = await aca("datos_reviews", R); assert.deepEqual([f.moderation_status, f.moderation_reason, f.moderated_by], ["hidden", motivo, JEFE]); assert.ok(f.moderated_at);

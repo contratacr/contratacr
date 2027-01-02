@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { areaWrite, refreshAreas, settleArea } from "@/lib/data-d1";
+import { fueraDeSupabase } from "@/lib/datos/puerta";
 import { database, saveFirst } from "@/lib/data-d1/copy";
 import { AREAS } from "@/lib/data-d1/areas";
 import { arg, withoutPendingTable, type Act } from "@/lib/data-d1/first";
@@ -96,6 +97,8 @@ export type ResenaDeProfesional = { proId: string; owner: string; slug: string; 
 /** Null: not by this way, and nothing is left saved; the database decides. "espere": D1 did not confirm, and nothing else must be written. */
 export async function resenarProfesionalPrimero(admin: Admin, r: ResenaDeProfesional): Promise<{ id: string; nueva: boolean } | null | "espere"> {
   if (!areaWrite(AREA) || r.owner === r.userId) return null;
+  // With these reviews out of Supabase nothing new is queued for them: the usual way goes through the door of the data.
+  if (await fueraDeSupabase("resenas_pro")) return null;
   const userId = r.userId.toLowerCase(), proId = r.proId.toLowerCase(), ahora = Date.now(), act = `resena:${crypto.randomUUID()}`;
   const SUYA = `r.client_id=?1 and r.professional_id=${arg("target")}`, HAY = `exists(select 1 from pro_review_states r where ${SUYA})`, SU_ID = `(select r.id from pro_review_states r where ${SUYA} limit 1)`;
   // Corrected before it arrived: it still answers the same contact.

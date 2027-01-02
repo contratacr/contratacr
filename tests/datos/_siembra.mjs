@@ -21,14 +21,12 @@ async function sellador(m) {
   };
 }
 /** Those rows as the copy of every minute leaves them, and every area saved in D1. */
-/** Tables of an area that is not registered yet (resenas_pro, 0114): they are in D1, but their truth is still in Supabase, as FUERA says. */
-const SIN_REGISTRAR = ["reviews", "review_photos", "review_helpful_votes"];
 export async function siembra(m) {
   const has = new Set((await m.filas("select name from sqlite_master where type='table'")).map((r) => r.name));
   // In the table of its area, whole, when D1 has it, and in the copy that the other areas read by hand. What is only there for a foreign key of Postgres (FUERA of the area) is not in D1.
   const fuera = new Set(FUERA); for (const a of NOMBRES_DE_AREAS) for (const t of (await deArea(a)).FUERA ?? []) fuera.add(t);
   const selladas = await sellador(m);
-  for (const [table, rows] of Object.entries(await ajenas())) for (const own of [has.has(`datos_${PARTE[table] ?? table}`) && !SIN_REGISTRAR.includes(table) && "own", has.has(table) && !fuera.has(table) && "copy"].filter(Boolean).map((x) => x === "own")) { const hay = new Set((await m.filas(`select name from pragma_table_info('${own ? `datos_${PARTE[table] ?? table}` : table}')`)).map((c) => c.name)); for (const fila of rows) { const r = own ? await selladas(table, fila) : fila, o = { ...(own ? {} : { _k: r.id, _h: "x", _at: 1, _seen: 1 }), ...Object.fromEntries(Object.entries(r).filter(([k]) => own || hay.has(k)).map(([k, v]) => [k, typeof v === "boolean" ? +v : v && typeof v === "object" ? JSON.stringify(v) : v])) }, k = Object.keys(o); await m.datos.prepare(`insert into ${own ? `datos_${PARTE[table] ?? table}` : table}(${k}) values(${k.map((_, i) => `?${i + 1}`)})`).bind(...Object.values(o)).run(); } }
+  for (const [table, rows] of Object.entries(await ajenas())) for (const own of [has.has(`datos_${PARTE[table] ?? table}`) && "own", has.has(table) && !fuera.has(table) && "copy"].filter(Boolean).map((x) => x === "own")) { const hay = new Set((await m.filas(`select name from pragma_table_info('${own ? `datos_${PARTE[table] ?? table}` : table}')`)).map((c) => c.name)); for (const fila of rows) { const r = own ? await selladas(table, fila) : fila, o = { ...(own ? {} : { _k: r.id, _h: "x", _at: 1, _seen: 1 }), ...Object.fromEntries(Object.entries(r).filter(([k]) => own || hay.has(k)).map(([k, v]) => [k, typeof v === "boolean" ? +v : v && typeof v === "object" ? JSON.stringify(v) : v])) }, k = Object.keys(o); await m.datos.prepare(`insert into ${own ? `datos_${PARTE[table] ?? table}` : table}(${k}) values(${k.map((_, i) => `?${i + 1}`)})`).bind(...Object.values(o)).run(); } }
   for (const p of (await ajenas()).dir_places) await m.datos.prepare("insert into dir_place_details(_k,_h,_at,_seen,id,attributes) values(?1,'x',1,1,?1,?2)").bind(p.id, JSON.stringify(p.attributes)).run();
   await m.fresca(); await m.datos.prepare("update datos_areas set estado='d1',desde=0,paso=null").run();
 }

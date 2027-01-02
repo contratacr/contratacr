@@ -1,5 +1,6 @@
 import {refuseClosed} from '@/lib/session/closed';
 import 'server-only';
+import {fueraDeSupabase} from '@/lib/datos/puerta';
 import type {Person} from '@/lib/supabase/get-user';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {areaWasFirst,areaWrite,queryArea,settleArea,writeArea,writeLed} from '@/lib/data-d1';
@@ -48,6 +49,8 @@ async function others(db:SupabaseClient,actor:string,reviewId:string,adding:bool
 const votado=(r:Result<ReviewVoteResult>,reviewId:string,n:number|null,helpful:boolean):Result<ReviewVoteResult>=>r.error||r.data!==undefined?r:{data:{reviewId:reviewId.toLowerCase(),helpful:n!+Number(helpful),votedByMe:helpful},error:null};
 
 export async function votar(db:SupabaseClient,actor:string,{reviewId,helpful}:{reviewId:string;helpful:boolean}):Promise<Result<ReviewVoteResult>>{
+ // With the reviews of professionals out of Supabase, its queue would write a closed table: the function, that the door of the data answers (docs/infra/puerta-de-datos.md).
+ if(await fueraDeSupabase('resenas_pro'))return db.rpc('review_helpful_vote',{p_actor:actor,p_review_id:reviewId,p_helpful:helpful});
  const n=await others(db,actor,reviewId,helpful,'votes',PRO,'pro_review_votes m where m.review_id=r.id and m.voter_id<>?2');
  const change:LedChange|null=n===null?null:helpful?{table:'pro_review_votes',put:[{review_id:reviewId}]}:{table:'pro_review_votes',del:[reviewId]};
  return votado(await writeLed<Result<ReviewVoteResult>>('votos',actor,change,()=>db.rpc('review_helpful_vote',{p_actor:actor,p_review_id:reviewId,p_helpful:helpful})),reviewId,n,helpful);

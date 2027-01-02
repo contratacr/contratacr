@@ -28,7 +28,7 @@ test("an account that is deleted takes its reviews, photos and votes, and Supaba
       create table account_deletion_requests(id uuid primary key,user_id uuid,status text);${tablas}${llaves}`,
     despues: [`insert into public.datos_tablas(tabla,area) values('reviews','resenas_pro'),('review_photos','resenas_pro'),('review_helpful_votes','resenas_pro')`],
   });
-  const m = await motor({ fuente: { url, llave: "llave-del-sitio" }, cambios: [["registro.ts", "import {anunciosArea} from './anuncios';", "import {anunciosArea} from './anuncios';import {resenasPro} from './resenas_pro';"], ["registro.ts", "anunciosArea,prueba]", "anunciosArea,resenasPro,prueba]"]] });
+  const m = await motor({ fuente: { url, llave: "llave-del-sitio" } });
   const una = async (q, ...v) => (await pg.query(q, v)).rows;
   /** The same row in both places, as after the mirror. */
   const pon = async (tabla, cols, valores) => {
@@ -49,7 +49,7 @@ test("an account that is deleted takes its reviews, photos and votes, and Supaba
     for (const f of [foto(F1, R1, ANA, 1), foto(F2, R2, ANA, 2), foto(F3, R3, LUIS, 3), foto(F4, R4, LUIS, 4)]) await pon("review_photos", COLS_FOTO, f);
     for (const [review, voter] of [[R1, LUIS], [R3, ANA], [R4, ANA], [R4, DUENO]]) await pon("review_helpful_votes", "review_id,voter_id,active,created_at,updated_at", [review, voter, true, "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:00+00:00"]);
     await m.datos.prepare("insert into datos_moderation_marks(kind,id,retenida,at) values('review',?1,1,'2026-01-01T00:00:00+00:00')").bind(R1).run();
-    await m.datos.prepare("insert into datos_areas(area) values('resenas_pro')").run(); await m.datos.prepare("drop trigger datos_areas_resenas_pro_ida").run(); await m.estado("resenas_pro", "d1");
+    await m.estado("resenas_pro", "d1");
     await pg.exec("select datos_cerrar('resenas_pro',true)");
     const sitio = cliente(m, SITIO);
 

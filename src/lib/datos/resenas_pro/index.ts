@@ -6,11 +6,18 @@ import {argumentos,type Area,type Fila,type Fuera,type Lectura} from '../tipos';
 import {restringido,retirado} from '../moderacion';
 import {ficha,fotos,resenas,votos} from './tablas';
 
-// The functions of the reviews of professionals: the «Útil» votes (604) and the photos (940), and what leaves with an account. Not registered yet.
+// The functions of the reviews of professionals: the «Útil» votes (604) and the photos (940), and what leaves with an account.
 // (the team decides over a review through moderacion, and over a photo with review_photo_decide) (docs/infra/puerta-de-datos.md).
 
 const TOPE_VOTOS=60,TOPE_FOTOS=20;
 const noEsta=()=>new Falla('P0002','Not found');
+
+/** The votes of today on reviews of businesses: counted here when `resenas` is here (the mirror is behind), asked of Supabase while it is not. */
+async function deNegocios(c:Cambio,persona:unknown):Promise<number>{
+ const [a]=await c.lee(['datos_areas'],['estado'],"select estado c0 from datos_areas where area='resenas'");
+ if(a?.estado==='d1'||a?.estado==='volviendo')return c.cuenta(c.busca('dir_review_helpful_votes')!,'t.voter_id=?1 and t.created_at>?2',persona,c.hace(DIA));
+ return (await c.fuera.lee(`dir_review_helpful_votes?${new URLSearchParams({select:'review_id',voter_id:`eq.${String(persona)}`,created_at:`gt.${c.hace(DIA)}`,limit:String(TOPE_VOTOS)})}`)).length;
+}
 
 /** review_helpful_vote. The sixty of a day are also of the reviews of businesses, that are in another area. */
 async function vota(c:Cambio,{p_actor,p_review_id,p_helpful}:Fila):Promise<unknown>{
@@ -20,7 +27,7 @@ async function vota(c:Cambio,{p_actor,p_review_id,p_helpful}:Fila):Promise<unkno
  if((await ficha(c,r.professional_id))?.profile_id===p_actor)throw new Falla('42501','Own profile',{hint:'review_vote_self'});
  const v=await c.una(votos,{review_id:p_review_id,voter_id:p_actor});let n=await c.cuenta(votos,'t.review_id=?1 and t.active=1',p_review_id);
  if(p_helpful&&!v){
-  const otros=(await c.fuera.lee(`dir_review_helpful_votes?${new URLSearchParams({select:'review_id',voter_id:`eq.${String(p_actor)}`,created_at:`gt.${c.hace(DIA)}`,limit:String(TOPE_VOTOS)})}`)).length;
+  const otros=await deNegocios(c,p_actor);
   if(await c.cuenta(votos,'t.voter_id=?1 and t.created_at>?2',p_actor,c.hace(DIA))+otros>=TOPE_VOTOS)throw new Falla('54000','Too many votes',{hint:'review_vote_cap'});
   await c.inserta(votos,{review_id:p_review_id,voter_id:p_actor});n++;
  }else if(v&&v.active!==p_helpful){await c.cambia(votos,v,{active:p_helpful,updated_at:c.ahora});n+=p_helpful?1:-1;}

@@ -6,12 +6,10 @@ import {sinSancion} from '../moderacion';
 import {columnas,type Fila,type Tabla} from '../tipos';
 
 // Reviews of professionals (migrations 001, 034 to 036, 063, 100, 134, 170, 208, 217, 261, 604, 780 and 940 of Supabase). review_reactions stays in Supabase.
-// Stage 1: this area is not in registro.ts nor in areas.ts (docs/infra/puerta-de-datos.md). Who has a professional profile is asked of Supabase, and so are the holds of moderation to read; to save, restrictions and holds are the marks of moderation (src/lib/datos/moderacion).
+// Who has a professional profile is asked of Supabase, and so are the holds of moderation to read; to save, restrictions and holds are the marks of moderation (src/lib/datos/moderacion).
 
-/** What the browser reads and writes, column by column (780). The e-mail of whoever wrote is sealed and never theirs to read. */
+/** What the browser reads, column by column (780). It writes nothing: reviews are written by the server (781). The e-mail of whoever wrote is sealed and never theirs to read. */
 const VE=['id','professional_id','client_id','rating','comment','created_at','edited_at','job_title','project_id','whatsapp_contact_id','moderation_status'];
-const ESCRIBE=['professional_id','client_id','rating','comment','job_title','whatsapp_contact_id','client_name_snapshot','client_email_snapshot','created_source_host','created_app_environment','created_supabase_project_ref'];
-const CAMBIA=['rating','comment','edited_at'];
 
 /** The professional profile of a review, whatever moderation did with it: as the triggers and `security definer` functions see it. */
 export const ficha=async(c:Pick<Cambio,'fuera'>,id:unknown)=>(await c.fuera.lee(`professionals?select=profile_id,is_banned&id=eq.${String(id)}`))[0]??null;
@@ -25,16 +23,15 @@ export const resenas:Tabla={
  selladas:['client_email_snapshot'],
  unicas:{reviews_cliente_profesional_uidx:['client_id','professional_id'],reviews_client_booking_uidx:['client_id','booking_id'],reviews_client_project_uidx:['client_id','project_id'],reviews_whatsapp_contact_uidx:['whatsapp_contact_id']},
  pone:{id:()=>crypto.randomUUID(),moderation_status:()=>'published',...pone('created_at')},
- permisos:{anon:{select:VE},authenticated:{select:VE,insert:ESCRIBE,update:CAMBIA},service_role:{select:true,insert:true,update:true,delete:true}},
+ permisos:{anon:{select:VE},authenticated:{select:VE},service_role:{select:true,insert:true,update:true,delete:true}},
  sabe:async x=>({fuera:await retirados(x,'review')}),
  // "Published reviews are publicly viewable" (170), and moderation_visibility (261), which hides what was taken down also from its author.
  lee:(q,s)=>({$y:[{$o:[{moderation_status:'published'},{client_id:q.persona}]},{$no:{$es:['id','en',s.fuera]}}]}),
- escribe:(q,que)=>q.persona&&que!=='delete'?{client_id:q.persona}:false,
  revisa:f=>{const r=Number(f.rating);return f.moderation_status!=='published'&&f.moderation_status!=='hidden'?'reviews_moderation_status_check':r<0.5||r>5||r*2!==Math.floor(r*2)?'reviews_rating_check':null;},
  antes:async(v,n,c)=>{
   // An account that goes away is not stopped by its own restriction.
   if(!n||c.marcas.has('olvida'))return n??v;await sancion(v,n,c);
-  if((!v||v.professional_id!==n.professional_id)&&!await ficha(c,n.professional_id))throw new Falla('23503','insert or update on table "reviews" violates foreign key constraint "reviews_professional_id_fkey"');
+  if((!v||v.professional_id!==n.professional_id)&&!await ficha(c,n.professional_id))throw new Falla('23503','insert or update on table "reviews" violates foreign key constraint "reviews_professional_id_fkey"',{details:`Key (professional_id)=(${String(n.professional_id)}) is not present in table "professionals".`});
   return n;
  },
  relaciones:[{tabla:'professionals',aqui:'professional_id',alla:'id',uno:true,llave:'reviews_professional_id_fkey'},{tabla:'profiles',aqui:'client_id',alla:'id',uno:true,llave:'reviews_client_id_fkey'},

@@ -56,6 +56,12 @@ export async function responde(input:RequestInfo|URL,init:RequestInit|undefined,
 }
 const recuerda=(area:string)=>{enBase.set(area,Date.now()+RECUERDO_MS);return null;};
 
+/** Whether this area is leaving Supabase, is not there, or nobody can say: nothing is then left in an old queue that writes its tables there. With the door off, never. */
+export async function fueraDeSupabase(area:string):Promise<boolean>{
+ if(process.env.DATA_DOOR_D1!=='1')return false;const datos=contexto()?.env?.DATOS;if(!datos)return true;
+ return await withPromiseTimeout(datos.estado(area),ESPERA_MS,'datos: late').then(e=>e!=='base',()=>true);
+}
+
 /** The notices of what the engine saved. avisar() gives each one once, so doing this twice gives nothing twice. How many. */
 export async function entregaAvisos():Promise<number>{
  const datos=contexto()?.env?.DATOS;if(process.env.DATA_DOOR_D1!=='1'||!datos)return 0;

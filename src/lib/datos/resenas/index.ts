@@ -113,13 +113,18 @@ async function denuncia(c:Cambio,{p_actor,p_input}:Fila):Promise<unknown>{
  if(await c.cuenta(denuncias,'coalesce(t.reporter_id,t.visitor_hash)=?1 and t.created_at>?2',who,c.hace(DIA))>=TOPES.denuncias)throw tope('Too many flags','dir_flag_cap');
  await c.inserta(denuncias,{id:fid,review_id:rid,reporter_id:p_actor,visitor_hash:vh,reason,message,input_hash});return {ok:true};
 }
+/** The votes of today on reviews of professionals: counted here when `resenas_pro` is here (the mirror is behind), and otherwise what Supabase said before deciding. */
+async function dePerfiles(c:Cambio,persona:unknown,alla:number):Promise<number>{
+ const [a]=await c.lee(['datos_areas'],['estado'],"select estado c0 from datos_areas where area='resenas_pro'");
+ return a?.estado==='d1'||a?.estado==='volviendo'?c.cuenta(c.busca('review_helpful_votes')!,'t.voter_id=?1 and t.created_at>?2',persona,c.hace(DIA)):alla;
+}
 /** dir_review_helpful_vote. The sixty of a day are also of the reviews of professionals, that are in Supabase. */
 async function vota(c:Cambio,{p_actor,p_slug,p_review_id,p_helpful}:Fila,antes:unknown):Promise<unknown>{
  if(p_actor===null)throw new Falla('42501','Sign in to vote',{hint:'review_vote_login'});if(p_review_id===null||p_helpful===null)throw new Falla('22023','Invalid vote');const {maneja,otros}=antes as {maneja:Set<string>;otros:number};
  const r=await c.una(tabla,{id:p_review_id}),p=r?.moderation_status==='published'?await lugar(c,'id',r.place_id):undefined;if(!p?.open||p.slug!==p_slug)throw new Falla('P0002','Not found');
  if(r!.author_id===p_actor)throw new Falla('42501','Own review',{hint:'review_vote_own'});if(maneja.has(String(p.id)))throw new Falla('42501','Own place',{hint:'review_vote_self'});
  const v=await c.una(votos,{review_id:p_review_id,voter_id:p_actor});let n=await c.cuenta(votos,'t.review_id=?1 and t.active=1',p_review_id);
- if(p_helpful&&!v){if(await c.cuenta(votos,'t.voter_id=?1 and t.created_at>?2',p_actor,c.hace(DIA))+otros>=TOPES.votos)throw tope('Too many votes','review_vote_cap');await c.inserta(votos,{review_id:p_review_id,voter_id:p_actor});n++;}
+ if(p_helpful&&!v){if(await c.cuenta(votos,'t.voter_id=?1 and t.created_at>?2',p_actor,c.hace(DIA))+await dePerfiles(c,p_actor,otros)>=TOPES.votos)throw tope('Too many votes','review_vote_cap');await c.inserta(votos,{review_id:p_review_id,voter_id:p_actor});n++;}
  else if(v&&v.active!==p_helpful){await c.cambia(votos,v,{active:p_helpful,updated_at:c.ahora});n+=p_helpful?1:-1;}
  return {reviewId:p_review_id,helpful:n,votedByMe:p_helpful};
 }
