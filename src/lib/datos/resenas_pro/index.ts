@@ -1,0 +1,99 @@
+import {DIA,esPedido,texto,uuidDe} from '../directorio';
+import type {Cambio} from '../decidir';
+import {Falla} from '../errores';
+import {retirados} from '../fuera';
+import {argumentos,type Area,type Fila,type Fuera,type Lectura} from '../tipos';
+import {ficha,fotos,resenas,restringida,retenida,votos} from './tablas';
+
+// The functions of the reviews of professionals: the «Útil» votes (604) and the photos (940). Stage 1: not registered. Missing: the decisions of the team over photos and reviews, the cascades and
+// account deletion (docs/infra/puerta-de-datos.md).
+
+const TOPE_VOTOS=60,TOPE_FOTOS=20;
+const noEsta=()=>new Falla('P0002','Not found');
+
+/** review_helpful_vote. The sixty of a day are also of the reviews of businesses, that are in another area. */
+async function vota(c:Cambio,{p_actor,p_review_id,p_helpful}:Fila):Promise<unknown>{
+ if(p_actor===null)throw new Falla('42501','Sign in to vote',{hint:'review_vote_login'});if(p_review_id===null||p_helpful===null)throw new Falla('22023','Invalid vote');
+ const r=await c.una(resenas,{id:p_review_id});if(r?.moderation_status!=='published'||await retenida(c,r.id))throw noEsta();
+ if(r.client_id===p_actor)throw new Falla('42501','Own review',{hint:'review_vote_own'});
+ if((await ficha(c,r.professional_id))?.profile_id===p_actor)throw new Falla('42501','Own profile',{hint:'review_vote_self'});
+ const v=await c.una(votos,{review_id:p_review_id,voter_id:p_actor});let n=await c.cuenta(votos,'t.review_id=?1 and t.active=1',p_review_id);
+ if(p_helpful&&!v){
+  const otros=(await c.fuera.lee(`dir_review_helpful_votes?${new URLSearchParams({select:'review_id',voter_id:`eq.${String(p_actor)}`,created_at:`gt.${c.hace(DIA)}`,limit:String(TOPE_VOTOS)})}`)).length;
+  if(await c.cuenta(votos,'t.voter_id=?1 and t.created_at>?2',p_actor,c.hace(DIA))+otros>=TOPE_VOTOS)throw new Falla('54000','Too many votes',{hint:'review_vote_cap'});
+  await c.inserta(votos,{review_id:p_review_id,voter_id:p_actor});n++;
+ }else if(v&&v.active!==p_helpful){await c.cambia(votos,v,{active:p_helpful,updated_at:c.ahora});n+=p_helpful?1:-1;}
+ return {reviewId:p_review_id,helpful:n,votedByMe:p_helpful};
+}
+
+/** review_helpful_state: never who voted. */
+async function estado(x:Lectura,{p_professional_id,p_actor}:Fila):Promise<unknown>{
+ const p=await ficha(x,p_professional_id);if(!p)return null;
+ const R=x.en('reviews'),V=x.en('review_helpful_votes'),fuera=JSON.stringify(await retirados(x.fuera,'review')),self=p_actor!==null&&p.profile_id===p_actor;
+ const [n,v,o]=await x.db.batch<Fila>([
+  x.db.prepare(`select r.id,count(*) n from ${R} r join ${V} v on v.review_id=r.id and v.active=1 where r.professional_id=?1 and r.moderation_status='published' and r.id not in(select value from json_each(?2)) group by r.id`).bind(p_professional_id,fuera),
+  x.db.prepare(`select v.review_id id from ${V} v join ${R} r on r.id=v.review_id where v.voter_id=?2 and v.active=1 and r.professional_id=?1 and r.moderation_status='published'`).bind(p_professional_id,p_actor),
+  x.db.prepare(`select r.id from ${R} r where r.professional_id=?1 and r.client_id=?2`).bind(p_professional_id,p_actor)]);
+ return {counts:Object.fromEntries(n!.results.map(r=>[r.id,r.n])),voted:v!.results.map(r=>r.id),own:o!.results.map(r=>r.id),self,canVote:p_actor!==null&&!self};
+}
+
+/** review_photos_visible, without the state of the review: the professional is not banned and moderation did not take the review down. */
+const visible=async(x:Fuera,r:Fila|null)=>{
+ if(r?.moderation_status!=='published')return false;const p=await ficha({fuera:x},r.professional_id);
+ return !!p&&p.is_banned!==true&&!(await retirados(x,'review')).includes(String(r.id));
+};
+const respuesta=(f:Fila)=>({id:f.id,status:f.status});
+
+/** review_photo_add: to the review that the actor wrote about that professional, and nobody else's. */
+async function agrega(c:Cambio,{p_actor,p_input}:Fila):Promise<unknown>{
+ const mal=()=>new Falla('22023','Invalid photo');if(p_actor===null||!esPedido(p_input,'id','professionalId','sha256','width','height','path1600','path800','path320','store'))throw mal();
+ const pid=uuidDe(p_input,'id'),pro=uuidDe(p_input,'professionalId');if(!pid||!pro)throw mal();
+ const cuenta=(await c.fuera.lee(`profiles?select=is_disabled&id=eq.${String(p_actor)}`))[0];
+ if(!cuenta||cuenta.is_disabled===true||await restringida(c,p_actor)||(await ficha(c,pro))?.profile_id===p_actor)throw new Falla('42501','Not allowed');
+ const r=await c.una(resenas,{client_id:p_actor,professional_id:pro});if(!await visible(c.fuera,r))throw new Falla('P0002','Review first',{hint:'dir_photo_review_missing'});
+ const repetida=()=>new Falla('23505','Photo id reused',{hint:'dir_photo_duplicate'}),ya=await c.una(fotos,{id:pid});
+ if(ya){if(ya.uploader_id!==p_actor||ya.review_id!==r!.id)throw repetida();return respuesta(ya);}
+ const puestas=(await c.filas(fotos,{review_id:r!.id})).filter(f=>f.slot!==null),sha=texto(p_input,'sha256');
+ if(puestas.some(f=>f.sha256===sha))throw new Falla('23505','Same photo already in this review',{hint:'dir_photo_duplicate'});
+ const slot=[1,2,3,4,5].find(n=>!puestas.some(f=>f.slot===n));if(!slot)throw new Falla('54000','Too many photos in this review',{hint:'dir_photo_review_cap'});
+ if(await c.cuenta(fotos,'t.uploader_id=?1 and t.created_at>?2',p_actor,c.hace(DIA))>=TOPE_FOTOS)throw new Falla('54000','Too many photos today',{hint:'dir_photo_cap'});
+ return respuesta(await c.inserta(fotos,{id:pid,review_id:r!.id,uploader_id:p_actor,slot,sha256:sha,width:p_input.width,height:p_input.height,path_1600:p_input.path1600,path_800:p_input.path800,path_320:p_input.path320,photo_store:p_input.store??'supabase'}));
+}
+/** review_photo_remove: only whoever uploaded it. Asked twice, the same. */
+async function quita(c:Cambio,{p_actor,p_id}:Fila):Promise<unknown>{
+ const f=await c.una(fotos,{id:p_id});if(!f)throw new Falla('P0002','Photo not found');
+ if(p_actor===null||f.uploader_id!==p_actor)throw new Falla('42501','Not your photo',{hint:'dir_photo_not_owner'});
+ const r=await c.una(resenas,{id:f.review_id});if(f.status!=='removed')await c.cambia(fotos,f,{status:'removed',slot:null,updated_at:c.ahora});
+ return {store:f.photo_store,paths:[f.path_1600,f.path_800,f.path_320],professionalId:r?.professional_id??null};
+}
+/** review_photos_public: {review: [photo, …]}, only the approved ones. */
+async function publicas(x:Lectura,{p_professional}:Fila):Promise<unknown>{
+ const p=await ficha(x,p_professional);if(!p||p.is_banned===true)return {};
+ const {results}=await x.db.prepare(`select f.review_id,f.id from ${x.en('reviews')} r join ${x.en('review_photos')} f on f.review_id=r.id and f.status='approved' where r.professional_id=?1 and r.moderation_status='published' and r.id not in(select value from json_each(?2)) order by f.review_id,f.slot`)
+  .bind(p_professional,JSON.stringify(await retirados(x.fuera,'review'))).all<Fila>();
+ const out:Record<string,unknown[]>={};for(const f of results)(out[String(f.review_id)]??=[]).push(f.id);return out;
+}
+/** review_photos_own */
+async function propias(x:Lectura,{p_actor,p_professional}:Fila):Promise<unknown>{
+ return (await x.db.prepare(`select f.id,f.status from ${x.en('reviews')} r join ${x.en('review_photos')} f on f.review_id=r.id where r.client_id=?1 and r.professional_id=?2 and f.uploader_id=?1 and f.slot is not null order by f.slot`).bind(p_actor,p_professional).all<Fila>()).results;
+}
+/** review_photo_object: where a photo is, only for whoever may see it. */
+async function objeto(x:Lectura,{p_id,p_viewer,p_staff}:Fila):Promise<unknown>{
+ const f=(await x.db.prepare(`select f.* from ${x.en('review_photos')} f where f.id=?1 and f.status<>'removed'`).bind(p_id).all<Fila>()).results[0];if(!f)return null;
+ const ve=await visible(x.fuera,(await x.db.prepare(`select r.id,r.professional_id,r.moderation_status from ${x.en('reviews')} r where r.id=?1`).bind(f.review_id).all<Fila>()).results[0]??null),ok=f.status==='approved'&&ve;
+ return ok||p_staff===true||(f.uploader_id===p_viewer&&f.slot!==null&&ve)?{path1600:f.path_1600,path800:f.path_800,path320:f.path_320,store:f.photo_store,public:ok}:null;
+}
+
+const SITIO=['service_role'] as const;
+export const resenasPro:Area={
+ nombre:'resenas_pro',tablas:[resenas,fotos,votos],
+ funciones:{
+  review_helpful_vote:{args:argumentos('p_actor:uuid p_review_id:uuid p_helpful:si'),pueden:SITIO,escribe:vota},
+  review_helpful_state:{args:argumentos('p_professional_id:uuid p_actor:uuid?'),pueden:SITIO,lee:estado},
+  review_photo_add:{args:argumentos('p_actor:uuid p_input:json'),pueden:SITIO,escribe:agrega},
+  review_photo_remove:{args:argumentos('p_actor:uuid p_id:uuid'),pueden:SITIO,escribe:quita},
+  review_photos_public:{args:argumentos('p_professional:uuid'),pueden:SITIO,lee:publicas},
+  review_photos_own:{args:argumentos('p_actor:uuid p_professional:uuid'),pueden:SITIO,lee:propias},
+  review_photo_object:{args:argumentos('p_id:uuid p_viewer:uuid? p_staff:si?'),pueden:SITIO,lee:objeto},
+ },
+};

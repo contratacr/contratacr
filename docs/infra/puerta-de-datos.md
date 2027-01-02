@@ -488,6 +488,17 @@ Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y r
 - Antes de pasarla: apagar `LISTINGS_D1_WRITE` y dejar vaciar su cola; aplicar `0095` (D1) y 999 (Supabase; `permisos.json` ya nombra sus tablas). Con `DATA_DOOR_D1=1` la vista de un anuncio no usa la cola de visitas, y las que esperaban no se cuentan.
 - Regreso: el de siempre (`volviendo`).
 
+### `resenas_pro`: reseñas de profesionales, por etapas (1 de enero de 2027)
+
+**Etapa 1 hecha, sin registrar: no se puede pasar a `d1`** (`src/lib/datos/resenas_pro`, D1 `0114`): `reviews`, `review_photos` y `review_helpful_votes` con los permisos de 170, 261 y 780, y `review_helpful_vote`, `review_helpful_state`, `review_photo_add`, `_remove`, `_public`, `_own` y `_object`. `review_reactions` se queda en Supabase. No está en `registro.ts` ni en `areas.ts`, no tiene fila en `datos_areas` y dos triggers de la `0114` no la dejan salir de `base`. Pruebas de «otra cuenta no puede»: `tests/datos/resenas-pro.test.mjs`. No hay comparador contra Postgres todavía.
+
+Faltan, en orden:
+
+- **Etapa 2, moderación:** `review_photo_moderate`, `moderate_content` sobre reseñas y las rutas del equipo. Hoy los retiros (`moderation_holds`) y las sanciones se le preguntan a Supabase antes de guardar; pasarlo a las marcas de `moderacion` (`sinSancion`).
+- **Etapa 3, cascadas:** borrar un profesional o un perfil (en cascada), cita, proyecto o contacto de WhatsApp (`set null`). La nota del profesional (`on_review_change`) y los demás triggers de `reviews` (avisos, copias) siguen en Supabase y tienen que correr cuando el espejo escribe.
+- **Etapa 4, borrado de cuenta:** `olvida` del área y los archivos de las fotos (`account_deletion_review_photos`).
+- **Etapa 5, encender:** el tope de 60 votos entre las dos áreas (hoy cada una cuenta la otra en Supabase) y `review_marks_today`; registrar en `registro.ts` y `areas.ts`; migración de Supabase (`datos_tablas`, cierre, y las funciones que siguen allá y escriben estas tablas, como `apply_pro_review_votes` y `905`); `permisos.json`, comparador, ida y regreso, y quitar los dos triggers.
+
 ### Avisos y mensajes: por qué no tienen área todavía
 
 (Los mensajes con negocios ya la tienen: `buzon`, arriba.)
