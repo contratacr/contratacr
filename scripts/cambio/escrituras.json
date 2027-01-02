@@ -569,6 +569,9 @@
  "peso": "Una por acción",
  "falta": "Un interesado lleva datos de contacto: solo por la base cifrada",
  "escrituras": {
+  "función dir_account_close_listings": {
+   "src/app/api/account/delete/route.ts": 1
+  },
   "función dir_listing_assign_agent": {
    "src/lib/directory/inventory-route.ts": 1
   },
