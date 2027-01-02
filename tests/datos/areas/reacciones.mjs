@@ -12,7 +12,7 @@ const LUGAR = [N(1), N(3), N(4)], PERFIL = [P(1), P(2), P(3)];
 
 // The reviews and what was already reacted are put by the site as the first calls. N(4) is of the business that JEFE (uid(4)) manages (104); the others, of one that nobody manages now (102).
 // uid(6002) wrote N(3); uid(4) has all but one of the reactions of a day, and one of two days ago that no longer counts.
-const resena = (n, place, author) => ({ id: N(n), place_id: uid(place), author_id: author, author_name_snapshot: "Persona", rating: 4, revision: 1, owner_reply_revision: 1,  comment: `Reseña ${n}`, created_at: hoy(3), updated_at: hoy(3) });
+const resena = (n, place, author) => ({ id: N(n), place_id: uid(place), author_id: author, author_name_snapshot: "Persona", rating: 4, revision: 1, owner_reply_revision: 1,  comment: `Reseña ${n}`, created_at: `2019-03-0${n}T07:07:07+00:00`, updated_at: `2019-03-0${n}T07:07:07+00:00` });
 const previas = () => [...Array.from({ length: 119 }, (_, i) => ({ review_kind: "place", review_id: uid(9500 + i), user_id: uid(4), reaction: "gracias", created_at: hoy(1) })), { review_kind: "pro", review_id: uid(9700), user_id: uid(4), reaction: "uy", created_at: "2026-01-01T00:00:00+00:00" }];
 
 export const LLAMADAS = [

@@ -1,6 +1,7 @@
 // The comparator of the data door (docs/infra/puerta-de-datos.md): the same calls of supabase-js to a real PostgREST over the real functions, and to the engine in workerd over D1.
 //   node scripts/datos/comparador.mjs [area]            compares, and says what is different. Without an area, all of them and the engine alone (`motor`)
 //   node scripts/datos/comparador.mjs [area] --graba    also keeps what Postgres answered in tests/datos/grabado/<area>.json, which the tests of every push compare with
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { cliente, de, fijo, modulo, motor, NADIE, SITIO } from "../../tests/datos/_motor.mjs";
 const B = String.fromCharCode(92); // text:check reads an escape written in a file as damaged text
@@ -9,6 +10,8 @@ import { siembra } from "../../tests/datos/_siembra.mjs";
 import { CLIENTES, enciende, permisosDistintos, sql } from "./_base.mjs";
 
 const all = ["motor", ...NOMBRES_DE_AREAS], one = process.argv.slice(2).find((a) => !a.startsWith("--")); if (one && !all.includes(one)) throw new Error(`no such area: ${one}`);
+// What is recorded is always of an area on a base of its own, as motor.test.mjs compares it: recording them all, one run for each.
+if (!one && process.argv.includes("--graba")) { for (const a of all) execFileSync(process.execPath, [process.argv[1], a, "--graba"], { stdio: "inherit" }); process.exit(process.exitCode ?? 0); }
 const base = await enciende(); let m;
 try {
   const { REGISTRO } = await modulo("export {REGISTRO} from './src/lib/datos/registro'"), otros = permisosDistintos(REGISTRO.filter((a) => !one || a.nombre === (one === "motor" ? "prueba" : one)));
