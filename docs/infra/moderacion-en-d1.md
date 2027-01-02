@@ -27,7 +27,7 @@ Mientras hay una a medias, otra acción distinta sobre lo mismo recibe un 409. "
 
 **Al retirar, D1 esconde antes de que Supabase guarde la retención**, al revés de lo que se había hablado. Los tableros y el mapa del sitio miran solo `status = 'published'`, no las retenciones: con el otro orden, un corte dejaba el contenido a la vista.
 
-Advertir, y todo lo de reseñas, va como siempre. Un perfil se retira en Supabase; aquí solo queda su marca.
+Advertir va como siempre. Un perfil se retira en Supabase; aquí solo queda su marca, igual que una reseña mientras `resenas_pro` esté allá. Con las reseñas en D1, ocultar y restaurar cambia su fila aquí, con el motivo y quién.
 
 ## 3. Cuentas restringidas
 

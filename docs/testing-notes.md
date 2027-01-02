@@ -5,6 +5,13 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Reseñas de profesionales, etapa 2: moderación (2027-01-02, apagado)
+
+Con la puerta apagada nada cambia. `node --test tests/datos/moderacion-resenas.test.mjs`. A mano, cuando `resenas_pro` se pueda pasar (antes: 993 y `0115`, `moderacion` en D1):
+- [ ] Ocultar y restaurar una reseña desde el panel: desaparece y vuelve, con el motivo.
+- [ ] Aprobar, rechazar, ocultar y restaurar una foto de reseña; el historial suma una línea cada vez.
+- [ ] Una cuenta restringida no puede reseñar ni subir fotos.
+
 ## Reseñas de profesionales por la puerta de datos, etapa 1 (2027-01-01, no seleccionable)
 
 Nada que probar a mano todavía: el sitio no cambia. `node --test tests/datos/resenas-pro.test.mjs`.

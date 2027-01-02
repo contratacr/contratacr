@@ -494,9 +494,9 @@ Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y r
 
 Faltan, en orden:
 
-- **Etapa 2, moderación:** `review_photo_moderate`, `moderate_content` sobre reseñas y las rutas del equipo. Hoy los retiros (`moderation_holds`) y las sanciones se le preguntan a Supabase antes de guardar; pasarlo a las marcas de `moderacion` (`sinSancion`).
+- **Etapa 2, moderación: hecha** (2 de enero de 2027). Para guardar, los retiros y las sanciones son las marcas de `moderacion` (D1 `0115`: también `review`); para leer, los retiros se siguen preguntando a Supabase. Ocultar y restaurar una reseña pasa por `decidir` (las dos rutas del equipo), y una foto por `decidirFoto` y `review_photo_decide`, con su línea de historial en Supabase (`review_photo_note`, 993). Pruebas: `tests/datos/moderacion-resenas.test.mjs`. Por eso `moderacion` tiene que estar en `d1` antes que `resenas_pro`.
 - **Etapa 3, cascadas:** borrar un profesional o un perfil (en cascada), cita, proyecto o contacto de WhatsApp (`set null`). La nota del profesional (`on_review_change`) y los demás triggers de `reviews` (avisos, copias) siguen en Supabase y tienen que correr cuando el espejo escribe.
-- **Etapa 4, borrado de cuenta:** `olvida` del área y los archivos de las fotos (`account_deletion_review_photos`).
+- **Etapa 4, borrado de cuenta:** `olvida` del área y los archivos de las fotos (`account_deletion_review_photos`). Revisar qué pasa con la marca de una reseña retirada si la cuenta que se borra se lleva su retención con `moderacion` en `d1` (igual que las de publicaciones).
 - **Etapa 5, encender:** el tope de 60 votos entre las dos áreas (hoy cada una cuenta la otra en Supabase) y `review_marks_today`; registrar en `registro.ts` y `areas.ts`; migración de Supabase (`datos_tablas`, cierre, y las funciones que siguen allá y escriben estas tablas, como `apply_pro_review_votes` y `905`); `permisos.json`, comparador, ida y regreso, y quitar los dos triggers.
 
 ### Avisos y mensajes: por qué no tienen área todavía
