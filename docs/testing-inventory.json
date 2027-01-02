@@ -111458,27 +111458,27 @@
           "title": "\"explicit pending registration wins over a stale completed profile\""
         },
         {
-          "line": 45,
+          "line": 48,
           "title": "`${pendingSource} pending, ${locale} ${role}: incomplete social identity cannot bypass registration with Back, reload or a panel link`"
         },
         {
-          "line": 46,
+          "line": 49,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 127,
+          "line": 130,
           "title": "\"anonymous registration cannot overwrite a confirmed account by its public ID\""
         },
         {
-          "line": 128,
+          "line": 131,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 141,
+          "line": 144,
           "title": "\"anonymous professional registration only completes a signup that has just been made\""
         },
         {
-          "line": 142,
+          "line": 145,
           "title": "!canRunSeededRegression()"
         }
       ]

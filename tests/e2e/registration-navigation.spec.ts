@@ -39,6 +39,9 @@ test("explicit pending registration wins over a stale completed profile", () => 
   expect(pendingRegistrationPath({})).toBe("/onboarding");
 });
 
+// The limit of sign-ups is per IP (10 in ten minutes), and `page.setExtraHTTPHeaders` does not reach `request`: each of these calls says its own address.
+const ownAddress = () => ({ "x-forwarded-for": `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` });
+
 for (const [pendingSource, metadataComplete, profileComplete] of [["session", false, true], ["profile", true, false]] as const) {
 for (const locale of ["es", "en"] as const) {
   for (const role of ["client", "professional"] as const) {
@@ -95,7 +98,7 @@ for (const locale of ["es", "en"] as const) {
         expect(serverState.headers()["cache-control"]).toContain("no-store");
         expect((await serverState.json()).complete).toBe(false);
         if (role === "client") {
-          const invalid = await page.request.post("/api/register/client", { data: { fullName: "Cliente de prueba", phone: "" } });
+          const invalid = await page.request.post("/api/register/client", { data: { fullName: "Cliente de prueba", phone: "" }, headers: ownAddress() });
           expect(invalid.status()).toBe(400);
           expect(registrationComplete((await admin.auth.admin.getUserById(account.id)).data.user?.user_metadata, profile.data?.onboarding_completed)).toBe(false);
           await page.locator('input[type="tel"]').fill("88887777");
@@ -131,7 +134,7 @@ test("anonymous registration cannot overwrite a confirmed account by its public 
     const state = await request.get("/api/auth/registration-state", { maxRetries: 2 });
     expect(state.status()).toBe(401);
     expect(state.headers()["cache-control"]).toContain("no-store");
-    const response = await request.post("/api/register/client", { data: { userId: account.id, fullName: "Nombre ajeno", phone: "50688887777" } });
+    const response = await request.post("/api/register/client", { data: { userId: account.id, fullName: "Nombre ajeno", phone: "50688887777" }, headers: ownAddress() });
     expect(response.status()).toBe(401);
     const result = await regressionAdminClient().auth.admin.getUserById(account.id);
     expect(result.data.user?.user_metadata.full_name).not.toBe("Nombre ajeno");
@@ -148,7 +151,7 @@ test("anonymous professional registration only completes a signup that has just 
   const profile = async (id: string) => (await db.from("profiles").select("email,full_name,phone,role").eq("id", id).single()).data;
   try {
     const before = await profile(owner.id);
-    const refused = await request.post("/api/register/professional", form(owner.id));
+    const refused = await request.post("/api/register/professional", { ...form(owner.id), headers: ownAddress() });
     expect(refused.status()).toBe(409);
     expect((await refused.json()).code).toBe("email_taken");
     expect(await profile(owner.id)).toEqual(before);
@@ -159,7 +162,7 @@ test("anonymous professional registration only completes a signup that has just 
     const email = `registration-pro-new-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@contratacr.test`;
     const made = await db.auth.admin.createUser({ email, password: `Disposable!${crypto.randomUUID()}aA1`, email_confirm: false });
     signup = made.data.user!.id;
-    const saved = await request.post("/api/register/professional", form(signup, { email: "otra-persona@contratacr.test" }));
+    const saved = await request.post("/api/register/professional", { ...form(signup, { email: "otra-persona@contratacr.test" }), headers: ownAddress() });
     expect(saved.status(), await saved.text()).toBe(200);
     expect((await profile(signup))?.email).toBe(email);
   } finally {
