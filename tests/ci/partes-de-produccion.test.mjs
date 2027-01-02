@@ -18,7 +18,8 @@ test("it does notice: a part before the one it needs, one that waits, a new migr
   assert.match(con((p) => { p.partes[1].sql = p.partes[1].sql.filter((n) => n !== 848); p.esperan.cuentas.push(848); }).join("\n"), /850 needs 848 \(it says so\), and it waits \(cuentas\)/);
   assert.match(con((p) => p.partes[0].sql.push(799)).join("\n"), /799 is in the list and has no file/); assert.match(con((p) => p.partes[0].sql.push(845)).join("\n"), /845 is in two places/);
   // As it was before the first part went: what these cases check does not depend on how far production is.
-  const nueva = (text, p = { ...plan, aplicadas: [] }) => problems([...files, file(998, text)], p);
+  // Only what the new file adds: a real one may need a part that production already has (999 uses visits_apply).
+  const nueva = (text, p = { ...plan, aplicadas: [] }) => { const antes = new Set(problems(files, p)); return problems([...files, file(998, text)], p).filter((m) => !antes.has(m)); };
   assert.match(nueva("-- 998. Needs 855 and 261.\nselect 1;")[0], /998 needs 855 \(it says so\), and it goes in "solicitudes"/);
   assert.match(nueva("select public.visits_apply('[]',now(),false);")[0], /998 needs 924 \(it uses visits_apply\), and it goes in "visitas"/);
   assert.match(nueva("create or replace function public.area_sync_pending() returns void language sql as '';")[0], /998 needs 848 \(both define area_sync_pending\)/);
