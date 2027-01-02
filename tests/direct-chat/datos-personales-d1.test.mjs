@@ -10,7 +10,7 @@ import { listas, revisar } from "./_datos.mjs";
 import { LEFT, SQL0071, SQL926 } from "./_fuente.mjs";
 
 const read = (f) => readFileSync(f, "utf8"), DIR = "cloudflare/d1/datos/migrations", DOC = read("docs/infra/datos-personales-en-d1.md");
-const out = await build({ stdin: { contents: "export * from './src/lib/data-d1/tables';export * from './src/lib/data-d1/sync';export {REGISTRO} from './src/lib/datos/registro';", resolveDir: process.cwd(), loader: "ts" }, bundle: true, write: false, format: "esm", platform: "node", tsconfig: "tsconfig.json", external: ["server-only"] });
+const out = await build({ stdin: { contents: "export * from './src/lib/data-d1/tables';export * from './src/lib/data-d1/sync';export {REGISTRO} from './src/lib/datos/registro';export {resenasPro} from './src/lib/datos/resenas_pro';", resolveDir: process.cwd(), loader: "ts" }, bundle: true, write: false, format: "esm", platform: "node", tsconfig: "tsconfig.json", external: ["server-only"] });
 const app = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text.replace(/import "server-only";/g, "")).toString("base64")}`);
 const OF_AREAS = listas(DOC, "3.", true), OTHERS = listas(DOC, "4.", false);
 const files = readdirSync(DIR).filter((f) => f.endsWith(".sql")).sort(), data = (upTo = files.length) => { const sql = new DatabaseSync(":memory:"); for (const f of files.slice(0, upTo)) sql.exec(read(`${DIR}/${f}`)); return sql; };
@@ -22,7 +22,7 @@ test("every column of a copy that may say something of a person is in the list, 
 });
 
 test("the same of every other table of that D1, as its migrations leave it", () => {
-  const sql = data(), internal = /^_|(^|_)id$/, engine = new Map(app.REGISTRO.flatMap((a) => a.tablas.map((t) => [t.en, t])));
+  const sql = data(), internal = /^_|(^|_)id$/, engine = new Map([...app.REGISTRO, /* not registered yet: its migration is already there */ app.resenasPro].flatMap((a) => a.tablas.map((t) => [t.en, t])));
   for (const { name: t } of sql.prepare("select name from sqlite_master where type='table'").all()) {
     const real = columns(sql, t);
     if (app.TABLES[t]) assert.deepEqual(real.map((c) => c.name).filter((c) => !c.startsWith("_")).sort(), Object.keys(app.TABLES[t]).sort(), t);

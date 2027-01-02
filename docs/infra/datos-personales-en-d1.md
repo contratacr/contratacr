@@ -175,6 +175,9 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `datos_publication_rules` | — | — | `rule` `state` |
 | `datos_publication_round_log` | — | — | `rule` `action` `episode` `via` |
 | `datos_moderation_marks` | — | — | `kind` `que` `estado` |
+| `datos_reviews` | `client_name_snapshot` `comment` `job_title` (salen en la reseña) | `moderation_reason` | `created_source_host` `created_app_environment` `created_supabase_project_ref` `moderation_status` |
+| `datos_review_photos` | `path_1600` `path_800` `path_320` | `moderation_reason` | `status` `sha256` |
+| `datos_review_helpful_votes` | — | — | — |
 | `datos_client_errors` | — | — | `origen` `app_environment` |
 | `datos_saved_items` | — | — | `item_type` |
 | `datos_saved_professionals` | — | — | — |
