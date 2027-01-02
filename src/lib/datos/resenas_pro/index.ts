@@ -6,7 +6,7 @@ import {argumentos,type Area,type Fila,type Fuera,type Lectura} from '../tipos';
 import {restringido,retirado} from '../moderacion';
 import {ficha,fotos,resenas,votos} from './tablas';
 
-// The functions of the reviews of professionals: the «Útil» votes (604) and the photos (940). Not registered yet. Missing: the cascades and account deletion
+// The functions of the reviews of professionals: the «Útil» votes (604) and the photos (940), and what leaves with an account. Not registered yet.
 // (the team decides over a review through moderacion, and over a photo with review_photo_decide) (docs/infra/puerta-de-datos.md).
 
 const TOPE_VOTOS=60,TOPE_FOTOS=20;
@@ -105,6 +105,35 @@ async function decide(c:Cambio,{p_actor,p_id,p_decision,p_expected,p_reason}:Fil
  return dice(c.ahora);
 }
 
+/** The professional profiles of an account, as Supabase has them. */
+const fichasDe=async(x:Fuera,persona:string)=>(await x.lee(`professionals?select=id&profile_id=eq.${persona}`)).map(r=>String(r.id));
+
+/** account_deletion_review_photos (940), from here: a photo that the mirror has not taken yet has its files too. */
+async function archivos(x:Lectura,{p_request_id}:Fila):Promise<unknown>{
+ const q=(await x.fuera.lee(`account_deletion_requests?select=user_id,status&id=eq.${String(p_request_id)}`))[0];if(!q?.user_id||q.status==='completed')return [];
+ const fichas=JSON.stringify(await fichasDe(x.fuera,String(q.user_id))),f=x.en('review_photos'),r=x.en('reviews');
+ const {results}=await x.db.prepare(`select f.path_1600,f.path_800,f.path_320,f.photo_store from ${f} f where f.uploader_id=?1 union select f.path_1600,f.path_800,f.path_320,f.photo_store from ${r} r join ${f} f on f.review_id=r.id where r.professional_id in(select value from json_each(?2))`).bind(q.user_id,fichas).all<Fila>();
+ return results.flatMap(p=>[p.path_1600,p.path_800,p.path_320].map(path=>({path,store:p.photo_store})));
+}
+
+/** What the foreign keys of Supabase do with an account that goes, here and before: there the tables are closed and they would find nothing left to do. Its reviews and those of its professional profiles
+ * leave with their photos and votes; its photos and votes on others too; a review of somebody else stays and lets go of its booking and of who decided about it (170). The mark of a review that
+ * moderation took down stays, as its hold in Supabase, which nothing deletes. review_photos.moderated_by has no key: it stays. */
+async function olvida(c:Cambio,persona:string,antes:unknown):Promise<void>{
+ const {fichas,citas}=antes as {fichas:string[];citas:string[]},en='in(select value from json_each(?1))';
+ const por=async(t:typeof resenas,columna:string,valores:readonly string[])=>valores.length?c.filas(t,{sql:`t.${columna} ${en}`,valores:[JSON.stringify(valores)]}):[];
+ // Everything is read first: a table is not read again once it was written.
+ const van=new Map([...await c.filas(resenas,{client_id:persona}),...await por(resenas,'professional_id',fichas)].map(r=>[r.id,r])),ids=[...van.keys()].map(String);
+ const quedan=new Map([...await por(resenas,'booking_id',citas),...await c.filas(resenas,{moderated_by:persona})].filter(r=>!van.has(r.id)).map(r=>[r.id,r]));
+ const susFotos=new Map([...await c.filas(fotos,{uploader_id:persona}),...await por(fotos,'review_id',ids)].map(f=>[f.id,f]));
+ const susVotos=new Map([...await c.filas(votos,{voter_id:persona}),...await por(votos,'review_id',ids)].map(v=>[`${String(v.review_id)} ${String(v.voter_id)}`,v]));
+ for(const f of susFotos.values())await c.borra(fotos,f);for(const v of susVotos.values())await c.borra(votos,v);
+ // Their photos and votes are already gone: without the relations, that would be read again.
+ const sola={...resenas,relaciones:[]},deCita=new Set(citas);
+ for(const r of van.values())await c.borra(sola,r);
+ for(const r of quedan.values())await c.cambia(resenas,r,{...deCita.has(String(r.booking_id))?{booking_id:null}:{},...r.moderated_by===persona?{moderated_by:null}:{}});
+}
+
 const SITIO=['service_role'] as const;
 export const resenasPro:Area={
  nombre:'resenas_pro',tablas:[resenas,fotos,votos],
@@ -117,5 +146,12 @@ export const resenasPro:Area={
   review_photos_own:{args:argumentos('p_actor:uuid p_professional:uuid'),pueden:SITIO,lee:propias},
   review_photo_decide:{args:argumentos('p_actor:uuid p_id:uuid p_decision:texto p_expected:texto p_reason:texto?'),pueden:SITIO,escribe:decide},
   review_photo_object:{args:argumentos('p_id:uuid p_viewer:uuid? p_staff:si?'),pueden:SITIO,lee:objeto},
+  account_deletion_review_photos:{args:argumentos('p_request_id:uuid'),pueden:SITIO,lee:archivos},
  },
+ // Bookings and professional profiles stay in Supabase, that deletes them after this.
+ antesDeOlvidar:async(x,persona)=>{
+  const fichas=await fichasDe(x,persona),citas=async(de:string)=>(await x.lee(`bookings?select=id&${de}`)).map(r=>String(r.id));
+  return {fichas,citas:[...await citas(`client_id=eq.${persona}`),...fichas.length?await citas(`professional_id=in.(${fichas.join(',')})`):[]]};
+ },
+ olvida,
 };

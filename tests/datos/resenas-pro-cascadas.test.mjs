@@ -79,9 +79,12 @@ test("with the reviews here, the review stays and lets go; another account canno
     assert.equal((await sitio.from("projects").delete().eq("id", P)).error.code, "42501");
     assert.equal((await resenas(m))[0].project_id, P);
     assert.equal((await m.filas("select count(*) n from datos_projects where id=?1", P))[0].n, 1, "nothing of the step is saved");
+    // Its account goes: the request and the review of that account both leave, and the one of somebody else stays.
     await m.claro("olvida", [ANA]);
-    assert.equal((await resenas(m))[0].project_id, null);
+    assert.deepEqual((await resenas(m)).map((r) => r.id), [R2]);
+    assert.equal((await m.filas("select count(*) n from datos_projects where id=?1", P))[0].n, 0);
     await m.datos.prepare("delete from datos_moderation_marks").run();
+    bien(await sitio.from("reviews").insert({ id: R, professional_id: PRO, client_id: ANA, rating: 5, comment: "Bien" }));
 
     // Several at once, in one step.
     for (const [id, review] of [[P, R], [P2, R2]]) { bien(await sitio.from("projects").insert({ id, client_id: ANA, title: "Otra", description: "x", status: "cancelled" })); await m.datos.prepare("update datos_reviews set project_id=?2 where id=?1").bind(review, id).run(); }

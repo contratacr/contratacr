@@ -5,6 +5,12 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Reseñas de profesionales, etapa 4: borrado de cuenta (2027-01-02, apagado)
+
+Con la puerta apagada nada cambia. `node --test tests/datos/resenas-pro-cuenta.test.mjs`. A mano, cuando `resenas_pro` se pueda pasar (antes: `0117`):
+- [ ] Borrar una cuenta que reseñó, con fotos y votos: sus reseñas salen del perfil, las fotos ya no abren y el borrado termina sin error.
+- [ ] Borrar una cuenta con perfil profesional reseñado por otros: termina sin error.
+
 ## Reseñas de profesionales, etapa 3: cascadas (2027-01-02, apagado)
 
 Con la puerta apagada nada cambia. `node --test tests/datos/resenas-pro-cascadas.test.mjs`. A mano, cuando `resenas_pro` se pueda pasar (antes: `0116`, `solicitudes`, `seguimientos` y `moderacion` en D1):
