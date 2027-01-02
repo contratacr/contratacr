@@ -23,7 +23,7 @@ const seguro = (status: number, error: Falla) => !!error.code && (/^P000\d$/.tes
 
 /** `antes`: the way of always, for what D1 does not have. `db`: the session of whoever decides. */
 export async function decidir(db: Db, p: Decision, antes: () => PromiseLike<{ data: unknown; error: Falla | null }>, sitio: Db = createAdminClient()): Promise<Resultado> {
-  if (p.action === "warn" || p.kind === "review") return antes();
+  if (p.action === "warn") return antes();
   // Whole: whoever ends it later has to know what it was.
   const que = p.action === "publication_state" ? `state:${p.status}` : p.action === "restrict" ? `restrict:${p.days ?? 7}` : p.action;
   const i = await sitio.rpc("moderation_begin", { p_kind: p.kind, p_id: p.id, p_que: que, p_action_id: crypto.randomUUID() });
@@ -48,6 +48,30 @@ export async function decidir(db: Db, p: Decision, antes: () => PromiseLike<{ da
   const hecho = s.data as { auditId: string; hasta: string | null; previo: unknown };
   const fin = await termina(true, { p_hasta: hecho.hasta, p_estado: hecho.previo, p_actor: p.actor ?? null });
   return fin.error ? medias : { data: { ok: true, auditId: hecho.auditId }, error: null };
+}
+
+export type Foto = { id: string; decision: string; expected: string; reason: string | null; actor: string };
+const HUELLA = async (texto: string) => {
+  const b = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto))), h = Array.from(b.slice(0, 16), (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+};
+
+/** A photo of a review while the reviews are saved in D1: the permission of always, the decision there, and its line of history in Supabase, whose number is of that decision. Asking it again
+ * writes the line that was left out. */
+export async function decidirFoto(db: Db, p: Foto, antes: () => PromiseLike<{ data: unknown; error: Falla | null }>, sitio: Db = createAdminClient()): Promise<Resultado> {
+  const puede = await db.rpc("admin_can_moderate");
+  if (puede.error) return { data: null, error: { status: 503, message: NO_SE_GUARDO } };
+  if (puede.data !== true) return { data: null, error: { code: "42501", message: "insufficient_privilege" } };
+  const d = await sitio.rpc("review_photo_decide", { p_actor: p.actor, p_id: p.id, p_decision: p.decision, p_expected: p.expected, p_reason: p.reason });
+  // Without 993 there is no such function: the reviews are where they always were.
+  if (d.error) return d.error.code === "PGRST202" ? antes() : { data: null, error: seguro(d.status, d.error) ? d.error : { status: 503, message: NO_SE_GUARDO } };
+  const hecho = d.data as { base?: true; status: string; before: string; at: string; reviewId: string; professionalId: string };
+  if (hecho.base) return antes();
+  const id = await HUELLA(`review-photo ${p.id} ${p.decision} ${new Date(hecho.at).toISOString()}`);
+  const nota = () => db.rpc("review_photo_note", { p_action_id: id, p_review: hecho.reviewId, p_photo: p.id, p_decision: p.decision, p_before: hecho.before, p_after: hecho.status, p_reason: p.reason });
+  let n = await nota();
+  if (n.error) n = await nota();
+  return n.error ? { data: null, error: { status: 503, aMedias: true, message: "La decisión quedó guardada sin su línea de historial. Repita la misma acción para anotarla." } } : { data: { status: hecho.status, professionalId: hecho.professionalId }, error: null };
 }
 
 export type AMedias = { kind: string; id: string; que: string; at: string };

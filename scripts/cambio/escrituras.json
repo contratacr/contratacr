@@ -312,6 +312,9 @@
   "función moderate_reported_file": {
    "src/app/api/admin/moderacion/archivos/route.ts": 1
   },
+  "función review_photo_note": {
+   "src/lib/moderation/decision-d1.ts": 1
+  },
   "función review_photo_moderate": {
    "src/app/api/admin/reviews/fotos/route.ts": 1
   },

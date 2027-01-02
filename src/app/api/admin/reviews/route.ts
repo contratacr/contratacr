@@ -2,6 +2,7 @@ import { readAllAdminRows, readAdminRowsByIds } from "@/lib/admin/read-all-rows"
 import { moderationAccess } from "@/lib/moderation/admin";
 import { NextResponse } from "next/server";
 import { writeArea } from "@/lib/data-d1";
+import type { Resultado } from "@/lib/moderation/decision-d1";
 import { marcarSancion } from "@/lib/moderation/sanciones-copia";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { getModerationAdmin as getApiAdmin } from "@/lib/moderation/admin";
@@ -164,7 +165,10 @@ export async function PATCH(req:Request){
  const p=await req.json().catch(()=>({}));
  if(!["hide","restore"].includes(p.action)||typeof p.reason!=="string"||p.reason.trim().length<5)return NextResponse.json({error:"Indique la reseña, la acción y el motivo."},{status:400});
  if(!await marcarSancion(createAdminClient(),"review",String(p.id)))return NextResponse.json({error:"No se guardó la decisión. Intente de nuevo."},{status:503});
- const {error}=await writeArea("sanciones",()=>access.db.rpc("moderate_content",{p_kind:"review",p_id:p.id,p_action:p.action,p_reason:p.reason,p_report:null,p_days:7}));
+ const guarda=()=>access.db.rpc("moderate_content",{p_kind:"review",p_id:p.id,p_action:p.action,p_reason:p.reason,p_report:null,p_days:7});
+ // With the data door on, the mark of what is taken down and maybe the review are in D1 (docs/infra/moderacion-en-d1.md).
+ const {error}:Resultado=await writeArea<Resultado>("sanciones",process.env.DATA_DOOR_D1==="1"?async()=>(await import("@/lib/moderation/decision-d1")).decidir(access.db,{kind:"review",id:String(p.id),action:p.action,reason:p.reason},guarda):guarda);
+ if(error?.status)return NextResponse.json({error:error.message,aMedias:!!error.aMedias},{status:error.status});
  if(error)return NextResponse.json({error:"No se guardó la moderación y su auditoría."},{status:409});
  await invalidateProfessionalCache();
  return NextResponse.json({ok:true});
