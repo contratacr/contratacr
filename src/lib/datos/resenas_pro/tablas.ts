@@ -32,7 +32,8 @@ export const resenas:Tabla={
  escribe:(q,que)=>q.persona&&que!=='delete'?{client_id:q.persona}:false,
  revisa:f=>{const r=Number(f.rating);return f.moderation_status!=='published'&&f.moderation_status!=='hidden'?'reviews_moderation_status_check':r<0.5||r>5||r*2!==Math.floor(r*2)?'reviews_rating_check':null;},
  antes:async(v,n,c)=>{
-  if(!n)return v;await sancion(v,n,c);
+  // An account that goes away is not stopped by its own restriction.
+  if(!n||c.marcas.has('olvida'))return n??v;await sancion(v,n,c);
   if((!v||v.professional_id!==n.professional_id)&&!await ficha(c,n.professional_id))throw new Falla('23503','insert or update on table "reviews" violates foreign key constraint "reviews_professional_id_fkey"');
   return n;
  },

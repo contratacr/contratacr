@@ -37,6 +37,9 @@ export type Tabla={
  /** Of those, the ones that may be looked for by their exact value. Only random codes: a phone is guessed from its mark. */
  huellas?:readonly string[];
  relaciones?:readonly Relacion[];
+ /** Rows of another area that name one of these by its id and let go of it when it is deleted (on delete set null), once their area is saved here. Not a relation: nothing embeds it, and while that area is not
+  * registered or is in Supabase nothing is asked of it (there Postgres does it). */
+ cuelgan?:readonly {tabla:string;columna:string}[];
  /** What each one may touch, column by column, as the GRANT of the migrations. `anon` and `authenticated`: what is not said is refused. The site: everything, unless it is said. The comparator checks it against Postgres. */
  permisos?:Partial<Record<Rol,Permisos>>;
  /** Which rows `anon` and `authenticated` read, as the policies. Without it: none. */

@@ -11,6 +11,8 @@ export const contactos:Tabla={permisos,
  columnas:columnas('id:uuid professional_id:uuid client_id:uuid? anonymous_token_hash:texto? professional_name:texto service_name:texto? status:texto contacted_at:hora follow_up_at:hora responded_at:hora? created_at:hora updated_at:hora contact_method:texto'),selladas:['anonymous_token_hash'],huellas:['anonymous_token_hash'],
  pone:{id:azar,status:()=>'contacted',contacted_at:ahora,follow_up_at:x=>deMs(Date.parse(x.ahora)+CINCO_DIAS),created_at:ahora,updated_at:ahora,contact_method:()=>'whatsapp'},
  relaciones:[{tabla:'professionals',aqui:'professional_id',alla:'id',uno:true,llave:'whatsapp_contact_followups_professional_id_fkey'},{tabla:'profiles',aqui:'client_id',alla:'id',uno:true,llave:'whatsapp_contact_followups_client_id_fkey'}],
+ // The review written from the notice stays, without its contact (134).
+ cuelgan:[{tabla:'reviews',columna:'whatsapp_contact_id'}],
  revisa:f=>f.client_id===null&&f.anonymous_token_hash===null?'whatsapp_contact_followups_check':!['whatsapp','phone','email'].includes(String(f.contact_method))?'whatsapp_contact_followups_contact_method_check'
   :!['contacted','hire_intent','hired','dismissed','reviewed','no_response'].includes(String(f.status))?'whatsapp_contact_followups_status_check':null,
 };

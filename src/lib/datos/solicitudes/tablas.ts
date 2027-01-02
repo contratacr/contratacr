@@ -25,6 +25,8 @@ export const solicitudes:Tabla={permisos:{authenticated:{select:VEN},service_rol
  pone:{id:azar,photo_urls:()=>[],status:()=>'open',created_at:ahora,updated_at:ahora,client_identity_status:()=>'unverified',archived_by_client:no,for_someone_else:no,beneficiary_is_minor:no,allow_direct_contact:()=>true,allow_phone_contact:no,guided_answers:()=>({}),contact_mode:()=>'whatsapp_direct'},
  relaciones:[{tabla:'profiles',aqui:'client_id',alla:'id',uno:true,llave:'projects_client_id_fkey'},{tabla:'professionals',aqui:'accepted_professional_id',alla:'id',uno:true,llave:'projects_accepted_professional_id_fkey'},{tabla:'professionals',aqui:'target_professional_id',alla:'id',uno:true,llave:'projects_target_professional_id_fkey'},
   {tabla:'proposals',aqui:'id',alla:'project_id',uno:false,llave:'proposals_project_id_fkey',alBorrar:'borra'},{tabla:'request_whatsapp_backup',aqui:'id',alla:'project_id',uno:false,llave:'request_whatsapp_backup_project_id_fkey',alBorrar:'borra'}],
+ // The review of the work stays, without its request (035).
+ cuelgan:[{tabla:'reviews',columna:'project_id'}],
  sabe:async(x,q)=>{const [mias,fuera]=await Promise.all([misFichas(x,q),retirados(x,'project')]);return {mias,fuera};},
  // "Clients can view their projects", "Open projects visible to authenticated users", "Target professional reads the direct request" and moderation_visibility.
  lee:(q:Quien,s)=>q.persona?{$y:[{$o:[{client_id:q.persona},{$y:[{status:'open'},{$es:['target_professional_id','nula']}]},{$es:['target_professional_id','en',s.mias]}]},{$no:{$es:['id','en',s.fuera]}}]}:false,

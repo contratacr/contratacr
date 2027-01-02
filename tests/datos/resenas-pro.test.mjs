@@ -35,7 +35,7 @@ test("another account cannot, and the area cannot leave base", { timeout: 120_00
     await pone("base");
     // To save, restrictions and holds are the marks of moderation: without its area here, nothing is saved.
     const moderacion = (estado) => m.datos.prepare(`update datos_areas set estado='${estado}',paso=null where area='moderacion'`).run();
-    for (const e of ["yendo", "d1", "volviendo"]) await assert.rejects(m.datos.prepare(`update datos_areas set estado='${e}' where area='resenas_pro'`).run(), /cannot leave base/);
+    for (const e of ["yendo", "d1", "volviendo"]) await assert.rejects(m.datos.prepare(`update datos_areas set estado='${e}' where area='resenas_pro'`).run(), /cannot leave base|in d1 first/); // 0116 may say it first
     // Only the test takes the guard away.
     await m.datos.prepare("drop trigger datos_areas_resenas_pro_ida").run(); await m.estado("resenas_pro", "d1");
     const sitio = cliente(m, SITIO), ana = cliente(m, de(ANA)), luis = cliente(m, de(LUIS)), nadie = cliente(m, NADIE);

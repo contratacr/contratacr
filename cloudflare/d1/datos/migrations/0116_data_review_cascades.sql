@@ -1,0 +1,6 @@
+-- Stage 3 of the reviews of professionals (src/lib/datos/resenas_pro, docs/infra/puerta-de-datos.md): what a review names lets go of it. The request (035) and the contact (134) are deleted in the engine,
+-- that takes them from the review in the same step; in Supabase their foreign keys would find the reviews closed. So both areas go before this one, and come back after it. So does moderation, whose marks
+-- are looked at to save a review.
+create index datos_reviews_project on datos_reviews(project_id) where project_id is not null;
+create trigger datos_areas_resenas_pro_despues before update of estado on datos_areas when new.area='resenas_pro' and new.estado='yendo' and old.estado='base' and (select count(*) from datos_areas where area in('solicitudes','seguimientos','moderacion') and estado='d1')<3 begin select raise(abort,'solicitudes, seguimientos and moderacion have to be in d1 first');end;
+create trigger datos_areas_resenas_pro_antes before update of estado on datos_areas when new.area in('solicitudes','seguimientos','moderacion') and new.estado='volviendo' and exists(select 1 from datos_areas where area='resenas_pro' and estado<>'base') begin select raise(abort,'resenas_pro has to be back in base first');end;

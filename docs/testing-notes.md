@@ -5,6 +5,12 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Reseñas de profesionales, etapa 3: cascadas (2027-01-02, apagado)
+
+Con la puerta apagada nada cambia. `node --test tests/datos/resenas-pro-cascadas.test.mjs`. A mano, cuando `resenas_pro` se pueda pasar (antes: `0116`, `solicitudes`, `seguimientos` y `moderacion` en D1):
+- [ ] Borrar una solicitud cerrada que tiene reseña: la reseña sigue en el perfil.
+- [ ] Borrar una cuenta que reseñó desde el aviso de WhatsApp o desde una solicitud: termina sin error.
+
 ## Reseñas de profesionales, etapa 2: moderación (2027-01-02, apagado)
 
 Con la puerta apagada nada cambia. `node --test tests/datos/moderacion-resenas.test.mjs`. A mano, cuando `resenas_pro` se pueda pasar (antes: 993 y `0115`, `moderacion` en D1):

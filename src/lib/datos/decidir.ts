@@ -49,11 +49,11 @@ export class Cambio{
   return (JSON.parse(dio) as unknown[][][]).map(g=>{const v=g.flat();return Object.fromEntries(cols.map((c,i)=>[c,v[i]]));});
  }
  /** Whole rows. `donde`: over `t`; with an object, the rows with those values. */
- async filas(t:Tabla,donde:Fila|{sql:string;valores?:unknown[];desde?:string},{orden='',tope=0}:{orden?:string;tope?:number}={}):Promise<Fila[]>{
+ async filas(t:Tabla,donde:Fila|{sql:string;valores?:unknown[];desde?:string},{orden='',tope=0,yaEscrita=false}:{orden?:string;tope?:number;/** Only for `suelta`. */yaEscrita?:boolean}={}):Promise<Fila[]>{
   const names=Object.keys(t.columnas),raw=typeof donde.sql==='string'?donde as {sql:string;valores?:unknown[];desde?:string}:null;let where:string,vals:unknown[];
   if(raw){where=raw.sql;vals=raw.valores??[];}
   else{const p=new Valores();where=Object.entries(donde as Fila).map(([k,v])=>v===null?`t.${k} is null`:`t.${k}=${p.pone(guarda(columnaDe(t,k).tipo,valor(columnaDe(t,k).tipo,v)))}`).join(' and ')||'1';vals=p.v;}
-  const rows=await this.lee([t.en],names,`select ${names.map((n,i)=>`t.${n} c${i}`).join(',')} from ${raw?.desde??`${t.en} t`} where ${where}${orden?` order by ${orden}`:''}${tope?` limit ${tope}`:''}`,...vals);
+  const rows=await this.lee(yaEscrita?[]:[t.en],names,`select ${names.map((n,i)=>`t.${n} c${i}`).join(',')} from ${raw?.desde??`${t.en} t`} where ${where}${orden?` order by ${orden}`:''}${tope?` limit ${tope}`:''}`,...vals);
   return this.abiertas(t,rows);
  }
  async una(t:Tabla,donde:Fila):Promise<Fila|null>{return (await this.filas(t,donde,{tope:1}))[0]??null;}
@@ -93,7 +93,18 @@ export class Cambio{
    if(r.alBorrar==='impide')throw new Falla('23503',`update or delete on table "${t.nombre}" violates foreign key constraint "${r.llave}" on table "${r.tabla}"`,{details:this.calla?`Key is still referenced from table "${r.tabla}".`:`Key (${r.aqui})=(${String(vieja[r.aqui])}) is still referenced from table "${r.tabla}".`});
    for(const row of rows)if(r.alBorrar==='borra')await this.borra(child,row);else await this.cambia(child,row,{[r.alla]:null});
   }
+  for(const x of t.cuelgan??[])await this.suelta(x.tabla,x.columna,vieja.id);
   await this.pone(t,vieja,null);
+ }
+ private async suelta(tabla:string,columna:string,id:unknown):Promise<void>{
+  const area=areaDeTabla(tabla);if(!area)return;
+  // Where it is, read as part of the decision.
+  const [a]=await this.lee(['datos_areas'],['estado'],'select estado c0 from datos_areas where area=?1',area);if(a?.estado!=='d1'&&a?.estado!=='volviendo')return;
+  const t=this.busca(tabla)!;
+  // Several rows may be deleted in one step, so this table is read also after it was written: nothing is saved until the end, and what this step already changed is taken from it.
+  for(const f of await this.filas(t,{[columna]:id},{yaEscrita:true})){
+   const p=this.puestos.get(`${t.nombre} ${claveDe(t,f)}`),v=p?p.nueva:f;if(v&&v[columna]===id)await this.cambia(t,v,{[columna]:null});
+  }
  }
  /** A notice for a person, saved in this same step. The site gives it with avisar(), which gives each one once. */
  avisa(a:AvisoConLlave){this.avisos.push(a);}
